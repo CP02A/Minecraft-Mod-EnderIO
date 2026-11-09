@@ -23,12 +23,12 @@ import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -90,7 +90,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
                     .map(BuiltInRegistries.ENTITY_TYPE::getKey)
                     .toList();
 
-            for (ResourceLocation entity : allEntitiesOfCategory) {
+            for (Identifier entity : allEntitiesOfCategory) {
                 vials.add(SoulVialItem.forSoul(Soul.of(entity)));
             }
 
@@ -111,7 +111,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
                         .filter(r -> soulDataReloadListener.map.containsKey(r))
                         .toList();
 
-                for (ResourceLocation entity : allEntitiesOfSoulData) {
+                for (Identifier entity : allEntitiesOfSoulData) {
                     vials.add(SoulVialItem.forSoul(Soul.of(entity)));
                 }
             }
@@ -159,7 +159,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
     }
 
     @Override
-    public void draw(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
+    public void draw(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
 
@@ -172,9 +172,9 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
 
         // Show red if the player doesn't have enough levels
         int mainColor = playerHasEnoughLevels(player, cost) ? 0xFF80FF20 : 0xFFFF6060;
-        guiGraphics.drawString(minecraft.font, text, 5, 24, mainColor);
+        guiGraphics.text(minecraft.font, text, 5, 24, mainColor);
 
-        guiGraphics.drawString(Minecraft.getInstance().font, getBasicEnergyString(recipe), 5, 34, 0xff808080, false);
+        guiGraphics.text(Minecraft.getInstance().font, getBasicEnergyString(recipe), 5, 34, 0xff808080, false);
     }
 
     @Override

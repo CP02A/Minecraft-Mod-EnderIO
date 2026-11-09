@@ -1,6 +1,6 @@
 package com.enderio.core.common.capability;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
 
 public class EnderFluidUtil {
     public static boolean isEmpty(IFluidHandler fluidHandler) {

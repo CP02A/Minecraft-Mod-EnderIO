@@ -1,5 +1,5 @@
 package com.enderio.enderio.api.filter;
 
-import net.neoforged.neoforge.items.IItemHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 
 public record ItemFilterContext(IItemHandler target, ItemFilterDirection direction) {}

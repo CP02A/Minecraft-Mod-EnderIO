@@ -18,7 +18,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -92,7 +92,7 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
     }
 
     @Override
-    public void draw(RecipeHolder<FermentingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
+    public void draw(RecipeHolder<FermentingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         // left modifier
         ItemStack item = recipeSlotsView.getSlotViews().get(0).getDisplayedItemStack().get();
@@ -100,13 +100,13 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
         String text = "x" + modifier;
         Font font = Minecraft.getInstance().font;
         int x = 28 + 8 - font.width(text) / 2;
-        guiGraphics.drawString(font, text, x, 22, 4210752, false);
+        guiGraphics.text(font, text, x, 22, 4210752, false);
 
         // right modifier
         item = recipeSlotsView.getSlotViews().get(1).getDisplayedItemStack().get();
         modifier = FermentingRecipe.getModifier(item, recipe.value().secondReagent());
         text = "x" + modifier;
         x = 77 + 8 - font.width(text) / 2;
-        guiGraphics.drawString(font, text, x, 22, 4210752, false);
+        guiGraphics.text(font, text, x, 22, 4210752, false);
     }
 }

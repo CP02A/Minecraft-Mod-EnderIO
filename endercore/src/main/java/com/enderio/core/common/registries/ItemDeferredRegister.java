@@ -1,8 +1,9 @@
 package com.enderio.core.common.registries;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -26,15 +27,22 @@ public class ItemDeferredRegister extends DeferredRegister.Items {
     }
 
     public <T extends Item> Builder<T> builder(String name, Function<Item.Properties, ? extends T> factory) {
-        return new Builder<>(name, () -> factory.apply(new Item.Properties()));
+        return new Builder<>(name, () -> factory.apply(new Item.Properties().setId(itemKey(name))));
     }
 
     public <T extends Item> Builder<T> builder(String name, Function<Item.Properties, ? extends T> factory, Item.Properties properties) {
-        return new Builder<>(name, () -> factory.apply(properties));
+        return new Builder<>(name, () -> factory.apply(properties.setId(itemKey(name))));
+    }
+
+    /**
+     * Items must know their registry key before construction, so pass it to {@link Item.Properties#setId}.
+     */
+    public ResourceKey<Item> itemKey(String name) {
+        return ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(getNamespace(), name));
     }
 
     @Override
-    protected <I extends Item> DeferredItem<I> createHolder(ResourceKey<? extends Registry<Item>> registryKey, ResourceLocation key) {
+    protected <I extends Item> DeferredItem<I> createHolder(ResourceKey<? extends Registry<Item>> registryKey, Identifier key) {
         return ItemDeferredHolder.createItem(key);
     }
 

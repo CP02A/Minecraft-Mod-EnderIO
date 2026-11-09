@@ -18,9 +18,9 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -32,7 +32,7 @@ import static mezz.jei.api.recipe.RecipeIngredientRole.*;
 
 public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<AlloySmeltingRecipe>> {
 
-    public static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/viewer/alloy_smelter.png");
+    public static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/viewer/alloy_smelter.png");
     private static final int WIDTH = 67 + 40; // + 40 text space
     private static final int HEIGHT = 73;
 
@@ -101,10 +101,10 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
 
     @Override
     public void draw(RecipeHolder<AlloySmeltingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
-            GuiGraphics guiGraphics, double mouseX, double mouseY) {
+            GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         animatedFlame.draw(guiGraphics, 3, 29);
         animatedFlame.draw(guiGraphics, 51, 29);
-        guiGraphics.drawString(Minecraft.getInstance().font, getBasicEnergyString(recipe), 60, 50, 0xff808080, false);
+        guiGraphics.text(Minecraft.getInstance().font, getBasicEnergyString(recipe), 60, 50, 0xff808080, false);
     }
 
     @Override

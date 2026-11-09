@@ -1,30 +1,40 @@
 package com.enderio.core.common.recipes;
 
-import com.mojang.serialization.MapCodec;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.NormalCraftingRecipe;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.function.Function;
 
+/**
+ * A shaped recipe that computes its own result, while matching, displaying and serialising as the wrapped shaped recipe.
+ */
 // Based on https://github.com/mekanism/Mekanism/blob/1.20.4/src/main/java/mekanism/common/recipe/WrappedShapedRecipe.java.
 // Thanks to Mekanism
-public abstract class WrappedShapedRecipe extends ShapedRecipe implements CraftingRecipe {
+public abstract class WrappedShapedRecipe extends NormalCraftingRecipe {
     private final ShapedRecipe wrapped;
 
     protected WrappedShapedRecipe(ShapedRecipe wrapped) {
-        super(wrapped.getGroup(), wrapped.category(), wrapped.pattern, ItemStack.EMPTY, wrapped.showNotification());
+        super(new Recipe.CommonInfo(wrapped.showNotification()),
+            new CraftingRecipe.CraftingBookInfo(wrapped.category(), wrapped.group()));
         this.wrapped = wrapped;
+    }
+
+    /**
+     * Create a serializer that reads and writes the wrapped shaped recipe.
+     */
+    public static <T extends WrappedShapedRecipe> RecipeSerializer<T> serializer(Function<ShapedRecipe, T> wrapper) {
+        return new RecipeSerializer<>(ShapedRecipe.MAP_CODEC.xmap(wrapper, WrappedShapedRecipe::getWrapped),
+            ShapedRecipe.STREAM_CODEC.map(wrapper, WrappedShapedRecipe::getWrapped));
     }
 
     public ShapedRecipe getWrapped() {
@@ -32,29 +42,17 @@ public abstract class WrappedShapedRecipe extends ShapedRecipe implements Crafti
     }
 
     @Override
-    public CraftingBookCategory category() {
-        return wrapped.category();
-    }
+    public abstract ItemStack assemble(CraftingInput inv);
 
     @Override
-    public abstract ItemStack assemble(CraftingInput inv, HolderLookup.Provider lookupProvider);
+    public abstract RecipeSerializer<? extends WrappedShapedRecipe> getSerializer();
 
     @Override
-    public boolean matches(CraftingInput inv, Level world) {
+    public boolean matches(CraftingInput inv, Level level) {
         // Note: We do not override the matches method if it matches ignoring NBT,
         // to ensure that we return the proper value for if there is a match that gives
         // a proper output
-        return wrapped.matches(inv, world) && !assemble(inv, world.registryAccess()).isEmpty();
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return wrapped.canCraftInDimensions(width, height);
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
-        return wrapped.getResultItem(lookupProvider);
+        return wrapped.matches(inv, level) && !assemble(inv).isEmpty();
     }
 
     @Override
@@ -63,8 +61,13 @@ public abstract class WrappedShapedRecipe extends ShapedRecipe implements Crafti
     }
 
     @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return wrapped.getIngredients();
+    protected PlacementInfo createPlacementInfo() {
+        return wrapped.placementInfo();
+    }
+
+    @Override
+    public List<RecipeDisplay> display() {
+        return wrapped.display();
     }
 
     @Override
@@ -72,58 +75,11 @@ public abstract class WrappedShapedRecipe extends ShapedRecipe implements Crafti
         return wrapped.isSpecial();
     }
 
-    @Override
-    public String getGroup() {
-        return wrapped.getGroup();
-    }
-
-    @Override
-    public ItemStack getToastSymbol() {
-        return wrapped.getToastSymbol();
-    }
-
-    @Override
     public int getWidth() {
         return wrapped.getWidth();
     }
 
-    @Override
     public int getHeight() {
         return wrapped.getHeight();
-    }
-
-    @Override
-    public boolean isIncomplete() {
-        return wrapped.isIncomplete();
-    }
-
-    public static class Serializer<T extends WrappedShapedRecipe> implements RecipeSerializer<T> {
-        private final Function<ShapedRecipe, T> wrapper;
-        private MapCodec<T> codec;
-        private StreamCodec<RegistryFriendlyByteBuf, T> streamCodec;
-
-        public Serializer(Function<ShapedRecipe, T> wrapper) {
-            this.wrapper = wrapper;
-        }
-
-        @NotNull
-        @Override
-        public MapCodec<T> codec() {
-            if (codec == null) {
-                codec = RecipeSerializer.SHAPED_RECIPE.codec().xmap(wrapper, WrappedShapedRecipe::getWrapped);
-            }
-
-            return codec;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
-            if (streamCodec == null) {
-                streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
-                        .map(wrapper, WrappedShapedRecipe::getWrapped);
-            }
-
-            return streamCodec;
-        }
     }
 }

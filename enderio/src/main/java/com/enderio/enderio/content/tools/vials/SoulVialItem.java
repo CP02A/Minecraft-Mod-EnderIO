@@ -16,7 +16,7 @@ import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -54,7 +54,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber
 public class SoulVialItem extends Item implements AdvancedTooltipProvider {
 
-    public static final ResourceLocation FILLED_MODEL_PROPERTY = EnderIO.rl("soul_vial_filled");
+    public static final Identifier FILLED_MODEL_PROPERTY = EnderIO.rl("soul_vial_filled");
 
     /**
      * Should match key from {@link LivingEntity#addAdditionalSaveData(CompoundTag)}
@@ -114,7 +114,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget,
             InteractionHand usedHand) {
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             return InteractionResult.FAIL;
         }
 

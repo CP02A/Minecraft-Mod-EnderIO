@@ -25,14 +25,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
@@ -40,14 +40,14 @@ import org.joml.Vector2i;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-public record ItemConduit(ResourceLocation texture, Component description, int transferRatePerCycle, int networkTickRate)
+public record ItemConduit(Identifier texture, Component description, int transferRatePerCycle, int networkTickRate)
     implements Conduit<ItemConduit, ItemConduitConnectionConfig> {
 
     public static final int EXTRACT_FILTER_SLOT = 0;
     public static final int INSERT_FILTER_SLOT = 1;
 
     public static final MapCodec<ItemConduit> CODEC = RecordCodecBuilder.mapCodec(builder -> builder
-        .group(ResourceLocation.CODEC.fieldOf("texture").forGetter(Conduit::texture),
+        .group(Identifier.CODEC.fieldOf("texture").forGetter(Conduit::texture),
             ComponentSerialization.CODEC.fieldOf("description").forGetter(Conduit::description),
             // Using optionals in order to support the old conduit format.
             Codec.INT.optionalFieldOf("transfer_rate", 4).forGetter(ItemConduit::transferRatePerCycle),

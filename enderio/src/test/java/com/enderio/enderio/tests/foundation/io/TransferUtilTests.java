@@ -3,7 +3,7 @@ package com.enderio.enderio.tests.foundation.io;
 import com.enderio.enderio.foundation.io.TransferUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import com.enderio.core.common.transfer.ItemStackHandler;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

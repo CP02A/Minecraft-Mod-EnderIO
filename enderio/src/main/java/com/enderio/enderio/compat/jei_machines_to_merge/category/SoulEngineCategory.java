@@ -19,13 +19,13 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -74,12 +74,12 @@ public class SoulEngineCategory implements IRecipeCategory<EngineSoul.SoulData> 
         List<FluidStack> list = new ArrayList<>();
         String fluid = recipe.fluid();
         if (fluid.startsWith("#")) { // We have a fluid tag instead
-            TagKey<Fluid> tag = TagKey.create(Registries.FLUID, ResourceLocation.parse(fluid.substring(1)));
+            TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.parse(fluid.substring(1)));
             BuiltInRegistries.FLUID.getTag(tag)
                     .ifPresent(s -> s.forEach(f -> list.add(new FluidStack(f, SoulEngineBlockEntity.FLUID_CAPACITY))));
         } else {
             Optional<Holder.Reference<Fluid>> delegate = BuiltInRegistries.FLUID
-                    .getHolder(ResourceKey.create(Registries.FLUID, ResourceLocation.parse(fluid)));
+                    .getHolder(ResourceKey.create(Registries.FLUID, Identifier.parse(fluid)));
             delegate.ifPresent(fluidReference -> list
                     .add(new FluidStack(fluidReference.value(), SoulEngineBlockEntity.FLUID_CAPACITY)));
         }
@@ -102,16 +102,16 @@ public class SoulEngineCategory implements IRecipeCategory<EngineSoul.SoulData> 
     }
 
     @Override
-    public void draw(EngineSoul.SoulData recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
+    public void draw(EngineSoul.SoulData recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         EntityType<?> value = BuiltInRegistries.ENTITY_TYPE.get(recipe.entitytype());
         if (recipe.getKey().equals(BuiltInRegistries.ENTITY_TYPE.getKey(value))) {
-            guiGraphics.drawString(Minecraft.getInstance().font, value.getDescription().getString(), 50, 5, 4210752,
+            guiGraphics.text(Minecraft.getInstance().font, value.getDescription().getString(), 50, 5, 4210752,
                     false);
         }
 
-        guiGraphics.drawString(Minecraft.getInstance().font, recipe.tickpermb() + " t/mb", 50, 30, 4210752, false);
-        guiGraphics.drawString(Minecraft.getInstance().font, recipe.powerpermb() + " µI/mb", 50, 40, 4210752, false);
+        guiGraphics.text(Minecraft.getInstance().font, recipe.tickpermb() + " t/mb", 50, 30, 4210752, false);
+        guiGraphics.text(Minecraft.getInstance().font, recipe.powerpermb() + " µI/mb", 50, 40, 4210752, false);
 
     }
 }

@@ -19,10 +19,10 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -40,7 +40,7 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
     public static final RecipeType<RecipeHolder<SagMillingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "sagmilling", SagMillingRecipe.class);
 
-    private static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/viewer/sag_mill.png");
+    private static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/viewer/sag_mill.png");
     private static final int WIDTH = 123;
     private static final int HEIGHT = 65;
 
@@ -133,9 +133,9 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
     }
 
     @Override
-    public void draw(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
+    public void draw(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
-        guiGraphics.drawString(Minecraft.getInstance().font, getEnergyString(recipe, recipeSlotsView), 83, 47,
+        guiGraphics.text(Minecraft.getInstance().font, getEnergyString(recipe, recipeSlotsView), 83, 47,
                 0xff808080, false);
     }
 

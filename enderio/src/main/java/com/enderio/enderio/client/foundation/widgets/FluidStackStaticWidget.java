@@ -1,16 +1,17 @@
 package com.enderio.enderio.client.foundation.widgets;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EIOWidget;
 import com.enderio.enderio.foundation.fluid.FluidStorageInfo;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -29,7 +30,7 @@ public class FluidStackStaticWidget extends EIOWidget {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
@@ -37,7 +38,7 @@ public class FluidStackStaticWidget extends EIOWidget {
         if (!fluidTank.contents().isEmpty()) {
             FluidStack fluidStack = fluidTank.contents();
             IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-            ResourceLocation still = props.getStillTexture(fluidStack);
+            Identifier still = props.getStillTexture(fluidStack);
             if (still != null) {
                 AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
                 if (texture instanceof TextureAtlas atlas) {
@@ -51,9 +52,7 @@ public class FluidStackStaticWidget extends EIOWidget {
 
                     int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
                     int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-                    guiGraphics.blit(TextureAtlas.LOCATION_BLOCKS, x, y, width, height, sprite.getU0() * atlasWidth,
-                            sprite.getV0() * atlasHeight, sprite.contents().width(), sprite.contents().height(),
-                            atlasWidth, atlasHeight);
+                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x, y, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, width, height, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
                     RenderSystem.setShaderColor(1, 1, 1, 1);
 
                 }
@@ -69,13 +68,12 @@ public class FluidStackStaticWidget extends EIOWidget {
 
     }
 
-    public void renderToolTip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    public void renderToolTip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (isHovered(mouseX, mouseY)) {
             Minecraft minecraft = Minecraft.getInstance();
-            guiGraphics.renderTooltip(minecraft.font, Arrays.asList(
+            guiGraphics.setTooltipForNextFrame(minecraft.font, Arrays.asList(
                     fluidStorageSupplier.get().contents().getDisplayName().getVisualOrderText(),
-                    Component.literal(fluidStorageSupplier.get().contents().getAmount() + "mB").getVisualOrderText()),
-                    mouseX, mouseY);
+                    Component.literal(fluidStorageSupplier.get().contents().getAmount() + "mB").getVisualOrderText()), mouseX, mouseY);
         }
     }
 }

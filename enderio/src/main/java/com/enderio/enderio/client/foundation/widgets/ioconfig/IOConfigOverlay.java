@@ -1,5 +1,7 @@
 package com.enderio.enderio.client.foundation.widgets.ioconfig;
 
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.BaseOverlay;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -21,10 +23,10 @@ import com.mojang.math.Axis;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderType;
@@ -34,7 +36,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -79,8 +81,8 @@ public class IOConfigOverlay extends BaseOverlay {
     private static final BlockPos POS = new BlockPos(1, 1, 1);
     private static final int Z_OFFSET = 100;
     private static final int OVERLAY_Z_OFFSET = 500;
-    private static final ResourceLocation IO_CONFIG_OVERLAY = EnderIO.rl("buttons/io_config_overlay");
-    private static final ResourceLocation SELECTED_ICON = EnderIO.rl("block/overlay/selected_face");
+    private static final Identifier IO_CONFIG_OVERLAY = EnderIO.rl("buttons/io_config_overlay");
+    private static final Identifier SELECTED_ICON = EnderIO.rl("block/overlay/selected_face");
     private static final Minecraft MINECRAFT = Minecraft.getInstance();
     private static MultiBufferSource.BufferSource ghostBuffers;
     private static MultiBufferSource.BufferSource solidBuffers;
@@ -95,7 +97,7 @@ public class IOConfigOverlay extends BaseOverlay {
     private Optional<SelectedFace> selection = Optional.empty();
 
     // Neighbour Button
-    public static final ResourceLocation NEIGHBOURS_BTN = EnderIO.rl("buttons/neighbour");
+    public static final Identifier NEIGHBOURS_BTN = EnderIO.rl("buttons/neighbour");
     private final Rect2i neighBtnRect;
 
     public IOConfigOverlay(int x, int y, int width, int height, List<BlockPos> _configurable) {
@@ -210,7 +212,10 @@ public class IOConfigOverlay extends BaseOverlay {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (this.active && this.visible) {
             if (button == 0) {
                 if (neighBtnRect.contains((int) mouseX, (int) mouseY)) {
@@ -240,7 +245,10 @@ public class IOConfigOverlay extends BaseOverlay {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (visible && isValidClickButton(button) && isMouseOver(mouseX, mouseY)
                 && !neighBtnRect.contains((int) mouseX, (int) mouseY)) {
             double dx = dragX / (double) MINECRAFT.getWindow().getGuiScaledWidth();
@@ -265,7 +273,7 @@ public class IOConfigOverlay extends BaseOverlay {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (visible) {
             guiGraphics.enableScissor(getX(), getY(), getX() + width, getY() + height);
             RenderSystem.disableDepthTest();
@@ -331,10 +339,10 @@ public class IOConfigOverlay extends BaseOverlay {
         }
     }
 
-    private void renderWorld(GuiGraphics guiGraphics, int centerX, int centerY, Quaternionf transform,
+    private void renderWorld(GuiGraphicsExtractor guiGraphics, int centerX, int centerY, Quaternionf transform,
             float partialTick) {
         Lighting.setupForFlatItems();
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(centerX, centerY, Z_OFFSET);
         guiGraphics.pose().scale(scale, scale, -scale);
         guiGraphics.pose().mulPose(transform);
@@ -358,13 +366,13 @@ public class IOConfigOverlay extends BaseOverlay {
         }
         solidBuffers.endBatch();
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
         Lighting.setupFor3DItems();
     }
 
-    private void renderBlock(GuiGraphics guiGraphics, BlockPos blockPos, Vector3f renderPos,
+    private void renderBlock(GuiGraphicsExtractor guiGraphics, BlockPos blockPos, Vector3f renderPos,
             MultiBufferSource.BufferSource buffers, float partialTick) {
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(renderPos.x(), renderPos.y(), renderPos.z());
 
         ModelData modelData = Optional.ofNullable(MINECRAFT.level.getModelDataManager().getAt(blockPos))
@@ -384,27 +392,27 @@ public class IOConfigOverlay extends BaseOverlay {
                 renderer.getModelRenderer()
                         .renderModel(guiGraphics.pose().last(),
                                 buffers.getBuffer(RenderTypeHelper.getEntityRenderType(renderType, false)), blockState,
-                                bakedmodel, r, g, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, modelData,
+                                bakedmodel, r, g, b, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, modelData,
                                 renderType);
             }
             BlockEntity blockEntity = MINECRAFT.level.getBlockEntity(blockPos);
             if (blockEntity != null) {
                 var beRenderer = MINECRAFT.getBlockEntityRenderDispatcher().getRenderer(blockEntity);
                 if (beRenderer != null) {
-                    beRenderer.render(blockEntity, partialTick, guiGraphics.pose(), buffers, LightTexture.FULL_BRIGHT,
+                    beRenderer.render(blockEntity, partialTick, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
                             OverlayTexture.NO_OVERLAY);
                 }
 
             }
         }
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderSelection(GuiGraphics guiGraphics, int centerX, int centerY, Quaternionf transform) {
+    private void renderSelection(GuiGraphicsExtractor guiGraphics, int centerX, int centerY, Quaternionf transform) {
         if (selection.isEmpty()) {
             return;
         }
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(centerX, centerY, Z_OFFSET);
         guiGraphics.pose().scale(scale, scale, -scale);
         guiGraphics.pose().mulPose(transform);
@@ -438,10 +446,10 @@ public class IOConfigOverlay extends BaseOverlay {
                 .setUv(tex.getU1(), tex.getV0());
         BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderOverlay(GuiGraphics guiGraphics) {
+    private void renderOverlay(GuiGraphicsExtractor guiGraphics) {
         if (selection.isPresent()) {
             var selectedFace = selection.get();
             BlockEntity entity = MINECRAFT.level.getBlockEntity(selectedFace.blockPos);
@@ -449,23 +457,20 @@ public class IOConfigOverlay extends BaseOverlay {
                 var ioMode = ioConfigurable.getIOMode(selectedFace.side);
                 IOModeMap map = IOModeMap.getMapFromMode(ioMode);
                 Rect2i iconBounds = map.getRect();
-                guiGraphics.blitSprite(IO_CONFIG_OVERLAY, 48, 16, iconBounds.getX(), iconBounds.getY(), getX() + 4,
-                        getY() + height - 4 - MINECRAFT.font.lineHeight - iconBounds.getHeight(), iconBounds.getWidth(),
-                        iconBounds.getHeight());
-                guiGraphics.pose().pushPose();
+                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, IO_CONFIG_OVERLAY, 48, 16, iconBounds.getX(), iconBounds.getY(), getX() + 4, getY() + height - 4 - MINECRAFT.font.lineHeight - iconBounds.getHeight(), iconBounds.getWidth(), iconBounds.getHeight());
+                guiGraphics.pose().pushMatrix();
                 guiGraphics.pose().translate(0, 0, OVERLAY_Z_OFFSET); // to ensure that string is drawn on top
-                guiGraphics.drawString(MINECRAFT.font, map.getComponent(), getX() + 4,
+                guiGraphics.text(MINECRAFT.font, map.getComponent(), getX() + 4,
                         getY() + height - 2 - MINECRAFT.font.lineHeight, 0xFFFFFFFF);
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().popMatrix();
             }
         }
     }
 
-    private void renderNeighbourButton(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.blitSprite(NEIGHBOURS_BTN, neighBtnRect.getX(), neighBtnRect.getY(), 16, 16);
+    private void renderNeighbourButton(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, NEIGHBOURS_BTN, neighBtnRect.getX(), neighBtnRect.getY(), 16, 16);
         if (neighBtnRect.contains(mouseX, mouseY)) {
-            guiGraphics.renderTooltip(MINECRAFT.font, EIOCommonLang.TOGGLE_NEIGHBOUR.copy().withStyle(ChatFormatting.WHITE),
-                    mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(MINECRAFT.font, EIOCommonLang.TOGGLE_NEIGHBOUR.copy().withStyle(ChatFormatting.WHITE), mouseX, mouseY);
         }
     }
 

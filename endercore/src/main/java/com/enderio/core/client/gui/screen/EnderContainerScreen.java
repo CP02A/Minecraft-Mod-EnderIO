@@ -1,13 +1,17 @@
 package com.enderio.core.client.gui.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.common.menu.LegacyBaseBlockEntityMenu;
 import com.enderio.core.common.menu.SlotWithOverlay;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
@@ -20,7 +24,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,8 +31,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public abstract class EnderContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
-
-    private static final int ITEM_RENDER_Z = 400;
 
     private final Multimap<Integer, Renderable> overlayRenderables = HashMultimap.create();
     private final Multimap<Integer, GuiEventListener> overlayWidgets = HashMultimap.create();
@@ -41,6 +42,26 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
 
     public EnderContainerScreen(T menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
+    }
+
+    public EnderContainerScreen(T menu, Inventory playerInventory, Component title, int imageWidth, int imageHeight) {
+        super(menu, playerInventory, title, imageWidth, imageHeight);
+    }
+
+    public int getGuiLeft() {
+        return leftPos;
+    }
+
+    public int getGuiTop() {
+        return topPos;
+    }
+
+    public int getXSize() {
+        return imageWidth;
+    }
+
+    public int getYSize() {
+        return imageHeight;
     }
 
     /**
@@ -56,60 +77,43 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (menu instanceof LegacyBaseBlockEntityMenu<?> baseBlockEntityMenu
                 && baseBlockEntityMenu.getBlockEntity() == null) {
             return;
         }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (shouldRenderLabels) {
-            super.renderLabels(guiGraphics, mouseX, mouseY);
+            super.extractLabels(guiGraphics, mouseX, mouseY);
         }
 
         // Move back to screen space rather than aligned to the background coordinates
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(-leftPos, -topPos, 0.0D);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(-leftPos, -topPos);
 
-        int zOffset = 200;
+        // GUI elements are no longer depth-sorted; each overlay layer is drawn in a new stratum above the last.
         for (var layer : overlayRenderables.keySet()) {
-            // Offset deeper for each layer.
-            guiGraphics.pose().pushPose();
-            zOffset += 150;
-            guiGraphics.pose().translate(0.0D, 0.0D, zOffset);
+            guiGraphics.nextStratum();
 
             for (var overlay : overlayRenderables.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
-                    overlay.render(guiGraphics, mouseX, mouseY,
-                            Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
-
-                    if (overlay instanceof BaseOverlay baseOverlay) {
-                        zOffset += baseOverlay.getAdditionalZOffset();
-                    }
+                    overlay.extractRenderState(guiGraphics, mouseX, mouseY,
+                            Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
                 }
             }
-
-            guiGraphics.pose().popPose();
         }
 
-        guiGraphics.pose().popPose();
-
-        guiGraphics.pose().translate(0, 0, zOffset);
-
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(-leftPos, -topPos, 0.0D);
-
-        renderTooltip(guiGraphics, mouseX, mouseY);
-
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
+        // Tooltips are deferred and drawn above everything, including overlays.
     }
 
     @Override
-    protected final void renderTooltip(GuiGraphics guiGraphics, int x, int y) {
+    protected final void extractTooltip(GuiGraphicsExtractor guiGraphics, int x, int y) {
         // Do not render tooltips if the mouse is over an overlay.
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
@@ -122,25 +126,23 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
         }
 
         if (!renderCustomTooltip(guiGraphics, x, y)) {
-            super.renderTooltip(guiGraphics, x, y);
+            super.extractTooltip(guiGraphics, x, y);
         }
     }
 
     // Return true to cancel normal tooltips
-    protected boolean renderCustomTooltip(GuiGraphics guiGraphics, int x, int y) {
+    protected boolean renderCustomTooltip(GuiGraphicsExtractor guiGraphics, int x, int y) {
         return false;
     }
 
     @Override
-    protected void renderSlotContents(GuiGraphics guiGraphics, ItemStack itemstack, Slot slot,
+    protected void renderSlotContents(GuiGraphicsExtractor guiGraphics, ItemStack itemstack, Slot slot,
             @Nullable String countString) {
         super.renderSlotContents(guiGraphics, itemstack, slot, countString);
 
         if (slot instanceof SlotWithOverlay slotWithOverlay) {
             if (slotWithOverlay.getForegroundSprite() != null) {
-                RenderSystem.disableDepthTest();
-                guiGraphics.blitSprite(slotWithOverlay.getForegroundSprite(), slot.x, slot.y, 16, 16);
-                RenderSystem.enableDepthTest();
+                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, slotWithOverlay.getForegroundSprite(), slot.x, slot.y, 16, 16);
             }
         }
     }
@@ -175,13 +177,13 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
     }
 
     @Override
-    public void resize(Minecraft minecraft, int width, int height) {
+    public void resize(int width, int height) {
         // Gather state to persist
         Map<String, Object> valuesBeforeResize = stateRestoringWidgets.entrySet()
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getValueForRestore()));
 
-        super.resize(minecraft, width, height);
+        super.resize(width, height);
 
         // Restore state
         for (String key : valuesBeforeResize.keySet()) {
@@ -205,54 +207,63 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
                     if (overlay.isMouseOver(mouseX, mouseY)) {
                         setFocused(overlay);
-                        return overlay.mouseClicked(mouseX, mouseY, button);
+                        return overlay.mouseClicked(event, doubleClick);
                     }
                 }
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
                     if (overlay.isMouseOver(mouseX, mouseY)) {
-                        return overlay.mouseReleased(mouseX, mouseY, button);
+                        return overlay.mouseReleased(event);
                     }
                 }
             }
         }
 
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     // Always pass mouse drag event through widgets first.
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
                     if (overlay.isMouseOver(mouseX, mouseY)) {
-                        return overlay.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+                        return overlay.mouseDragged(event, dragX, dragY);
                     }
                 }
             }
         }
 
         if (getFocused() instanceof AbstractWidget abstractWidget && abstractWidget.isActive()) {
-            return abstractWidget.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return abstractWidget.mouseDragged(event, dragX, dragY);
         }
 
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
@@ -275,8 +286,11 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
      */
     @Deprecated
     @Override
-    public final boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+    public final boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.keycode();
+        int modifiers = event.modifiers();
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             this.minecraft.player.closeContainer();
             return true;
         }
@@ -284,7 +298,7 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
-                    if (overlay.keyPressed(keyCode, scanCode, modifiers)) {
+                    if (overlay.keyPressed(event)) {
                         return true;
                     }
                 }
@@ -295,7 +309,7 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
             return true;
         }
 
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
@@ -303,33 +317,38 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+    public boolean keyReleased(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.keycode();
+        int modifiers = event.modifiers();
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
-                    if (overlay.keyReleased(keyCode, scanCode, modifiers)) {
+                    if (overlay.keyReleased(event)) {
                         return true;
                     }
                 }
             }
         }
 
-        return super.keyReleased(keyCode, scanCode, modifiers);
+        return super.keyReleased(event);
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
+    public boolean charTyped(CharacterEvent event) {
+        char codePoint = (char) event.codepoint();
+        int modifiers = 0;
         for (var layer : overlayWidgets.keySet()) {
             for (var overlay : overlayWidgets.get(layer)) {
                 if (!(overlay instanceof AbstractWidget widget) || widget.isActive()) {
-                    if (overlay.charTyped(codePoint, modifiers)) {
+                    if (overlay.charTyped(event)) {
                         return true;
                     }
                 }
             }
         }
 
-        return super.charTyped(codePoint, modifiers);
+        return super.charTyped(event);
     }
 
     @Nullable

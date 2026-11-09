@@ -11,7 +11,7 @@ import com.enderio.enderio.init.EIOFluids;
 import com.enderio.enderio.init.EIOItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -373,22 +373,22 @@ public class EIOItemModelProvider extends ItemModelProvider {
         return fakeBlock(BuiltInRegistries.ITEM.getKey(item.asItem()));
     }
 
-    private ItemModelBuilder fakeBlock(ResourceLocation item) {
+    private ItemModelBuilder fakeBlock(Identifier item) {
         return withExistingParent(item.toString(), mcLoc("block/cube_all"))
-            .texture("all", ResourceLocation.fromNamespaceAndPath(item.getNamespace(), "item/" + item.getPath()));
+            .texture("all", Identifier.fromNamespaceAndPath(item.getNamespace(), "item/" + item.getPath()));
     }
 
     public ItemModelBuilder flatBlockItem(Block item) {
         return flatBlockItem(Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(item)));
     }
 
-    public ItemModelBuilder flatBlockItem(ResourceLocation block) {
+    public ItemModelBuilder flatBlockItem(Identifier block) {
         return this.getBuilder(block.toString()).parent(new ModelFile.UncheckedModelFile("item/generated"))
-            .texture("layer0", ResourceLocation.fromNamespaceAndPath(block.getNamespace(), "block/" + block.getPath()));
+            .texture("layer0", Identifier.fromNamespaceAndPath(block.getNamespace(), "block/" + block.getPath()));
     }
 
     public ItemModelBuilder bucketItem(BucketItem item) {
-        return withExistingParent(BuiltInRegistries.ITEM.getKey(item).toString(), ResourceLocation.fromNamespaceAndPath(NeoForgeVersion.MOD_ID, "item/bucket"))
+        return withExistingParent(BuiltInRegistries.ITEM.getKey(item).toString(), Identifier.fromNamespaceAndPath(NeoForgeVersion.MOD_ID, "item/bucket"))
             .customLoader(DynamicFluidContainerModelBuilder::begin)
             .fluid(item.content)
             .end();

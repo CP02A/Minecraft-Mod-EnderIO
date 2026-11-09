@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
@@ -11,28 +12,26 @@ import com.enderio.enderio.client.foundation.widgets.RedstoneControlPickerWidget
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.alloy.AlloySmelterMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.apache.commons.lang3.NotImplementedException;
 
 public class AlloySmelterScreen extends MachineScreen<AlloySmelterMenu> {
 
-    public static final ResourceLocation BG_TEXTURE_AUTO = EnderIO.rl("textures/gui/screen/alloy_smelter_auto.png");
-    private static final ResourceLocation BG_TEXTURE_ALLOY = EnderIO.rl("textures/gui/screen/alloy_smelter_alloy.png");
-    private static final ResourceLocation BG_TEXTURE_FURNACE = EnderIOAPI
+    public static final Identifier BG_TEXTURE_AUTO = EnderIO.rl("textures/gui/screen/alloy_smelter_auto.png");
+    private static final Identifier BG_TEXTURE_ALLOY = EnderIO.rl("textures/gui/screen/alloy_smelter_alloy.png");
+    private static final Identifier BG_TEXTURE_FURNACE = EnderIOAPI
             .rl("textures/gui/screen/alloy_smelter_furnace.png");
 
     private static final int WIDTH = 176;
     private static final int HEIGHT = 208;
 
-    private static final ResourceLocation PROGRESS_SPRITE = EnderIO.rl("screen/alloy_smelter/lit_progress");
+    private static final Identifier PROGRESS_SPRITE = EnderIO.rl("screen/alloy_smelter/lit_progress");
 
     public AlloySmelterScreen(AlloySmelterMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
         shouldRenderLabels = true;
 
         titleLabelY = 6 + 2;
@@ -65,11 +64,12 @@ public class AlloySmelterScreen extends MachineScreen<AlloySmelterMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         switch (menu.getMode()) {
-        case ALL -> guiGraphics.blit(BG_TEXTURE_AUTO, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        case ALLOYS -> guiGraphics.blit(BG_TEXTURE_ALLOY, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        case FURNACE -> guiGraphics.blit(BG_TEXTURE_FURNACE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        case ALL -> guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE_AUTO, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+        case ALLOYS -> guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE_ALLOY, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+        case FURNACE -> guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE_FURNACE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
         default -> throw new NotImplementedException();
         }
     }

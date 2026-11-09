@@ -32,7 +32,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -49,7 +49,7 @@ import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -229,11 +229,11 @@ public class SoulEngineBlockEntity extends PoweredMachineBlockEntity implements 
             }
             String fluid = soulData.fluid();
             if (fluid.startsWith("#")) { // We have a fluid tag instead
-                TagKey<Fluid> tag = TagKey.create(Registries.FLUID, ResourceLocation.parse(fluid.substring(1)));
+                TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.parse(fluid.substring(1)));
                 return fluidStack.is(tag);
             } else {
                 Optional<Holder.Reference<Fluid>> delegate = BuiltInRegistries.FLUID
-                        .getHolder(ResourceKey.create(Registries.FLUID, ResourceLocation.parse(fluid)));
+                        .getHolder(ResourceKey.create(Registries.FLUID, Identifier.parse(fluid)));
                 if (delegate.isPresent()) {
                     return fluidStack.getFluid().isSame(delegate.get().value());
                 }

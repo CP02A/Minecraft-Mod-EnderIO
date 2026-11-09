@@ -1,6 +1,6 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.enderio.core.common.transfer.IEnergyStorage;
 
 public class SolarPanelEnergyStorage implements IEnergyStorage {
     private final SolarPanelNode node;

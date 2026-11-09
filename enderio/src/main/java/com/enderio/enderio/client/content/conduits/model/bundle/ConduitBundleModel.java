@@ -23,7 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -358,7 +358,7 @@ public class ConduitBundleModel implements IDynamicBakedModel {
         return builder.build();
     }
 
-    private static TextureAtlasSprite sprite(ResourceLocation location) {
+    private static TextureAtlasSprite sprite(Identifier location) {
         return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(location);
     }
 

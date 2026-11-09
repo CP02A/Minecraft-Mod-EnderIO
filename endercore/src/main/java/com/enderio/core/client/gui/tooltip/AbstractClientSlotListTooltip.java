@@ -1,17 +1,18 @@
 package com.enderio.core.client.gui.tooltip;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
 public abstract class AbstractClientSlotListTooltip implements ClientTooltipComponent {
 
-    private static final ResourceLocation BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("container/bundle/background");
-    private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/bundle/slot");
+    private static final Identifier BACKGROUND_SPRITE = Identifier.withDefaultNamespace("container/bundle/background");
+    private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/bundle/slot");
 
     private static final int SLOT_SIZE_X = 18;
     private static final int SLOT_SIZE_Y = 20;
@@ -28,10 +29,10 @@ public abstract class AbstractClientSlotListTooltip implements ClientTooltipComp
 
     protected abstract int slotCount();
 
-    protected abstract void renderSlotContent(int x, int y, int itemIndex, GuiGraphics guiGraphics, Font font);
+    protected abstract void renderSlotContent(int x, int y, int itemIndex, GuiGraphicsExtractor guiGraphics, Font font);
 
     @Override
-    public int getHeight() {
+    public int getHeight(Font font) {
         return backgroundHeight() + 4;
     }
 
@@ -57,14 +58,14 @@ public abstract class AbstractClientSlotListTooltip implements ClientTooltipComp
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, GuiGraphics guiGraphics) {
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
         if (slotCount() <= 0) {
             return;
         }
         
         int i = this.gridSizeX();
         int j = this.gridSizeY();
-        guiGraphics.blitSprite(BACKGROUND_SPRITE, x, y, this.backgroundWidth(), this.backgroundHeight());
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, x, y, this.backgroundWidth(), this.backgroundHeight());
 
         int k = 0;
         for(int l = 0; l < j; ++l) {
@@ -76,7 +77,7 @@ public abstract class AbstractClientSlotListTooltip implements ClientTooltipComp
         }
     }
 
-    private void renderSlot(int x, int y, int itemIndex, GuiGraphics guiGraphics, Font font) {
+    private void renderSlot(int x, int y, int itemIndex, GuiGraphicsExtractor guiGraphics, Font font) {
         if (itemIndex >= slotCount()) {
             return;
         }
@@ -85,7 +86,7 @@ public abstract class AbstractClientSlotListTooltip implements ClientTooltipComp
         renderSlotContent(x, y, itemIndex, guiGraphics, font);
     }
 
-    protected void blit(GuiGraphics guiGraphics, int x, int y, ResourceLocation sprite, int w, int h) {
-        guiGraphics.blitSprite(sprite, x, y, 0, w, h);
+    protected void blit(GuiGraphicsExtractor guiGraphics, int x, int y, Identifier sprite, int w, int h) {
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
     }
 }

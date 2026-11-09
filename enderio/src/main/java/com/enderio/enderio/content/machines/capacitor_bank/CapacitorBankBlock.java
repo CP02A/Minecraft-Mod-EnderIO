@@ -10,7 +10,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -37,7 +37,7 @@ import java.util.function.Supplier;
 @EventBusSubscriber
 public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity> implements AdvancedTooltipProvider {
 
-    public static final ResourceLocation PLACE_ADVANCEMENT_ID = EnderIO.rl("place_capacitor_bank");
+    public static final Identifier PLACE_ADVANCEMENT_ID = EnderIO.rl("place_capacitor_bank");
 
     private final CapacitorTier tier;
 
@@ -106,7 +106,7 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
 
     @SubscribeEvent
     public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getLevel().isClientSide && event.getEntity().isShiftKeyDown() && event.getLevel()
+        if (!event.getLevel().isClientSide() && event.getEntity().isShiftKeyDown() && event.getLevel()
             .getBlockEntity(event.getHitVec().getBlockPos()) instanceof CapacitorBankBlockEntity capacitorBank) {
             if (capacitorBank.onShiftRightClick(event.getHitVec().getDirection(), event.getEntity())) {
                 event.setCanceled(true);

@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.widget.EnergyWidget;
@@ -9,10 +10,10 @@ import com.enderio.enderio.client.foundation.widgets.ioconfig.IOConfigOverlay;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankManager;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ import java.util.List;
 
 public class CapacitorBankScreen extends EnderContainerScreen<CapacitorBankMenu> {
 
-    public static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/screen/capacitor_bank.png");
+    public static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/screen/capacitor_bank.png");
 
     public CapacitorBankScreen(CapacitorBankMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -39,8 +40,9 @@ public class CapacitorBankScreen extends EnderContainerScreen<CapacitorBankMenu>
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     protected IOConfigOverlay addIOConfigOverlay(int layer, int x, int y, int width, int height) {

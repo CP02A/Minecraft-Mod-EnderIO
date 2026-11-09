@@ -6,7 +6,7 @@ import com.enderio.enderio.content.machines.alloy.AlloySmeltingRecipe;
 import com.enderio.enderio.init.EIORecipes;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMultimap;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -30,9 +30,9 @@ public abstract class RecipeManagerMixin {
     private static Logger LOGGER;
 
     @Inject(method = "lambda$apply$0", at = @At("TAIL"))
-    private static void collectRecipe(ResourceLocation recipeId,
+    private static void collectRecipe(Identifier recipeId,
             ImmutableMultimap.Builder<RecipeType<?>, RecipeHolder<?>> byType,
-            ImmutableMap.Builder<ResourceLocation, RecipeHolder<?>> byName,
+            ImmutableMap.Builder<Identifier, RecipeHolder<?>> byName,
             WithConditions<Recipe<?>> recipeWithConditions, CallbackInfo ci) {
         if (recipeWithConditions.carrier() instanceof SmeltingRecipe smeltingRecipe) {
 
@@ -45,7 +45,7 @@ public abstract class RecipeManagerMixin {
 
     @Unique
     private static Optional<RecipeHolder<AlloySmeltingRecipe>> enderio$convertSmeltingRecipe(
-            ResourceLocation originalId, SmeltingRecipe smeltingRecipe) {
+            Identifier originalId, SmeltingRecipe smeltingRecipe) {
         AbstractCookingRecipeAccessor accessor = (AbstractCookingRecipeAccessor) smeltingRecipe;
 
         if (accessor.getResult().isEmpty()) {
@@ -60,7 +60,7 @@ public abstract class RecipeManagerMixin {
                 accessor.getExperience(), true);
 
         String path = "smelting/" + originalId.getNamespace() + "/" + originalId.getPath();
-        ResourceLocation id = EnderIO.rl(path);
+        Identifier id = EnderIO.rl(path);
         return Optional.of(new RecipeHolder<>(id, recipe));
     }
 }

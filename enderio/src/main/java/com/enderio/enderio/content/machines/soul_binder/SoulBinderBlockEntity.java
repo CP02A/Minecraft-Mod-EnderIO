@@ -49,7 +49,7 @@ import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -154,7 +154,7 @@ public class SoulBinderBlockEntity extends PoweredMachineBlockEntity implements 
         super.onInventoryContentsChanged(slot);
         craftingTaskHost.newTaskAvailable();
 
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             clientRecipe = level.getRecipeManager()
                     .getRecipeFor(EIORecipes.SOUL_BINDING.type().get(), createFakeRecipeInput(), level)
                     .orElse(null);

@@ -20,15 +20,15 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -53,12 +53,12 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
     public static final RecipeType<RecipeHolder<FireCraftingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "fire_crafting", FireCraftingRecipe.class);
 
-    private static final ResourceLocation BG_LOCATION = EnderIO.rl("textures/gui/jei_infinity.png");
+    private static final Identifier BG_LOCATION = EnderIO.rl("textures/gui/jei_infinity.png");
 
     private final IDrawable background;
     private final IDrawable icon;
     private final ITickTimer timer;
-    private final Map<ResourceLocation, Integer> blockIdx = new HashMap<>();
+    private final Map<Identifier, Integer> blockIdx = new HashMap<>();
     private int changed = 0;
     private boolean alternateFire = false;
 
@@ -153,7 +153,7 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
     }
 
     @Override
-    public void draw(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
+    public void draw(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         if (!Screen.hasShiftDown() && timer.getValue() != changed) {
 //            EnderIO.LOGGER.debug("Block {} IDX: {}, ({} - {}) {}", recipe.getId(), blockIdx.get(recipe.getId()), timer.getValue(), changed, blockIdx);
@@ -169,7 +169,7 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
         RenderSystem.enableBlend();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(31, 31, 100);
         guiGraphics.pose().scale(20F, 20F, 20F);
 
@@ -191,11 +191,11 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
         // Block Render
         renderBlock(guiGraphics, block);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderBlock(GuiGraphics guiGraphics, Block block) {
-        guiGraphics.pose().pushPose();
+    private void renderBlock(GuiGraphicsExtractor guiGraphics, Block block) {
+        guiGraphics.pose().pushMatrix();
 
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         guiGraphics.pose().translate(0, 0, 0);
@@ -203,21 +203,21 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 
         BlockState state = block.defaultBlockState();
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(0, 0.5, 0);
         guiGraphics.pose().scale(1f, -1f, 1f);
 
         Minecraft.getInstance()
                 .getBlockRenderer()
-                .renderSingleBlock(state, guiGraphics.pose(), buffers, LightTexture.FULL_BRIGHT,
+                .renderSingleBlock(state, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
                         OverlayTexture.NO_OVERLAY);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
         // TODO: Fire Water has no block. I think this is a registrate bug?
         BlockState fireState = !alternateFire ? Blocks.FIRE.defaultBlockState()
                 : EIOFluids.FIRE_WATER.block().get().defaultBlockState();
 //        BlockState fireState = Blocks.FIRE.defaultBlockState();
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(0, -0.5, 0);
         guiGraphics.pose().scale(1f, -1f, 1f);
 
@@ -228,14 +228,14 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
 //        } else {
         Minecraft.getInstance()
                 .getBlockRenderer()
-                .renderSingleBlock(fireState, guiGraphics.pose(), buffers, LightTexture.FULL_BRIGHT,
+                .renderSingleBlock(fireState, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
                         OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
 //        }
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
         buffers.endBatch();
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 }

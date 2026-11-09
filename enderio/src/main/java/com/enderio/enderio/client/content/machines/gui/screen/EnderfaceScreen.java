@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.input.MouseButtonEvent;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import com.enderio.enderio.content.enderface.EnderfaceBlockEntity;
 import com.enderio.enderio.foundation.network.packets.ServerboundEnderfaceInteractPacket;
@@ -15,11 +16,11 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -157,7 +158,10 @@ public class EnderfaceScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         long window = Minecraft.getInstance().getWindow().getWindow();
 
         double dx = dragX / (double) Minecraft.getInstance().getWindow().getGuiScaledWidth();
@@ -264,13 +268,13 @@ public class EnderfaceScreen extends Screen {
         this.worldNeedsRebuild = true;
     }
 
-    private void renderWorld(GuiGraphics graphics, float partialTick) {
+    private void renderWorld(GuiGraphicsExtractor graphics, float partialTick) {
         Quaternionf blockTransform = getGuiWorldTransform();
 
         // Flush out all previously rendered GUI content
         graphics.flush();
 
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().translate(width / 2f, height / 2f, 1000);
         graphics.pose().scale(distance, distance, -distance);
         graphics.pose().mulPose(blockTransform);
@@ -298,10 +302,10 @@ public class EnderfaceScreen extends Screen {
                     for (RenderType type : model.getRenderTypes(state, randomSource, data)) {
                         randomSource.setSeed(42L);
                         var buffer = getBuilderForLayer(type);
-                        pose.pushPose();
+                        pose.pushMatrix();
                         pose.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
                         dispatcher.renderBatched(state, pos, world, pose, buffer, true, randomSource, data, type);
-                        pose.popPose();
+                        pose.popMatrix();
                     }
                 }
 
@@ -311,7 +315,7 @@ public class EnderfaceScreen extends Screen {
                     float xTransform = (pos.getX() & 15);
                     float yTransform = (pos.getY() & 15);
                     float zTransform = (pos.getZ() & 15);
-                    pose.pushPose();
+                    pose.pushMatrix();
                     pose.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
                     var offset = pose.last();
                     // Use wrapper to make fluid rendering conform to PoseStack matrices
@@ -324,7 +328,7 @@ public class EnderfaceScreen extends Screen {
                         }
                     };
                     dispatcher.renderLiquid(pos, world, buffer, state, fluidState);
-                    pose.popPose();
+                    pose.popMatrix();
                 }
 
                 var blockEntity = world.getBlockEntity(pos);
@@ -352,10 +356,10 @@ public class EnderfaceScreen extends Screen {
             var renderer = blockEntityDispatcher.getRenderer(blockEntity);
             if (renderer != null) {
                 var pos = blockEntity.getBlockPos();
-                graphics.pose().pushPose();
+                graphics.pose().pushMatrix();
                 graphics.pose().translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
                 blockEntityDispatcher.render(blockEntity, partialTick, graphics.pose(), graphics.bufferSource());
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             }
         }
 
@@ -367,19 +371,19 @@ public class EnderfaceScreen extends Screen {
         }
 
         if (DEBUG_SELECTION_POSITION && selectedLocation != null) {
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             graphics.pose()
                     .translate(selectedLocation.x - origin.x, selectedLocation.y - origin.y,
                             selectedLocation.z - origin.z);
             graphics.pose().scale(0.3f, 0.3f, 0.3f);
             graphics.pose().translate(-0.5, -0.5, -0.5);
             dispatcher.renderSingleBlock(Blocks.OAK_PLANKS.defaultBlockState(), graphics.pose(),
-                    graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    graphics.bufferSource(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             graphics.bufferSource().endBatch();
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     private static Vec3 transform(Vec3 vec, Matrix4f transform) {
@@ -468,8 +472,8 @@ public class EnderfaceScreen extends Screen {
      * Draws the screen and all the components in it.
      */
     @Override
-    public void render(GuiGraphics graphics, int par1, int par2, float partialTick) {
-        renderBackground(graphics, par1, par2, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int par1, int par2, float partialTick) {
+        extractBackground(graphics, par1, par2, partialTick);
 
         drawEnderfaceBackground(graphics);
 
@@ -479,14 +483,17 @@ public class EnderfaceScreen extends Screen {
                 updateCamera(par1, par2);
                 renderWorld(graphics, partialTick);
             } else {
-                graphics.drawCenteredString(Minecraft.getInstance().font, "EnderIO chunk not loaded.", width / 2,
+                graphics.centeredText(Minecraft.getInstance().font, "EnderIO chunk not loaded.", width / 2,
                         height / 2 - 32, 0xFFFFFFFF);
             }
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (button == InputConstants.MOUSE_BUTTON_RIGHT && selectedPos != null) {
             if (DEBUG_SELECTION_POSITION) {
                 System.out.println(selectedPos);
@@ -499,12 +506,12 @@ public class EnderfaceScreen extends Screen {
                     new BlockHitResult(selectedLocation, selectedSide, selectedPos, false)));
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private float portalFade = 1;
 
-    private void drawEnderfaceBackground(GuiGraphics graphics) {
+    private void drawEnderfaceBackground(GuiGraphicsExtractor graphics) {
 
         int w = gw;
         int h = gh;

@@ -1,14 +1,18 @@
 package com.enderio.core.client.gui.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.joml.Vector2i;
@@ -25,79 +29,102 @@ public abstract class EIOScreen<T extends AbstractContainerMenu> extends Abstrac
     private final boolean renderLabels;
     private final List<EditBox> editBoxList = new ArrayList<>();
 
-    protected EIOScreen(T menu, Inventory playerInventory, Component title) {
-        this(menu, playerInventory, title, false);
+    protected EIOScreen(T menu, Inventory playerInventory, Component title, Vector2i backgroundImageSize) {
+        this(menu, playerInventory, title, false, backgroundImageSize);
     }
 
-    protected EIOScreen(T menu, Inventory playerInventory, Component title, boolean renderLabels) {
-        super(menu, playerInventory, title);
+    /**
+     * @param backgroundImageSize the size of the background image. Must match {@link #getBackgroundImageSize()}.
+     */
+    protected EIOScreen(T menu, Inventory playerInventory, Component title, boolean renderLabels, Vector2i backgroundImageSize) {
+        super(menu, playerInventory, title, backgroundImageSize.x(), backgroundImageSize.y());
         this.renderLabels = renderLabels;
-        this.imageWidth = getBackgroundImageSize().x();
-        this.imageHeight = getBackgroundImageSize().y();
+    }
+
+    public int getGuiLeft() {
+        return leftPos;
+    }
+
+    public int getGuiTop() {
+        return topPos;
+    }
+
+    public int getXSize() {
+        return imageWidth;
+    }
+
+    public int getYSize() {
+        return imageHeight;
     }
 
     @Override
-    public void resize(Minecraft minecraft, int width, int height) {
+    public void resize(int width, int height) {
         Map<String, String> oldEditBoxValues = new HashMap<>();
         for (EditBox editBox : editBoxList) {
             oldEditBoxValues.put(editBox.getMessage().getString(), editBox.getValue());
         }
         editBoxList.clear();
 
-        super.resize(minecraft, width, height);
+        super.resize(width, height);
         for (EditBox editBox : editBoxList) {
             editBox.setValue(oldEditBoxValues.getOrDefault(editBox.getMessage().getString(), ""));
         }
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
         /*
          * if (menu instanceof SyncedMenu<?> syncedMenu && syncedMenu.getBlockEntity()
          * == null) { return; }
          */
 
-        super.render(guiGraphics, mouseX, mouseY, partialTicks);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(getBackgroundImage(), getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackgroundImage(), getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) { // ESC has priority
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.keycode();
+        int modifiers = event.modifiers();
+        if (keyCode == InputConstants.KEY_ESCAPE) { // ESC has priority
             Minecraft.getInstance().player.closeContainer();
         }
 
         for (EditBox editBox : editBoxList) {
-            if (editBox.keyPressed(keyCode, scanCode, modifiers) || editBox.canConsumeInput()) {
+            if (editBox.keyPressed(event) || editBox.canConsumeInput()) {
                 return true;
             }
         }
 
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (getFocused() instanceof AbstractWidget abstractWidget && abstractWidget.isActive()) {
-            return abstractWidget.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return abstractWidget.mouseDragged(event, dragX, dragY);
         }
 
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (renderLabels) {
-            super.renderLabels(guiGraphics, mouseX, mouseY);
+            super.extractLabels(guiGraphics, mouseX, mouseY);
         }
     }
 
-    public abstract ResourceLocation getBackgroundImage();
+    public abstract Identifier getBackgroundImage();
 
     protected abstract Vector2i getBackgroundImageSize();
 

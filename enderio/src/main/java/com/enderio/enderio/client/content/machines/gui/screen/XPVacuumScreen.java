@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.foundation.widgets.EIOCommonWidgets;
@@ -8,21 +9,19 @@ import com.enderio.enderio.client.foundation.widgets.RedstoneControlPickerWidget
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.vacuum.xp.XPVacuumMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class XPVacuumScreen extends MachineScreen<XPVacuumMenu> {
 
-    private static final ResourceLocation XP_VACUUM_BG = EnderIO.rl("textures/gui/screen/xp_vacuum.png");
+    private static final Identifier XP_VACUUM_BG = EnderIO.rl("textures/gui/screen/xp_vacuum.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 166;
 
     public XPVacuumScreen(XPVacuumMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
         shouldRenderLabels = true;
         this.inventoryLabelY = this.imageHeight - 106;
     }
@@ -47,15 +46,16 @@ public class XPVacuumScreen extends MachineScreen<XPVacuumMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(XP_VACUUM_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, XP_VACUUM_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(font, MachinesLang.RANGE, this.imageWidth - 6 - this.font.width(MachinesLang.RANGE), 24, 4210752, false);
-        guiGraphics.drawString(font, menu.getRange() + "", imageWidth - 6 - 16 - 2 - 8 - 10, 38, 0, false);
-        super.renderLabels(guiGraphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.text(font, MachinesLang.RANGE, this.imageWidth - 6 - this.font.width(MachinesLang.RANGE), 24, 4210752, false);
+        guiGraphics.text(font, menu.getRange() + "", imageWidth - 6 - 16 - 2 - 8 - 10, 38, 0, false);
+        super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 
 }

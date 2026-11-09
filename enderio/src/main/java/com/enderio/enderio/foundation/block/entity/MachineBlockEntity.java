@@ -46,8 +46,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -594,7 +594,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
             ioConfig = IOConfig.parseOptional(registries, tag.getCompound(MachineNBTKeys.IO_CONFIG));
 
-            if (level != null && level.isClientSide) {
+            if (level != null && level.isClientSide()) {
                 clientIOConfigChanged();
             }
         }

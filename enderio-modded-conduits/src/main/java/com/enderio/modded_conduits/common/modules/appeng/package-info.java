@@ -1,4 +1,3 @@
 @javax.annotation.ParametersAreNonnullByDefault
-@net.minecraft.MethodsReturnNonnullByDefault
 
 package com.enderio.modded_conduits.common.modules.appeng;

@@ -13,7 +13,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -122,7 +122,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     private Soul(CompoundTag tag) {
         // Note: doesn't remove ID from the tag to ensure backwards compatibility.
         // TODO: 1.22 - remove this.
-        this(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(tag.getString(Entity.ID_TAG))), tag);
+        this(BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(tag.getString(Entity.ID_TAG))), tag);
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Soul> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
@@ -151,7 +151,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
         return new Soul(entity.getType(), entityTag);
     }
 
-    public static Soul of(ResourceLocation entityType) {
+    public static Soul of(Identifier entityType) {
         return of(BuiltInRegistries.ENTITY_TYPE.get(entityType));
     }
 
@@ -217,7 +217,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
      * @throws IllegalStateException if the soul is empty.
      * @return
      */
-    public ResourceLocation entityTypeId() {
+    public Identifier entityTypeId() {
         if (isEmpty()) {
             throw new IllegalStateException("Cannot get Entity Type ID from empty StoredEntityData");
         }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
@@ -12,34 +13,31 @@ import com.enderio.enderio.client.foundation.widgets.RedstoneControlPickerWidget
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.powered_spawner.PoweredSpawnerMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.Objects;
 
 public class PoweredSpawnerScreen extends MachineScreen<PoweredSpawnerMenu> {
 
-    public static final ResourceLocation BG_TEXTURE_SPAWN = EnderIOAPI
+    public static final Identifier BG_TEXTURE_SPAWN = EnderIOAPI
             .rl("textures/gui/screen/powered_spawner_spawn.png");
-    public static final ResourceLocation BG_TEXTURE_CAPTURE = EnderIOAPI
+    public static final Identifier BG_TEXTURE_CAPTURE = EnderIOAPI
             .rl("textures/gui/screen/powered_spawner_capture.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 187;
 
-    private static final ResourceLocation SPAWN_PROGRESS_SPRITE = EnderIO.rl("screen/powered_spawner/spawn_progress");
-    private static final ResourceLocation CAPTURE_PROGRESS_SPRITE = EnderIOAPI
+    private static final Identifier SPAWN_PROGRESS_SPRITE = EnderIO.rl("screen/powered_spawner/spawn_progress");
+    private static final Identifier CAPTURE_PROGRESS_SPRITE = EnderIOAPI
             .rl("screen/powered_spawner/capture_progress");
 
     private NewProgressWidget spawnProgress;
     private NewProgressWidget captureProgress;
 
     public PoweredSpawnerScreen(PoweredSpawnerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
 
         shouldRenderLabels = true;
 
@@ -78,7 +76,7 @@ public class PoweredSpawnerScreen extends MachineScreen<PoweredSpawnerMenu> {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         switch (menu.getMode()) {
         case SPAWN -> {
             spawnProgress.visible = true;
@@ -90,15 +88,16 @@ public class PoweredSpawnerScreen extends MachineScreen<PoweredSpawnerMenu> {
         }
         }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(getBackgroundTexture(), leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackgroundTexture(), leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
-    private ResourceLocation getBackgroundTexture() {
+    private Identifier getBackgroundTexture() {
         return switch (menu.getMode()) {
         case SPAWN -> BG_TEXTURE_SPAWN;
         case CAPTURE -> BG_TEXTURE_CAPTURE;
@@ -106,16 +105,16 @@ public class PoweredSpawnerScreen extends MachineScreen<PoweredSpawnerMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         String modeLabel = Objects.requireNonNull(menu.getMode().getComponent()).getString();
-        guiGraphics.drawString(font, modeLabel, imageWidth / 2f - font.width(modeLabel) / 2f, 25, 0xFFFFFFFF, true);
+        guiGraphics.text(font, modeLabel, imageWidth / 2f - font.width(modeLabel) / 2f, 25, 0xFFFFFFFF, true);
 
         var entityType = getMenu().getBlockEntity().getEntityType();
         if (entityType != null) {
             String name = entityType.getDescription().getString();
-            guiGraphics.drawString(font, name, imageWidth / 2f - font.width(name) / 2f, 65, 0xFFFFFFFF, true);
+            guiGraphics.text(font, name, imageWidth / 2f - font.width(name) / 2f, 65, 0xFFFFFFFF, true);
         }
 
-        super.renderLabels(guiGraphics, mouseX, mouseY);
+        super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 }

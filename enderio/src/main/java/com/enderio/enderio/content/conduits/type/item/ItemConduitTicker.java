@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.slf4j.Logger;
 

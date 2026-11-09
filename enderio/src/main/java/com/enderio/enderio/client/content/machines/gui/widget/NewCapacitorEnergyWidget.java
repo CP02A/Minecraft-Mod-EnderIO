@@ -1,21 +1,22 @@
 package com.enderio.enderio.client.content.machines.gui.widget;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.foundation.io.energy.IMachineEnergyStorage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
 public class NewCapacitorEnergyWidget extends NewEnergyWidget {
-    private static final ResourceLocation ENERGY_BAR_ERROR_SPRITE = EnderIO.rl("widget/energy_bar_error");
+    private static final Identifier ENERGY_BAR_ERROR_SPRITE = EnderIO.rl("widget/energy_bar_error");
 
     private final Supplier<Boolean> cap;
 
@@ -26,9 +27,9 @@ public class NewCapacitorEnergyWidget extends NewEnergyWidget {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (!cap.get()) {
-            guiGraphics.blitSprite(ENERGY_BAR_ERROR_SPRITE, x, y, width, height);
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ENERGY_BAR_ERROR_SPRITE, x, y, width, height);
 
             if (isHoveredOrFocused()) {
                 renderCapacitorTooltip(guiGraphics, mouseX, mouseY);
@@ -37,10 +38,10 @@ public class NewCapacitorEnergyWidget extends NewEnergyWidget {
             return;
         }
 
-        super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractWidgetRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
-    public void renderCapacitorTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    public void renderCapacitorTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         Minecraft minecraft = Minecraft.getInstance();
         List<Component> list = new ArrayList<>();
         list.add(MachinesLang.NOCAP_TITLE.withStyle(ChatFormatting.DARK_AQUA));
@@ -50,9 +51,9 @@ public class NewCapacitorEnergyWidget extends NewEnergyWidget {
         }
 
         PoseStack pose = guiGraphics.pose();
-        pose.pushPose();
+        pose.pushMatrix();
         pose.translate(0, 0, 1);
-        guiGraphics.renderComponentTooltip(minecraft.font, list, mouseX, mouseY);
-        pose.popPose();
+        guiGraphics.setComponentTooltipForNextFrame(minecraft.font, list, mouseX, mouseY);
+        pose.popMatrix();
     }
 }

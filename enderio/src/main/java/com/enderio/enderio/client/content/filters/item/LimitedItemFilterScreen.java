@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.filters.item;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.core.client.gui.widgets.IconButton;
 import com.enderio.core.client.gui.widgets.ToggleIconButton;
@@ -7,9 +8,9 @@ import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.filters.AbstractFilterMenu;
 import com.enderio.enderio.content.filters.FiltersLang;
 import com.enderio.enderio.content.filters.item.limited.LimitedItemFilterMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class LimitedItemFilterScreen extends EnderContainerScreen<LimitedItemFilterMenu> {
@@ -17,15 +18,15 @@ public class LimitedItemFilterScreen extends EnderContainerScreen<LimitedItemFil
     private static final int WIDTH = 183;
     private static final int HEIGHT = 163;
 
-    private static final ResourceLocation BG = EnderIO.rl("textures/gui/screens/filter_2x9.png");
+    private static final Identifier BG = EnderIO.rl("textures/gui/screens/filter_2x9.png");
 
-    private static final ResourceLocation BACK_SPRITE = EnderIO.rl("icon/back");
+    private static final Identifier BACK_SPRITE = EnderIO.rl("icon/back");
 
-    private static final ResourceLocation ICON_MATCH_COMPONENTS = EnderIO.rl("icon/match_components");
-    private static final ResourceLocation ICON_IGNORE_COMPONENTS = EnderIO.rl("icon/ignore_components");
+    private static final Identifier ICON_MATCH_COMPONENTS = EnderIO.rl("icon/match_components");
+    private static final Identifier ICON_IGNORE_COMPONENTS = EnderIO.rl("icon/ignore_components");
 
     public LimitedItemFilterScreen(LimitedItemFilterMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
 
         this.shouldRenderLabels = true;
 
@@ -34,9 +35,6 @@ public class LimitedItemFilterScreen extends EnderContainerScreen<LimitedItemFil
 
         this.inventoryLabelX += 6;
         this.inventoryLabelY = 34 + 2 * 18;
-
-        this.imageWidth = WIDTH;
-        this.imageHeight = HEIGHT;
     }
 
     @Override
@@ -62,7 +60,8 @@ public class LimitedItemFilterScreen extends EnderContainerScreen<LimitedItemFil
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float v, int i, int i1) {
-        guiGraphics.blit(BG, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        super.extractBackground(guiGraphics, i, i1, v);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
     }
 }

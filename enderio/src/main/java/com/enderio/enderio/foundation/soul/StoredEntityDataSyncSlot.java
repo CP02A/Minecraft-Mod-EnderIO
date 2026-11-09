@@ -5,7 +5,7 @@ import com.enderio.core.common.network.menu.payload.ListSlotPayload;
 import com.enderio.core.common.network.menu.payload.ResourceLocationSlotPayload;
 import com.enderio.core.common.network.menu.payload.SlotPayload;
 import com.enderio.enderio.api.soul.Soul;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -96,7 +96,7 @@ public abstract class StoredEntityDataSyncSlot implements SyncSlot {
             if (contents.isEmpty()) {
                 set(Soul.EMPTY);
             } else {
-                if (contents.getFirst() instanceof ResourceLocationSlotPayload(ResourceLocation value)) {
+                if (contents.getFirst() instanceof ResourceLocationSlotPayload(Identifier value)) {
                     set(Soul.of(value));
                 }
             }

@@ -6,58 +6,57 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.ItemAccessFluidHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
- * FluidHandler for Items which only accept specific fluids
+ * Fluid handler for items which only accept specific fluids.
+ * <p>
+ * When the item already holds a fluid, any valid fluid inserted is converted to the held fluid.
  */
-public class StrictFluidHandlerItemStack extends FluidHandlerItemStack {
+public class StrictFluidHandlerItemStack extends ItemAccessFluidHandler {
 
     private final Predicate<Fluid> fluidPredicate;
 
-    public StrictFluidHandlerItemStack(Supplier<DataComponentType<SimpleFluidContent>> componentType,
-            ItemStack container, int capacity, Fluid validFluid) {
-
-        this(componentType, container, capacity, fluid -> fluid == validFluid);
+    public StrictFluidHandlerItemStack(DataComponentType<SimpleFluidContent> componentType, ItemAccess itemAccess,
+        int capacity, Fluid validFluid) {
+        this(componentType, itemAccess, capacity, fluid -> fluid == validFluid);
     }
 
-    public StrictFluidHandlerItemStack(Supplier<DataComponentType<SimpleFluidContent>> componentType,
-            ItemStack container, int capacity, TagKey<Fluid> validFluid) {
-
-        this(componentType, container, capacity, fluid -> fluid.is(validFluid));
+    public StrictFluidHandlerItemStack(DataComponentType<SimpleFluidContent> componentType, ItemAccess itemAccess,
+        int capacity, TagKey<Fluid> validFluid) {
+        this(componentType, itemAccess, capacity, fluid -> fluid.is(validFluid));
     }
 
-    public StrictFluidHandlerItemStack(Supplier<DataComponentType<SimpleFluidContent>> componentType,
-            ItemStack container, int capacity, Predicate<Fluid> isFluidValid) {
-
-        super(componentType, container, capacity);
-        fluidPredicate = isFluidValid;
+    public StrictFluidHandlerItemStack(DataComponentType<SimpleFluidContent> componentType, ItemAccess itemAccess,
+        int capacity, Predicate<Fluid> isFluidValid) {
+        super(itemAccess, componentType, capacity);
+        this.fluidPredicate = isFluidValid;
     }
 
-    @Override
-    public void setFluid(FluidStack fluid) {
-        super.setFluid(fluid);
-    }
-
-    @Override
-    public boolean canFillFluidType(FluidStack fluid) {
-        return fluidPredicate.test(fluid.getFluid());
+    /**
+     * Directly set the fluid held by a stack, e.g. to create pre-filled items for the creative tab.
+     */
+    public static void setFluid(ItemStack stack, DataComponentType<SimpleFluidContent> componentType, FluidStack fluid) {
+        stack.set(componentType, SimpleFluidContent.copyOf(fluid));
     }
 
     @Override
-    public boolean isFluidValid(int tank, FluidStack stack) {
-        return fluidPredicate.test(stack.getFluid());
+    public boolean isValid(int index, FluidResource resource) {
+        return fluidPredicate.test(resource.getFluid()) && super.isValid(index, resource);
     }
 
-    //Convert to present fluid if needed
     @Override
-    public int fill(FluidStack resource, FluidAction doFill) {
-        if (!getFluid().isEmpty() && fluidPredicate.test(resource.getFluid())) {
-            resource = getFluid().copyWithAmount(resource.getAmount());
+    public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        FluidResource current = getResource(index);
+        if (!current.isEmpty() && !resource.isEmpty() && fluidPredicate.test(resource.getFluid())) {
+            resource = current;
         }
-        return super.fill(resource, doFill);
+
+        return super.insert(index, resource, amount, transaction);
     }
 }

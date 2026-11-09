@@ -2,7 +2,7 @@ package com.enderio.enderio.foundation.io.fluid;
 
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.IFluidTank;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class MachineFluidTank implements IFluidTank {

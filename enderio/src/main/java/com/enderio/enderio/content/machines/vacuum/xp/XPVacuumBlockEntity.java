@@ -21,7 +21,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import com.enderio.core.common.transfer.IFluidHandler.FluidAction;
 
 import static com.enderio.enderio.foundation.util.ExperienceUtil.EXP_TO_FLUID;
 

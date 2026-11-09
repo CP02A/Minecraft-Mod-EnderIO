@@ -72,8 +72,8 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import com.enderio.core.common.transfer.IItemHandlerModifiable;
+import com.enderio.core.common.transfer.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -343,7 +343,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
             if (isEmpty()) {
                 level.setBlock(getBlockPos(), getBlockState().getFluidState().createLegacyBlock(),
-                        level.isClientSide ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
+                        level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
             }
 
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
@@ -944,7 +944,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     }
 
     public void onConnectionsUpdated(Holder<Conduit<?, ?>> conduit) {
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             var node = getConduitNode(conduit);
 
             Set<Direction> connectedSides = Arrays.stream(Direction.values())

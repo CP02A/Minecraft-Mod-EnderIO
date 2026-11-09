@@ -3,10 +3,7 @@ package com.enderio.enderio;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
-import com.enderio.enderio.compat.cctweaked.ComputerCraftCompat;
-import com.enderio.enderio.compat.ftb_ultimine.FTBUltimineCompat;
 import com.enderio.enderio.compat.inventorysorter.InventorySorterCompat;
-import com.enderio.enderio.compat.laserio.LaserIOCompat;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.config.conduits.ConduitsConfig;
 import com.enderio.enderio.config.machines.MachinesConfig;
@@ -32,7 +29,7 @@ import com.enderio.enderio.init.EIOSounds;
 import com.enderio.enderio.init.EIOTravelTargets;
 import com.mojang.logging.LogUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -60,14 +57,12 @@ public class EnderIO {
     public static IEventBus modEventBus;
     public static ModContainer modContainer;
 
-    public static ResourceLocation rl(String path) {
+    public static Identifier rl(String path) {
         return EnderIOAPI.rl(path);
     }
 
     private static final Map<String, Consumer<IEventBus>> MOD_INTEGRATIONS = Map.ofEntries(
-        Map.entry("computercraft", eventBus -> ComputerCraftCompat.init()),
-        Map.entry("ftbultimine", eventBus -> FTBUltimineCompat.init()),
-        Map.entry("laserio", LaserIOCompat::init),
+        // TODO(26.3): Re-enable computercraft, ftbultimine and laserio once they release for 26.3.
         Map.entry("inventorysorter", InventorySorterCompat::init)
     );
 
@@ -148,16 +143,16 @@ public class EnderIO {
         }
 
         event.addPackFinders(
-            ResourceLocation.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/farming_station"),
+            Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/farming_station"),
             PackType.SERVER_DATA, MachinesLang.FARMING_STATION_EXPERIMENT, PackSource.FEATURE, false,
             Pack.Position.TOP);
 
         event.addPackFinders(
-            ResourceLocation.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/enderface"),
+            Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/enderface"),
             PackType.SERVER_DATA, MachinesLang.ENDERFACE_EXPERIMENT, PackSource.FEATURE, false, Pack.Position.TOP);
 
         event.addPackFinders(
-            ResourceLocation.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/niard"),
+            Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/niard"),
             PackType.SERVER_DATA, MachinesLang.NIARD_EXPERIMENT, PackSource.FEATURE, false, Pack.Position.TOP);
     }
 }

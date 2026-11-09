@@ -1,11 +1,11 @@
 package com.enderio.core.client.item;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import com.enderio.core.common.transfer.ItemTransfer;
 import net.neoforged.neoforge.client.IItemDecorator;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import com.enderio.core.client.fluid.FluidClientUtil;
 
 public class FluidBarDecorator implements IItemDecorator {
     public static final FluidBarDecorator INSTANCE = new FluidBarDecorator();
@@ -13,8 +13,8 @@ public class FluidBarDecorator implements IItemDecorator {
     public static final int BAR_COLOR = 0xB168E4;
 
     @Override
-    public boolean render(GuiGraphics guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+        var fluidHandler = ItemTransfer.fluid(stack);
 
         if (fluidHandler == null) {
             return false;
@@ -26,8 +26,7 @@ public class FluidBarDecorator implements IItemDecorator {
 
         float fillRatio = 1.0F
                 - (float) fluidHandler.getFluidInTank(0).getAmount() / (float) fluidHandler.getTankCapacity(0);
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidHandler.getFluidInTank(0).getFluid());
-        int tintColor = props.getTintColor();
+        int tintColor = FluidClientUtil.tint(fluidHandler.getFluidInTank(0).getFluid());
         if (tintColor == 0xFFFFFFFF || tintColor == 0xFFFFFF) {
             tintColor = BAR_COLOR;
         }

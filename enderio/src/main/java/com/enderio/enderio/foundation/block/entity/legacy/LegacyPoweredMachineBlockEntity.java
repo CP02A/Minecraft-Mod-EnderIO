@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -261,7 +261,7 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
      * Whether the machine has a capacitor installed.
      */
     public boolean isCapacitorInstalled() {
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             return !getCapacitorItem().isEmpty();
         }
 

@@ -8,7 +8,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 public record EmitParticlePacket(ParticleOptions particleOptions, double x, double y, double z, double xSpeed,
         double ySpeed, double zSpeed) implements CustomPacketPayload {
@@ -16,7 +15,7 @@ public record EmitParticlePacket(ParticleOptions particleOptions, double x, doub
     public static final Type<EmitParticlePacket> TYPE = new Type<>(EnderCore.loc("emit_particle"));
 
     // @formatter:off
-    public static final StreamCodec<RegistryFriendlyByteBuf, EmitParticlePacket> STREAM_CODEC = NeoForgeStreamCodecs.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, EmitParticlePacket> STREAM_CODEC = StreamCodec.composite(
         ParticleTypes.STREAM_CODEC,
         EmitParticlePacket::particleOptions,
         ByteBufCodecs.DOUBLE,

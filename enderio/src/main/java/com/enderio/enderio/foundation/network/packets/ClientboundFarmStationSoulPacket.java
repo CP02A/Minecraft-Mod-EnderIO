@@ -7,17 +7,17 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public record ClientboundFarmStationSoulPacket(Map<ResourceLocation, FarmSoul.SoulData> map) implements CustomPacketPayload {
+public record ClientboundFarmStationSoulPacket(Map<Identifier, FarmSoul.SoulData> map) implements CustomPacketPayload {
 
     public static final Type<ClientboundFarmStationSoulPacket> TYPE = new Type<>(EnderIO.rl("farm_soul"));
 
     public static final StreamCodec<ByteBuf, ClientboundFarmStationSoulPacket> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, FarmSoul.STREAM_CODEC),
+            ByteBufCodecs.map(HashMap::new, Identifier.STREAM_CODEC, FarmSoul.STREAM_CODEC),
             ClientboundFarmStationSoulPacket::map, ClientboundFarmStationSoulPacket::new);
 
     public ClientboundFarmStationSoulPacket(FriendlyByteBuf buf) {

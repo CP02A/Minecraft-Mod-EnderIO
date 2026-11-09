@@ -91,7 +91,7 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
     }
 
     private boolean isFlammable(LevelReader p_level, BlockPos p_pos, Direction face) {
-        if (p_pos.getY() >= p_level.getMinBuildHeight() && p_pos.getY() < p_level.getMaxBuildHeight() && !p_level.hasChunkAt(p_pos)) {
+        if (p_pos.getY() >= p_level.getMinY() && p_pos.getY() < p_level.(getMaxY() + 1) && !p_level.hasChunkAt(p_pos)) {
             return false;
         } else {
             BlockState state = p_level.getBlockState(p_pos);

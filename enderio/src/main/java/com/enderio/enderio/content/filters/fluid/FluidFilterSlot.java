@@ -4,7 +4,7 @@ import com.enderio.enderio.content.filters.FilterSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.enderio.core.common.transfer.IFluidHandlerItem;
 
 import java.util.Optional;
 import java.util.function.Consumer;

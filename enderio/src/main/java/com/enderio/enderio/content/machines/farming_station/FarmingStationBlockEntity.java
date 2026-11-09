@@ -144,7 +144,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
 
     @Override
     public void clientTick() {
-        if (level.isClientSide && level instanceof ClientLevel clientLevel) {
+        if (level.isClientSide() && level instanceof ClientLevel clientLevel) {
             getActionRange().addClientParticle(clientLevel, getParticleLocation(),
                     MachinesConfig.CLIENT.BLOCKS.FARMING_STATION_RANGE_COLOR.get());
         }

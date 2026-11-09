@@ -4,7 +4,7 @@ import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.client.content.conduits.model.facades.FacadeUtil;
 import com.enderio.enderio.init.EIOBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IWailaClientRegistration;
@@ -15,7 +15,7 @@ import snownee.jade.api.WailaPlugin;
 @WailaPlugin
 public class EIOJadePlugin implements IWailaPlugin {
 
-    public static final ResourceLocation SOUL_BOUND_COMPONENT = EnderIO.rl("soul_bound");
+    public static final Identifier SOUL_BOUND_COMPONENT = EnderIO.rl("soul_bound");
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {

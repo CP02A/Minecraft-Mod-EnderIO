@@ -1,26 +1,24 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.foundation.widgets.FluidStackWidget;
 import com.enderio.enderio.client.foundation.widgets.ProgressWidget;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherObeliskMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class WeatherObeliskScreen extends MachineScreen<WeatherObeliskMenu> {
 
-    public static final ResourceLocation WEATHER_BG = EnderIO.rl("textures/gui/screen/weather_obelisk.png");
+    public static final Identifier WEATHER_BG = EnderIO.rl("textures/gui/screen/weather_obelisk.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 166;
 
     public WeatherObeliskScreen(WeatherObeliskMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -34,7 +32,8 @@ public class WeatherObeliskScreen extends MachineScreen<WeatherObeliskMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(WEATHER_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WEATHER_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 }

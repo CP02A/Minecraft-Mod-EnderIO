@@ -38,8 +38,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -128,7 +128,7 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
 
     @Override
     public void clientTick() {
-        if (level.isClientSide && level instanceof ClientLevel clientLevel) {
+        if (level.isClientSide() && level instanceof ClientLevel clientLevel) {
             getActionRange().addClientParticle(clientLevel, getParticleLocation(),
                 MachinesConfig.CLIENT.BLOCKS.NIARD_RANGE_COLOR.get());
         }

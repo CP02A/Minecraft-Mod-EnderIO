@@ -73,7 +73,7 @@ public class DoublePaintedBlockEntity extends SinglePaintedBlockEntity {
         if (tag.contains(EIONBTKeys.PAINT_2)) {
             paint2 = PaintUtils.getBlockFromRL(tag.getString(EIONBTKeys.PAINT_2));
             if (level != null) {
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     requestModelDataUpdate();
                     level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(),
                         Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);

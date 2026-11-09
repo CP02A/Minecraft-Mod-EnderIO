@@ -19,7 +19,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +34,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, int experience,
-        Optional<ResourceLocation> entityType, Optional<MobCategory> mobCategory, Optional<String> soulData,
+        Optional<Identifier> entityType, Optional<MobCategory> mobCategory, Optional<String> soulData,
         boolean copyInputComponents) implements MachineRecipe<SoulBindingRecipe.Input> {
 
     public Ingredient getInput() {
@@ -169,7 +169,7 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
                         Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(SoulBindingRecipe::input),
                         Codec.INT.fieldOf("energy").forGetter(SoulBindingRecipe::energy),
                         Codec.INT.fieldOf("experience").forGetter(SoulBindingRecipe::experience),
-                        ResourceLocation.CODEC.optionalFieldOf("entity_type").forGetter(SoulBindingRecipe::entityType),
+                        Identifier.CODEC.optionalFieldOf("entity_type").forGetter(SoulBindingRecipe::entityType),
                         MobCategory.CODEC.optionalFieldOf("mob_category").forGetter(SoulBindingRecipe::mobCategory),
                         Codec.STRING.optionalFieldOf("soul_data").forGetter(SoulBindingRecipe::soulData),
                         Codec.BOOL.optionalFieldOf("copyInputComponents", false)
@@ -188,7 +188,7 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
         public static final StreamCodec<RegistryFriendlyByteBuf, SoulBindingRecipe> STREAM_CODEC = MassiveStreamCodec
                 .composite(ItemStack.STREAM_CODEC, SoulBindingRecipe::output, Ingredient.CONTENTS_STREAM_CODEC,
                         SoulBindingRecipe::input, ByteBufCodecs.INT, SoulBindingRecipe::energy, ByteBufCodecs.INT,
-                        SoulBindingRecipe::experience, ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional),
+                        SoulBindingRecipe::experience, Identifier.STREAM_CODEC.apply(ByteBufCodecs::optional),
                         SoulBindingRecipe::entityType,
                         // TODO: 1.21: This is a very gross, could do better.
                         ByteBufCodecs.STRING_UTF8.map(

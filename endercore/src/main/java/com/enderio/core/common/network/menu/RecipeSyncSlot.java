@@ -1,7 +1,7 @@
 package com.enderio.core.common.network.menu;
 
 import com.enderio.core.common.network.menu.payload.NullSlotPayload;
-import com.enderio.core.common.network.menu.payload.ResourceLocationSlotPayload;
+import com.enderio.core.common.network.menu.payload.RecipeHolderSlotPayload;
 import com.enderio.core.common.network.menu.payload.SlotPayload;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -10,7 +10,6 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -95,22 +94,19 @@ public abstract class RecipeSyncSlot<T extends Recipe<?>> implements SyncSlot {
             return new NullSlotPayload();
         }
 
-        return new ResourceLocationSlotPayload(value.id());
+        return new RecipeHolderSlotPayload(value);
     }
 
     @Override
     public void unpackPayload(Level level, SlotPayload payload) {
-        if (payload instanceof ResourceLocationSlotPayload resourceLocationSlotPayload) {
-            Optional<RecipeHolder<?>> recipe = level.getRecipeManager().byKey(resourceLocationSlotPayload.value());
-
-            set(recipe.map(holder -> {
-                if (holder.value().getType() == recipeType) {
-                    // noinspection unchecked
-                    return (RecipeHolder<T>) holder;
-                } else {
-                    return null;
-                }
-            }).orElse(null));
+        if (payload instanceof RecipeHolderSlotPayload recipeHolderSlotPayload) {
+            RecipeHolder<?> holder = recipeHolderSlotPayload.value();
+            if (holder.value().getType() == recipeType) {
+                // noinspection unchecked
+                set((RecipeHolder<T>) holder);
+            } else {
+                set(null);
+            }
         } else if (payload instanceof NullSlotPayload) {
             set(null);
         }

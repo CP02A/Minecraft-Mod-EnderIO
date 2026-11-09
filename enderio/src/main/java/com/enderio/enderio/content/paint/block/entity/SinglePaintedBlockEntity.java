@@ -91,7 +91,7 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
         if (tag.contains(EIONBTKeys.PAINT)) {
             paint = PaintUtils.getBlockFromRL(tag.getString(EIONBTKeys.PAINT));
             if (level != null) {
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     requestModelDataUpdate();
                     level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(),
                         Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);

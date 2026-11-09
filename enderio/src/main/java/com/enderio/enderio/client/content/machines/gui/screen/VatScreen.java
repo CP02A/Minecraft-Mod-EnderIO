@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.content.machines.gui.widget.ActivityWidget;
@@ -12,12 +13,12 @@ import com.enderio.enderio.content.machines.vat.FermentingRecipe;
 import com.enderio.enderio.content.machines.vat.VatMenu;
 import com.enderio.enderio.foundation.io.fluid.MachineFluidTank;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -25,22 +26,19 @@ import org.jetbrains.annotations.NotNull;
 
 public class VatScreen extends MachineScreen<VatMenu> {
 
-    public static final ResourceLocation VAT_BG = EnderIO.rl("textures/gui/screen/vat.png");
+    public static final Identifier VAT_BG = EnderIO.rl("textures/gui/screen/vat.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 166;
 
-    private static final ResourceLocation VAT_COVER = EnderIO.rl("vat_cover");
-    public static final ResourceLocation MOVE_FLUID = EnderIO.rl("buttons/move_fluid");
-    public static final ResourceLocation VOID_FLUID = EnderIO.rl("buttons/void_fluid");
+    private static final Identifier VAT_COVER = EnderIO.rl("vat_cover");
+    public static final Identifier MOVE_FLUID = EnderIO.rl("buttons/move_fluid");
+    public static final Identifier VOID_FLUID = EnderIO.rl("buttons/void_fluid");
 
     private static final WidgetSprites MOVE_SPRITES = new WidgetSprites(MOVE_FLUID, MOVE_FLUID);
     private static final WidgetSprites VOID_SPRITES = new WidgetSprites(VOID_FLUID, VOID_FLUID);
 
     public VatScreen(VatMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -72,16 +70,17 @@ public class VatScreen extends MachineScreen<VatMenu> {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        super.render(guiGraphics, mouseX, mouseY, partialTicks);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
 
-        guiGraphics.blitSprite(VAT_COVER, 76 + leftPos, 34 + topPos, 26, 28);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, VAT_COVER, 76 + leftPos, 34 + topPos, 26, 28);
         drawModifierStrings(guiGraphics);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(VAT_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, VAT_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     private boolean isCrafting() {
@@ -128,7 +127,7 @@ public class VatScreen extends MachineScreen<VatMenu> {
         };
     }
 
-    private void drawModifierStrings(GuiGraphics guiGraphics) {
+    private void drawModifierStrings(GuiGraphicsExtractor guiGraphics) {
         var recipe = menu.getRecipe();
         if (!isCrafting() || recipe == null) {
             return;
@@ -139,14 +138,14 @@ public class VatScreen extends MachineScreen<VatMenu> {
         double modifier = FermentingRecipe.getModifier(item, recipe.value().firstReagent());
         String text = "x" + modifier;
         int x = getGuiLeft() + 63 - minecraft.font.width(text) / 2;
-        guiGraphics.drawString(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
+        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
 
         // right modifier
         item = getMenu().getSlot(1).getItem();
         modifier = FermentingRecipe.getModifier(item, recipe.value().secondReagent());
         text = "x" + modifier;
         x = getGuiLeft() + 113 - minecraft.font.width(text) / 2;
-        guiGraphics.drawString(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
+        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
 
     }
 }

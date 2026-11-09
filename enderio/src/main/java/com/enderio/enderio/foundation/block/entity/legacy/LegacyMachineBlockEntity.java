@@ -44,8 +44,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -586,7 +586,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
     }
 
     public void updateMachineState(MachineState state, boolean add) {
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             return;
         }
         if (add) {

@@ -6,7 +6,6 @@ import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.irisshaders.iris.api.v0.IrisApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -80,11 +79,7 @@ public class ConduitFacadeRendering {
         public void render(AddSectionGeometryEvent.SectionRenderingContext context) {
             // Render nothing if a shader pack is in use - transparent facades do not render well with shaders.
             // See GH-1062 for more details.
-            if (!this.opaque && ModCompatHelper.hasIris()) {
-                if (IrisApi.getInstance().isShaderPackInUse()) {
-                    return;
-                }
-            }
+            // TODO(26.3): Restore the Iris shader-pack check once Iris releases for 26.3.
 
             VertexConsumerWrapper wrapper = opaque ? null : new AlphaWrapper(context);
 

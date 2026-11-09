@@ -2,12 +2,10 @@ package com.enderio.core.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import com.enderio.core.client.fluid.FluidClientUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public class FluidRendererUtil {
@@ -17,8 +15,7 @@ public class FluidRendererUtil {
         if (fluidStack.isEmpty()) return;
 
         Fluid fluid = fluidStack.getFluid();
-        int color = IClientFluidTypeExtensions.of(fluid)
-            .getTintColor(fluidStack);
+        int color = FluidClientUtil.tint(fluidStack);
         // if (color == -1) color = 0xffffff;
         renderFluid(pose, consumer, fluid, fillAmount, color, packedLight);
     }
@@ -26,10 +23,7 @@ public class FluidRendererUtil {
     public static void renderFluid(PoseStack.Pose pose, VertexConsumer consumer, Fluid fluid, float fillAmount,
         int color, int packedLight) {
         // Get fluid texture
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid);
-        TextureAtlasSprite texture = Minecraft.getInstance()
-            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-            .apply(props.getStillTexture());
+        TextureAtlasSprite texture = FluidClientUtil.stillSprite(fluid);
 
         // Get sizes
         float fluidHeight = (14 * fillAmount) / 16.0f;

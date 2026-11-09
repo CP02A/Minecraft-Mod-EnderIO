@@ -4,6 +4,7 @@ import com.enderio.core.CoreNBTKeys;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -83,9 +84,11 @@ public record OutputStack(Either<ItemStack, FluidStack> stack) {
     public CompoundTag serializeNBT(HolderLookup.Provider lookupProvider) {
         CompoundTag tag = new CompoundTag();
         if (isItem()) {
-            tag.put(CoreNBTKeys.ITEM, stack.left().get().saveOptional(lookupProvider));
+            ItemStack.OPTIONAL_CODEC.encodeStart(lookupProvider.createSerializationContext(NbtOps.INSTANCE), stack.left().get())
+                .ifSuccess(itemTag -> tag.put(CoreNBTKeys.ITEM, itemTag));
         } else if (isFluid()) {
-            tag.put(CoreNBTKeys.FLUID, stack.right().get().saveOptional(lookupProvider));
+            FluidStack.OPTIONAL_CODEC.encodeStart(lookupProvider.createSerializationContext(NbtOps.INSTANCE), stack.right().get())
+                .ifSuccess(fluidTag -> tag.put(CoreNBTKeys.FLUID, fluidTag));
         }
         return tag;
     }
@@ -95,9 +98,11 @@ public record OutputStack(Either<ItemStack, FluidStack> stack) {
      */
     public static OutputStack fromNBT(HolderLookup.Provider lookupProvider, CompoundTag tag) {
         if (tag.contains(CoreNBTKeys.ITEM)) {
-            return OutputStack.of(ItemStack.parseOptional(lookupProvider, tag.getCompound(CoreNBTKeys.ITEM)));
+            return OutputStack.of(ItemStack.OPTIONAL_CODEC.parse(lookupProvider.createSerializationContext(NbtOps.INSTANCE), tag.get(CoreNBTKeys.ITEM))
+                .result().orElse(ItemStack.EMPTY));
         } else if (tag.contains(CoreNBTKeys.FLUID)) {
-            return OutputStack.of(FluidStack.parseOptional(lookupProvider, tag.getCompound(CoreNBTKeys.FLUID)));
+            return OutputStack.of(FluidStack.OPTIONAL_CODEC.parse(lookupProvider.createSerializationContext(NbtOps.INSTANCE), tag.get(CoreNBTKeys.FLUID))
+                .result().orElse(FluidStack.EMPTY));
         }
         return OutputStack.EMPTY;
     }

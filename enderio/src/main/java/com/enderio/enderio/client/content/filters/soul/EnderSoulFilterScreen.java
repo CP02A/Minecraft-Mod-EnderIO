@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.filters.soul;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.core.client.gui.widgets.IconButton;
 import com.enderio.core.client.gui.widgets.ToggleIconButton;
@@ -10,9 +11,9 @@ import com.enderio.enderio.content.filters.FiltersLang;
 import com.enderio.enderio.content.filters.soul.EnderSoulFilterMenu;
 import com.enderio.enderio.content.filters.soul.SoulFilterSlot;
 import com.enderio.enderio.content.tools.vials.SoulVialItem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
@@ -26,23 +27,23 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
     private static final int WIDTH = 183;
     private static final int HEIGHT = 199;
 
-    private static final ResourceLocation BG_2x9 = EnderIO.rl("textures/gui/screens/filter_2x9.png");
-    private static final ResourceLocation BG_1x9 = EnderIO.rl("textures/gui/screens/filter_1x9.png");
-    private static final ResourceLocation BG_3x9 = EnderIO.rl("textures/gui/screens/filter_3x9.png");
-    private static final ResourceLocation BG_4x9 = EnderIO.rl("textures/gui/screens/filter_4x9.png");
+    private static final Identifier BG_2x9 = EnderIO.rl("textures/gui/screens/filter_2x9.png");
+    private static final Identifier BG_1x9 = EnderIO.rl("textures/gui/screens/filter_1x9.png");
+    private static final Identifier BG_3x9 = EnderIO.rl("textures/gui/screens/filter_3x9.png");
+    private static final Identifier BG_4x9 = EnderIO.rl("textures/gui/screens/filter_4x9.png");
 
-    private static final ResourceLocation BACK_SPRITE = EnderIO.rl("icon/back");
+    private static final Identifier BACK_SPRITE = EnderIO.rl("icon/back");
 
-    private static final ResourceLocation ICON_MATCH_COMPONENTS = EnderIO.rl("icon/match_components");
-    private static final ResourceLocation ICON_IGNORE_COMPONENTS = EnderIO.rl("icon/ignore_components");
+    private static final Identifier ICON_MATCH_COMPONENTS = EnderIO.rl("icon/match_components");
+    private static final Identifier ICON_IGNORE_COMPONENTS = EnderIO.rl("icon/ignore_components");
 
-    private static final ResourceLocation ICON_ALLOW_LIST = EnderIO.rl("icon/allow_list");
-    private static final ResourceLocation ICON_DENY_LIST = EnderIO.rl("icon/deny_list");
+    private static final Identifier ICON_ALLOW_LIST = EnderIO.rl("icon/allow_list");
+    private static final Identifier ICON_DENY_LIST = EnderIO.rl("icon/deny_list");
 
-    private final ResourceLocation backgroundTexture;
+    private final Identifier backgroundTexture;
 
     public EnderSoulFilterScreen(EnderSoulFilterMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, WIDTH, HEIGHT - (4 - menu.type.rowCount()) * 18);
 
         this.shouldRenderLabels = true;
 
@@ -51,9 +52,6 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
 
         this.inventoryLabelX += 6;
         this.inventoryLabelY = 34 + menu.type.rowCount() * 18;
-
-        this.imageWidth = WIDTH;
-        this.imageHeight = HEIGHT - (4 - menu.type.rowCount()) * 18;
 
         switch (menu.type.rowCount()) {
         case 1 -> backgroundTexture = BG_1x9;
@@ -93,12 +91,13 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float v, int i, int i1) {
-        guiGraphics.blit(backgroundTexture, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        super.extractBackground(guiGraphics, i, i1, v);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, backgroundTexture, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void renderSlotContents(GuiGraphics guiGraphics, ItemStack itemstack, Slot slot, @Nullable String countString) {
+    protected void renderSlotContents(GuiGraphicsExtractor guiGraphics, ItemStack itemstack, Slot slot, @Nullable String countString) {
         super.renderSlotContents(guiGraphics, itemstack, slot, countString);
 
         if (slot instanceof SoulFilterSlot soulFilterSlot) {
@@ -115,7 +114,7 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
     }
 
     @Override
-    protected boolean renderCustomTooltip(GuiGraphics guiGraphics, int x, int y) {
+    protected boolean renderCustomTooltip(GuiGraphicsExtractor guiGraphics, int x, int y) {
         if (this.menu.getCarried().isEmpty() && this.hoveredSlot instanceof SoulFilterSlot soulFilterSlot) {
             var soul = soulFilterSlot.getResource();
             if (!soul.hasEntity()) {
@@ -124,7 +123,7 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
 
             ItemStack renderStack = getRenderStack(soul);
             // TODO: Maybe add extra tooltip to show there is entity NBT?
-            guiGraphics.renderTooltip(font, getTooltipFromContainerItem(renderStack), renderStack.getTooltipImage(), renderStack, x, y);
+            guiGraphics.setTooltipForNextFrame(font, getTooltipFromContainerItem(renderStack), renderStack.getTooltipImage(), renderStack, x, y);
             return true;
         }
 

@@ -1,35 +1,34 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.ToggleIconButton;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.content.travel.travel_anchor.TravelAnchorMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class TravelAnchorScreen extends MachineScreen<TravelAnchorMenu> {
 
-    private static final ResourceLocation TRAVEL_ANCHOR_BG = EnderIO.rl("textures/gui/screen/travel_anchor.png");
+    private static final Identifier TRAVEL_ANCHOR_BG = EnderIO.rl("textures/gui/screen/travel_anchor.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 184;
 
     private EditBox nameInput;
 
-    private static final ResourceLocation VISIBILITY_BTNS = EnderIOAPI
+    private static final Identifier VISIBILITY_BTNS = EnderIOAPI
             .rl("textures/gui/icons/visibility_buttons.png");
 
-    private static final ResourceLocation VISIBLE_BUTTON = EnderIO.rl("screen/travel_anchor/visible");
-    private static final ResourceLocation NOT_VISIBLE_BUTTON = EnderIO.rl("screen/travel_anchor/not_visible");
+    private static final Identifier VISIBLE_BUTTON = EnderIO.rl("screen/travel_anchor/visible");
+    private static final Identifier NOT_VISIBLE_BUTTON = EnderIO.rl("screen/travel_anchor/not_visible");
 
     public TravelAnchorScreen(TravelAnchorMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -52,14 +51,15 @@ public class TravelAnchorScreen extends MachineScreen<TravelAnchorMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(TRAVEL_ANCHOR_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TRAVEL_ANCHOR_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (nameInput.isFocused()) {
-            if (nameInput.keyPressed(keyCode, scanCode, modifiers) || nameInput.canConsumeInput()) {
+            if (nameInput.keyPressed(event) || nameInput.canConsumeInput()) {
                 return true;
             }
         }

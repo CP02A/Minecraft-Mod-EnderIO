@@ -2,11 +2,11 @@ package com.enderio.core.common.network.menu.payload;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public record ResourceLocationSlotPayload(ResourceLocation value) implements SlotPayload {
+public record ResourceLocationSlotPayload(Identifier value) implements SlotPayload {
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ResourceLocationSlotPayload> STREAM_CODEC = ResourceLocation.STREAM_CODEC
+    public static final StreamCodec<RegistryFriendlyByteBuf, ResourceLocationSlotPayload> STREAM_CODEC = Identifier.STREAM_CODEC
             .map(ResourceLocationSlotPayload::new, ResourceLocationSlotPayload::value)
             .cast();
 

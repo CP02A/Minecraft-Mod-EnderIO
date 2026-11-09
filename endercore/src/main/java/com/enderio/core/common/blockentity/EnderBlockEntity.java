@@ -8,11 +8,14 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import com.mojang.logging.LogUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -20,11 +23,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -39,6 +47,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Handles data slot syncing and capability providers.
  */
 public class EnderBlockEntity extends BlockEntity {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     public static final String DATA = "Data";
     public static final String INDEX = "Index";
@@ -56,7 +66,7 @@ public class EnderBlockEntity extends BlockEntity {
 
     @SuppressWarnings("unused")
     public static void tick(Level level, BlockPos pos, BlockState state, EnderBlockEntity blockEntity) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             blockEntity.clientTick();
         } else {
             blockEntity.serverTick();
@@ -121,25 +131,32 @@ public class EnderBlockEntity extends BlockEntity {
         data.put(DATA, dataList);
 
         // NEW: Add synced data properties.
-        saveAdditionalSynced(data, registries);
+        try (var reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+            TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+            saveAdditionalSynced(output);
+            data.merge(output.buildResult());
+        }
 
         return data;
     }
 
     /**
      * This is the client handling the tag above.
-     * @param syncData The {@link CompoundTag} sent from {@link BlockEntity#getUpdateTag(HolderLookup.Provider)}
+     * @param input The data sent from {@link BlockEntity#getUpdateTag(HolderLookup.Provider)}
      */
     @Override
-    public void handleUpdateTag(CompoundTag syncData, HolderLookup.Provider lookupProvider) {
-        super.handleUpdateTag(syncData, lookupProvider);
+    public void handleUpdateTag(ValueInput input) {
+        super.handleUpdateTag(input);
+        HolderLookup.Provider lookupProvider = input.lookup();
 
-        if (syncData.contains(DATA, Tag.TAG_LIST)) {
-            ListTag dataList = syncData.getList(DATA, Tag.TAG_COMPOUND);
-
+        if (input.read(DATA, ExtraCodecs.NBT).orElse(null) instanceof ListTag dataList) {
             for (Tag dataEntry : dataList) {
                 if (dataEntry instanceof CompoundTag slotData) {
-                    int slotIdx = slotData.getInt(INDEX);
+                    int slotIdx = slotData.getIntOr(INDEX, -1);
+                    if (slotIdx < 0 || slotIdx >= dataSlots.size()) {
+                        continue;
+                    }
+
                     dataSlots.get(slotIdx).parse(lookupProvider, Objects.requireNonNull(slotData.get(DATA)));
                 }
             }
@@ -205,7 +222,7 @@ public class EnderBlockEntity extends BlockEntity {
                 slot.write(buf, value);
                 byte[] data = new byte[buf.readableBytes()];
                 buf.readBytes(data);
-                PacketDistributor.sendToServer(new ClientboundDataSlotChange(getBlockPos(), data));
+                ClientPacketDistributor.sendToServer(new ClientboundDataSlotChange(getBlockPos(), data));
             }finally {
                 buf.release(); // release the buffer safely
             }
@@ -222,7 +239,7 @@ public class EnderBlockEntity extends BlockEntity {
         var syncData = createBufferSlotUpdate();
         if (syncData != null && level instanceof ServerLevel serverLevel) {
             setChanged();
-            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()),
+            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, ChunkPos.containing(getBlockPos()),
                     new ServerboundCDataSlotUpdate(getBlockPos(), syncData));
         }
     }
@@ -254,16 +271,16 @@ public class EnderBlockEntity extends BlockEntity {
     // New Sync
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        saveAdditionalSynced(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        saveAdditionalSynced(output);
     }
 
     /**
      * Override this to write data which should be synced over the network.
      * Must be opted-in by overriding {@link BlockEntity#getUpdatePacket}.
      */
-    protected void saveAdditionalSynced(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditionalSynced(ValueOutput output) {
     }
 
     // endregion

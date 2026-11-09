@@ -12,7 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -94,7 +94,7 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
     }
 
     @Nullable
-    public ResourceLocation getRecipeId() {
+    public Identifier getRecipeId() {
         return recipe.id();
     }
 
@@ -272,7 +272,7 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
     @Override
     public void deserializeNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
         // TODO: Exception handling
-        recipe = loadRecipe(ResourceLocation.parse(nbt.getString(KEY_RECIPE_ID)));
+        recipe = loadRecipe(Identifier.parse(nbt.getString(KEY_RECIPE_ID)));
         progressMade = nbt.getInt(KEY_PROGRESS_MADE);
         progressRequired = nbt.getInt(KEY_PROGRESS_REQUIRED);
         hasConsumedInputs = nbt.getBoolean(KEY_HAS_COLLECTED_INPUTS);
@@ -289,7 +289,7 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
     }
 
     @Nullable
-    protected RecipeHolder<R> loadRecipe(ResourceLocation id) {
+    protected RecipeHolder<R> loadRecipe(Identifier id) {
         try {
             // noinspection unchecked
             return (RecipeHolder<R>) level.getRecipeManager().byKey(id).orElse(null);

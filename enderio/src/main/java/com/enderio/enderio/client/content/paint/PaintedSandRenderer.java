@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.Level;
@@ -56,7 +56,7 @@ public class PaintedSandRenderer extends EntityRenderer<FallingBlockEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(FallingBlockEntity entity) {
+    public Identifier getTextureLocation(FallingBlockEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

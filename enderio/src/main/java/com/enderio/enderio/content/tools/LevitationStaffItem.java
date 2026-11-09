@@ -14,8 +14,8 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IFluidHandlerItem;
 
 public class LevitationStaffItem extends PoweredToggledItem {
 

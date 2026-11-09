@@ -138,4 +138,5 @@ dependencyResolutionManagement {
 
 include("endercore")
 include("enderio")
-include("enderio-modded-conduits")
+// TODO(26.3): Re-include once AE2, Mekanism, Refined Storage and LaserIO publish 26.3 builds.
+// include("enderio-modded-conduits")

@@ -13,6 +13,12 @@ sourceSets {
         resources {
             srcDir("src/generated/resources")
         }
+        java {
+            // TODO(26.3): Integrations without 26.3 builds (and JEI, until the core port compiles).
+            listOf("jei", "jei_machines_to_merge", "cctweaked", "jade", "laserio", "ftb_ultimine").forEach {
+                exclude("com/enderio/enderio/compat/$it/**")
+            }
+        }
     }
 
     create("datagen") {
@@ -86,70 +92,76 @@ dependencies {
     api(project(":endercore"))
     jarJar(project(":endercore"))
 
-    // Include built-in "addons"
-    jarJar(project(":enderio-modded-conduits"))
-    localRuntime(project(":enderio-modded-conduits"))
-
-    // Almost Unified
-    compileOnly(variantOf(libs.almostUnified) {
-        classifier("api")
-    })
-
-    // JEI
-    compileOnly(libs.bundles.jeiApi)
-    localRuntime(libs.bundles.jei)
-
-    // CC: Tweaked
-    compileOnly(libs.bundles.ccTweakedApi)
-    localRuntime(libs.ccTweakedForge)
-
-    // Jade for conduit addon
-    compileOnly(libs.jade)
-    localRuntime(libs.jade)
-
-    //Athena ctm
-    localRuntime(libs.athena)
-
-    // AE2
-    compileOnly(variantOf(libs.ae2) {
-        classifier("api")
-    })
-
-    localRuntime(libs.ae2)
-
-    // TODO: Re-add Enchantment descriptions if we add enchantments again
-
-    // Mekanism
-    compileOnly(variantOf(libs.mekanism) {
-        classifier("api")
-    })
-
-    localRuntime(libs.mekanism)
-
-    // Refined Storage
-    compileOnly(libs.refinedStorage)
-    localRuntime(libs.refinedStorage)
-
-    //Laserio
-    compileOnly(libs.laserio)
-    localRuntime(libs.laserio)
-
     // Graphlib
     api(libs.graphlib)
     jarJar(libs.graphlib)
 
-    // FTB Ultimine Addon
-    compileOnly(libs.ftbUltimine)
-    localRuntime(libs.ftbUltimine)
+    // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
+    //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
+    //  JEI does have a 26.3 build; its integration is re-enabled once the core port compiles.
+    //  The enderio-modded-conduits addon (AE2/Mekanism/RS/LaserIO) is also excluded from settings.gradle.kts.
+    // // Include built-in "addons"
+    // jarJar(project(":enderio-modded-conduits"))
+    // localRuntime(project(":enderio-modded-conduits"))
 
-	// Curio compat
-    compileOnly(libs.curios)
-    localRuntime(libs.curios)
+    // // Almost Unified
+    // compileOnly(variantOf(libs.almostUnified) {
+    // classifier("api")
+    // })
 
-    // Sodium + Iris to test shader compatibility
-    compileOnly(libs.iris)
-    localRuntime(libs.sodium)
-    localRuntime(libs.iris)
+    // // JEI
+    // compileOnly(libs.bundles.jeiApi)
+    // localRuntime(libs.bundles.jei)
+
+    // // CC: Tweaked
+    // compileOnly(libs.bundles.ccTweakedApi)
+    // localRuntime(libs.ccTweakedForge)
+
+    // // Jade for conduit addon
+    // compileOnly(libs.jade)
+    // localRuntime(libs.jade)
+
+    // //Athena ctm
+    // localRuntime(libs.athena)
+
+    // // AE2
+    // compileOnly(variantOf(libs.ae2) {
+    // classifier("api")
+    // })
+
+    // localRuntime(libs.ae2)
+
+    // // TODO: Re-add Enchantment descriptions if we add enchantments again
+
+    // // Mekanism
+    // compileOnly(variantOf(libs.mekanism) {
+    // classifier("api")
+    // })
+
+    // localRuntime(libs.mekanism)
+
+    // // Refined Storage
+    // compileOnly(libs.refinedStorage)
+    // localRuntime(libs.refinedStorage)
+
+    // //Laserio
+    // compileOnly(libs.laserio)
+    // localRuntime(libs.laserio)
+
+
+    // // FTB Ultimine Addon
+    // compileOnly(libs.ftbUltimine)
+    // localRuntime(libs.ftbUltimine)
+
+    // // Curio compat
+    // compileOnly(libs.curios)
+    // localRuntime(libs.curios)
+
+    // // Sodium + Iris to test shader compatibility
+    // compileOnly(libs.iris)
+    // localRuntime(libs.sodium)
+    // localRuntime(libs.iris)
+
 
     // Unit tests
     testImplementation(libs.junitJupiter)

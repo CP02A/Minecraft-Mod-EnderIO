@@ -1,16 +1,18 @@
 package com.enderio.core.client.gui.widgets;
 
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderScreen;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.joml.Vector2i;
 
 import javax.annotation.Nullable;
@@ -88,7 +90,7 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
     @Nullable
     public abstract Component getValueTooltip(T value);
 
-    public abstract ResourceLocation getValueIcon(T value);
+    public abstract Identifier getValueIcon(T value);
 
     public T[] getValues() {
         return clazz.getEnumConstants();
@@ -121,14 +123,17 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         mouseButton = button;
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    protected boolean isValidClickButton(int button) {
-        return button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT;
+    protected boolean isValidClickButton(MouseButtonInfo buttonInfo) {
+        return buttonInfo.button() == InputConstants.MOUSE_BUTTON_LEFT || buttonInfo.button() == InputConstants.MOUSE_BUTTON_RIGHT;
     }
 
     @Override
@@ -139,7 +144,7 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
             if (shouldAdvanceOnPress) {
                 selectNext(mouseButton != InputConstants.MOUSE_BUTTON_RIGHT);
             }
-            Minecraft.getInstance().pushGuiLayer(selection);
+            Minecraft.getInstance().gui.pushScreenLayer(selection);
         }
     }
 
@@ -175,9 +180,9 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
     private T tooltipDisplayCache;
 
     @Override
-    public void renderButtonFace(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void renderButtonFace(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
         T value = getValue();
-        guiGraphics.blitSprite(getValueIcon(value), getX(), getY(), getWidth(), getHeight());
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, getValueIcon(value), getX(), getY(), getWidth(), getHeight());
 
         // TODO: Temp solution for the value changing externally (data sync)
         if (previousValue != value) {
@@ -205,7 +210,7 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
     }
 
     public boolean isExpanded() {
-        return Minecraft.getInstance().screen instanceof SelectionScreen;
+        return Minecraft.getInstance().gui.screen() instanceof SelectionScreen;
     }
 
     private static class SelectionScreen extends Screen implements EnderScreen {
@@ -224,32 +229,32 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
         }
 
         @Override
-        public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-            // TODO: is the depth test disable required?
-            RenderSystem.disableDepthTest();
-            super.render(guiGraphics, mouseX, mouseY, partialTicks);
-            RenderSystem.enableDepthTest();
+        public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+            super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
         }
 
         @Override
-        public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
             renderSimpleArea(guiGraphics, parentWidget.expandTopLeft, parentWidget.expandBottomRight);
         }
 
         @Override
-        public void renderTransparentBackground(GuiGraphics guiGraphics) {
+        public void extractTransparentBackground(GuiGraphicsExtractor guiGraphics) {
             // Don't make background dark
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
             if (!(parentWidget.expandTopLeft.x() <= mouseX && parentWidget.expandBottomRight.x() >= mouseX
                     && parentWidget.expandTopLeft.y() <= mouseY && parentWidget.expandBottomRight.y() >= mouseY
                     || parentWidget.isMouseOver(mouseX, mouseY))) {
-                Minecraft.getInstance().popGuiLayer();
+                Minecraft.getInstance().gui.popScreenLayer();
             }
 
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(event, doubleClick);
         }
 
         @Override
@@ -261,13 +266,16 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
         public void onClose() {
             super.onClose();
             // Close the underlying GUI as well, player pressing escape likely wants to close the screen, not the popout
-            minecraft.popGuiLayer();
+            minecraft.gui.popScreenLayer();
         }
 
         @Override
-        public void resize(Minecraft minecraft, int width, int height) {
-            minecraft.popGuiLayer();
-            minecraft.screen.resize(minecraft, width, height);
+        public void resize(int width, int height) {
+            minecraft.gui.popScreenLayer();
+            var screen = minecraft.gui.screen();
+            if (screen != null) {
+                screen.resize(width, height);
+            }
         }
     }
 
@@ -294,8 +302,8 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
         }
 
         @Override
-        public void renderButtonFace(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-            guiGraphics.blitSprite(getValueIcon(value), getX(), getY(), iconWidth, iconHeight);
+        public void renderButtonFace(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, getValueIcon(value), getX(), getY(), iconWidth, iconHeight);
         }
     }
 }

@@ -1,20 +1,21 @@
 package com.enderio.enderio.client.foundation.widgets;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EIOWidget;
 import com.enderio.enderio.foundation.util.ExperienceUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.function.Supplier;
 
 public class ExperienceWidget extends EIOWidget {
-    protected static final ResourceLocation EXPERIENCE_BAR_BACKGROUND_SPRITE = ResourceLocation
+    protected static final Identifier EXPERIENCE_BAR_BACKGROUND_SPRITE = Identifier
             .withDefaultNamespace("hud/experience_bar_background");
-    protected static final ResourceLocation EXPERIENCE_BAR_PROGRESS_SPRITE = ResourceLocation
+    protected static final Identifier EXPERIENCE_BAR_PROGRESS_SPRITE = Identifier
             .withDefaultNamespace("hud/experience_bar_progress");
 
     private final Supplier<FluidStack> getFluid;
@@ -25,7 +26,7 @@ public class ExperienceWidget extends EIOWidget {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
 
@@ -34,21 +35,21 @@ public class ExperienceWidget extends EIOWidget {
         int fill = (int) ((((float) expLevel.experience()) / ExperienceUtil.getXpNeededForNextLevel(expLevel.level()))
                 * this.width) - 1;
 
-        guiGraphics.blitSprite(EXPERIENCE_BAR_BACKGROUND_SPRITE, this.x, this.y, this.width, this.height);
-        guiGraphics.blitSprite(EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 5, 0, 0, this.x, this.y, fill, 5);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_BACKGROUND_SPRITE, this.x, this.y, this.width, this.height);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 5, 0, 0, this.x, this.y, fill, 5);
 
         var font = Minecraft.getInstance().font;
         String text = "" + expLevel.level();
         int xOffset = font.width(text) / 2;
-        guiGraphics.drawString(font, text, (this.x + this.width / 2f + 1) - xOffset, (float) this.y - this.height - 3,
+        guiGraphics.text(font, text, (this.x + this.width / 2f + 1) - xOffset, (float) this.y - this.height - 3,
                 0, false);
-        guiGraphics.drawString(font, text, (this.x + this.width / 2f - 1) - xOffset, (float) this.y - this.height - 3,
+        guiGraphics.text(font, text, (this.x + this.width / 2f - 1) - xOffset, (float) this.y - this.height - 3,
                 0, false);
-        guiGraphics.drawString(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 + 1),
+        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 + 1),
                 0, false);
-        guiGraphics.drawString(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 - 1),
+        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 - 1),
                 0, false);
-        guiGraphics.drawString(font, text, this.x + this.width / 2f - xOffset, (float) this.y - this.height - 3,
+        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) this.y - this.height - 3,
                 8453920, false);
     }
 

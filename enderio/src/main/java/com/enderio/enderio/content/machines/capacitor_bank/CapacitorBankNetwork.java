@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.enderio.core.common.transfer.IEnergyStorage;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -307,7 +307,7 @@ public class CapacitorBankNetwork extends Network<CapacitorBankNetwork, Capacito
             CapacitorBankNode n = it.next();
 
             if (n.getBlockEntity().getLevel() instanceof ServerLevel level) {
-                PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(n.getPos()),
+                PacketDistributor.sendToPlayersTrackingChunk(level, ChunkPos.containing(n.getPos()),
                     new ClientBoundRemoveCapacitorBankPacket(n.getNetwork().getUuid())
                 );
             }

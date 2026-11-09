@@ -1,31 +1,30 @@
 package com.enderio.enderio.client.content.tools;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
 import com.enderio.enderio.foundation.network.packets.ServerboundUpdateCoordinateSelectionNameMenuPacket;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CoordinateMenuScreen extends EnderContainerScreen<CoordinateMenu> {
 
-    private static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/40/location_printout.png");
+    private static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/40/location_printout.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 116;
 
     private EditBox nameInput;
 
     public CoordinateMenuScreen(CoordinateMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = WIDTH;
-        this.imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -52,24 +51,25 @@ public class CoordinateMenuScreen extends EnderContainerScreen<CoordinateMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
-        guiGraphics.blit(BG_TEXTURE, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
 
         int midX = this.width / 2;
         int y = topPos + 48;
         String txt = getMenu().getSelection().pos().toShortString();
         int x = midX - font.width(txt) / 2;
-        guiGraphics.drawString(this.font, txt, x, y, 0xFFFFFF, true);
+        guiGraphics.text(this.font, txt, x, y, 0xFFFFFF, true);
         txt = getMenu().getSelection().getLevelName();
         y += font.lineHeight + 4;
         x = midX - font.width(txt) / 2;
-        guiGraphics.drawString(this.font, txt, x, y, 0xFFFFFF, true);
+        guiGraphics.text(this.font, txt, x, y, 0xFFFFFF, true);
     }
 
     @Override
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (nameInput.isFocused()) {
-            if (nameInput.keyPressed(keyCode, scanCode, modifiers) || nameInput.canConsumeInput()) {
+            if (nameInput.keyPressed(event) || nameInput.canConsumeInput()) {
                 return true;
             }
         }

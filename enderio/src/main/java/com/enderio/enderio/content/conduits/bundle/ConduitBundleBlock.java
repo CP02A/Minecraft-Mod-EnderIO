@@ -97,7 +97,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         // EIOBlockEntity::tick);
         return (level1, pos, state1, blockEntity) -> {
             if (blockEntity instanceof ConduitBundleBlockEntity conduitBundleBlockEntity) {
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     conduitBundleBlockEntity.clientTick();
                 } else {
                     conduitBundleBlockEntity.serverTick();

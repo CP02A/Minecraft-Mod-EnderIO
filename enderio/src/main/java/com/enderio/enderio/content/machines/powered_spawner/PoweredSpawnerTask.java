@@ -5,7 +5,7 @@ import com.enderio.enderio.foundation.task.PoweredMachineTask;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
@@ -118,7 +118,7 @@ public abstract class PoweredSpawnerTask implements PoweredMachineTask {
         energyCost = compoundTag.getInt("EnergyCost");
         energyConsumed = compoundTag.getInt("EnergyConsumed");
 
-        var entityTypeId = ResourceLocation.parse(compoundTag.getString("EntityType"));
+        var entityTypeId = Identifier.parse(compoundTag.getString("EntityType"));
         var optEntityType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId);
 
         if (optEntityType.isEmpty()) {

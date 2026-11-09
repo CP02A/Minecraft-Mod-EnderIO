@@ -6,7 +6,7 @@ import com.enderio.enderio.api.conduits.screen.IOConduitScreenType;
 import com.enderio.enderio.content.conduits.ConduitLang;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitConnectionConfig;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class RedstoneConduitScreenType extends IOConduitScreenType<RedstoneConduitConnectionConfig> {
 
@@ -65,16 +65,16 @@ public class RedstoneConduitScreenType extends IOConduitScreenType<RedstoneCondu
     }
 
     @Override
-    public void renderLabels(ConduitMenuDataAccess<RedstoneConduitConnectionConfig> dataAccess, GuiGraphics guiGraphics,
+    public void renderLabels(ConduitMenuDataAccess<RedstoneConduitConnectionConfig> dataAccess, GuiGraphicsExtractor guiGraphics,
             int startX, int startY, Font font, int mouseX, int mouseY) {
         super.renderLabels(dataAccess, guiGraphics, startX, startY, font, mouseX, mouseY);
 
-        guiGraphics.drawString(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR, startX + PADDED_SLOT_SIZE,
+        guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR, startX + PADDED_SLOT_SIZE,
                 startY + 20 + 4, 4210752, false);
-        guiGraphics.drawString(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR,
+        guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR,
                 startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 20 + 4, 4210752, false);
 
-        guiGraphics.drawString(font, ConduitLang.REDSTONE_CONDUIT_STRONG_SIGNAL,
+        guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_STRONG_SIGNAL,
                 startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 40 + 4, 4210752, false);
     }
 }

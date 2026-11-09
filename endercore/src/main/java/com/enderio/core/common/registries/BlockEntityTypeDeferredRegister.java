@@ -3,7 +3,7 @@ package com.enderio.core.common.registries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,8 +36,8 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
     @SafeVarargs
     public final <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> register(String name,
         BlockEntityType.BlockEntitySupplier<? extends T> factory, Supplier<Block>... validBlocks) {
-        return register(name, () -> BlockEntityType.Builder.<T>of(factory,
-            Arrays.stream(validBlocks).map(Supplier::get).toArray(Block[]::new)).build(null));
+        return register(name, () -> new BlockEntityType<T>(factory,
+            Arrays.stream(validBlocks).map(Supplier::get).toArray(Block[]::new)));
     }
 
     // Builder for complex block entities with multiple valid blocks or capabilities.
@@ -53,7 +53,7 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
 
     @Override
     protected <I extends BlockEntityType<?>> DeferredHolder<BlockEntityType<?>, I> createHolder(ResourceKey<? extends Registry<BlockEntityType<?>>> registryKey,
-        ResourceLocation key) {
+        Identifier key) {
         //noinspection unchecked,rawtypes
         return (DeferredHolder<BlockEntityType<?>, I>) new BlockEntityTypeDeferredHolder(registryKey, key);
     }
@@ -105,8 +105,8 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
         }
 
         public DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> build() {
-            var holder = (BlockEntityTypeDeferredHolder<T>)register(name, () -> BlockEntityType.Builder.<T>of(factory,
-                validBlocks.stream().map(Supplier::get).toArray(Block[]::new)).build(null));
+            var holder = (BlockEntityTypeDeferredHolder<T>)register(name, () -> new BlockEntityType<T>(factory,
+                validBlocks.stream().map(Supplier::get).toArray(Block[]::new)));
 
             holder.attachedCapabilities = attachedCapabilities;
 

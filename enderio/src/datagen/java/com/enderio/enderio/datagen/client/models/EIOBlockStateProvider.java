@@ -15,7 +15,7 @@ import com.enderio.enderio.init.EIOFluids;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChainBlock;
@@ -298,7 +298,7 @@ public class EIOBlockStateProvider extends BlockStateProvider {
         String ns = key(block).getNamespace();
         String path = key(block).getPath();
         ModelFile model = wrapMachineModel(block,
-            ResourceLocation.fromNamespaceAndPath(ns, "block/" + path));
+            Identifier.fromNamespaceAndPath(ns, "block/" + path));
         getVariantBuilder(block)
             .forAllStates(state -> ConfiguredModel.builder()
                 .modelFile(model)
@@ -309,8 +309,8 @@ public class EIOBlockStateProvider extends BlockStateProvider {
     private void progressMachineBlock(Block block) {
         String ns = key(block).getNamespace();
         String path = key(block).getPath();
-        var unpowered = ResourceLocation.fromNamespaceAndPath(ns, "block/" + path);
-        var powered = ResourceLocation.fromNamespaceAndPath(ns, "block/" + path + "_active");
+        var unpowered = Identifier.fromNamespaceAndPath(ns, "block/" + path);
+        var powered = Identifier.fromNamespaceAndPath(ns, "block/" + path + "_active");
 
         var unpoweredModel = wrapMachineModel(block, unpowered);
         var poweredModel = wrapMachineModel(block, powered);
@@ -350,7 +350,7 @@ public class EIOBlockStateProvider extends BlockStateProvider {
 
     private void eioPressurePlateBlock(Block block) {
         String name = name(block);
-        ResourceLocation texture;
+        Identifier texture;
         if (name.startsWith("silent_")) {
             texture = EnderIO.rl("block/" + name.substring(7));
         } else {
@@ -365,16 +365,16 @@ public class EIOBlockStateProvider extends BlockStateProvider {
     }
 
     private void silentPressurePlateBlock(Block block, Block vanillaBlock) {
-        ResourceLocation upModelLoc = BuiltInRegistries.BLOCK.getKey(vanillaBlock);
-        ResourceLocation downModelLoc = ResourceLocation.fromNamespaceAndPath(upModelLoc.getNamespace(), upModelLoc.getPath() + "_down");
+        Identifier upModelLoc = BuiltInRegistries.BLOCK.getKey(vanillaBlock);
+        Identifier downModelLoc = Identifier.fromNamespaceAndPath(upModelLoc.getNamespace(), upModelLoc.getPath() + "_down");
         VariantBlockStateBuilder vb = getVariantBuilder(block);
         vb.partialState().with(PressurePlateBlock.POWERED, true).addModels(new ConfiguredModel(models().getExistingFile(downModelLoc)));
         vb.partialState().with(PressurePlateBlock.POWERED, false).addModels(new ConfiguredModel(models().getExistingFile(upModelLoc)));
     }
 
     private void silentWeightedPressurePlateBlock(Block block, WeightedPressurePlateBlock vanillaBlock) {
-        ResourceLocation upModelLoc = BuiltInRegistries.BLOCK.getKey(vanillaBlock);
-        ResourceLocation downModelLoc = ResourceLocation.fromNamespaceAndPath(upModelLoc.getNamespace(), upModelLoc.getPath() + "_down");
+        Identifier upModelLoc = BuiltInRegistries.BLOCK.getKey(vanillaBlock);
+        Identifier downModelLoc = Identifier.fromNamespaceAndPath(upModelLoc.getNamespace(), upModelLoc.getPath() + "_down");
         getVariantBuilder(block).forAllStates(blockState -> {
             if (blockState.getValue(net.minecraft.world.level.block.WeightedPressurePlateBlock.POWER) == 0) {
                 return new ConfiguredModel[] { new ConfiguredModel(models().getExistingFile(upModelLoc)) };
@@ -383,13 +383,13 @@ public class EIOBlockStateProvider extends BlockStateProvider {
         });
     }
 
-    private ModelFile wrapMachineModel(Block block, ResourceLocation model) {
+    private ModelFile wrapMachineModel(Block block, Identifier model) {
         String blockName = name(block);
         return models()
             .withExistingParent(model.getPath() + "_combined", mcLoc("block/block"))
             .texture("particle",
                 blockName.equals("enchanter") ? EnderIO.rl("block/dark_steel_pressure_plate")
-                    : ResourceLocation.fromNamespaceAndPath(model.getNamespace(),
+                    : Identifier.fromNamespaceAndPath(model.getNamespace(),
                     "block/" + blockName + "_front"))
             .customLoader(CompositeModelBuilder::begin)
             .child("machine", ModelHelper.getExistingAsBuilder(models(), model))
@@ -401,7 +401,7 @@ public class EIOBlockStateProvider extends BlockStateProvider {
         simpleBlock(block, models().getExistingFile(EnderIO.rl("block/" + name(block))));
     }
 
-    private ResourceLocation key(Block block) {
+    private Identifier key(Block block) {
         return BuiltInRegistries.BLOCK.getKey(block);
     }
 

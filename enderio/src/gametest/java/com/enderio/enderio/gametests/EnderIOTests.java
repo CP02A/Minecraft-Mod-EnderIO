@@ -1,12 +1,13 @@
 package com.enderio.enderio.gametests;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.serialization.Codec;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -20,7 +21,6 @@ import net.neoforged.testframework.conf.FrameworkConfiguration;
 import net.neoforged.testframework.impl.MutableTestFramework;
 import net.neoforged.testframework.summary.GitHubActionsStepSummaryDumper;
 import net.neoforged.testframework.summary.JUnitSummaryDumper;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
 import java.util.function.UnaryOperator;
@@ -37,10 +37,10 @@ public class EnderIOTests {
 
     public EnderIOTests(IEventBus eventBus, ModContainer container) {
         final MutableTestFramework framework = FrameworkConfiguration
-                .builder(ResourceLocation.fromNamespaceAndPath(MOD_ID, "tests"))
+                .builder(Identifier.fromNamespaceAndPath(MOD_ID, "tests"))
                 .clientConfiguration(() -> ClientConfiguration.builder()
-                        .toggleOverlayKey(GLFW.GLFW_KEY_O)
-                        .openManagerKey(GLFW.GLFW_KEY_M)
+                        .toggleOverlayKey(InputConstants.KEY_O)
+                        .openManagerKey(InputConstants.KEY_M)
                         .build())
                 .enable(Feature.CLIENT_SYNC, Feature.TEST_STORE)
             // TODO: Review the local publish path

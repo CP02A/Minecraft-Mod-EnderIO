@@ -1,14 +1,15 @@
 package com.enderio.enderio.client.content.machines.gui.widget;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EIOWidget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -32,7 +33,7 @@ public class FermentationWidget extends EIOWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
 
@@ -47,13 +48,13 @@ public class FermentationWidget extends EIOWidget {
     @Override
     protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {}
 
-    public void renderFluid(GuiGraphics guiGraphics, FluidStack fluid, float opacity) {
+    public void renderFluid(GuiGraphicsExtractor guiGraphics, FluidStack fluid, float opacity) {
         if (fluid.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
         IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid.getFluid());
-        ResourceLocation loc = props.getStillTexture();
+        Identifier loc = props.getStillTexture();
 
         AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
         if (texture instanceof TextureAtlas atlas) {
@@ -66,8 +67,7 @@ public class FermentationWidget extends EIOWidget {
 
             int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
             int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-            guiGraphics.blit(TextureAtlas.LOCATION_BLOCKS, x, y, width, height, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight,
-                sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x, y, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, width, height, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
             RenderSystem.setShaderColor(1, 1, 1, 1);
         }
     }

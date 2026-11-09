@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.content.machines.gui.widget.ActivityWidget;
@@ -13,12 +14,12 @@ import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public class NiardScreen extends MachineScreen<NiardMenu> {
 
 
-    public static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/screen/niard.png");
+    public static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/screen/niard.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 166;
 
@@ -56,27 +57,26 @@ public class NiardScreen extends MachineScreen<NiardMenu> {
     }
 
     public NiardScreen(NiardMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float v, int i, int i1) {
-        guiGraphics.blit(BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        super.extractBackground(guiGraphics, i, i1, v);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
 
         FluidStack fluidStack = menu.getFluidTank().contents();
 
         renderFluidBg(guiGraphics, fluidStack, leftPos + 112, topPos + 28, 39, 56);
     }
 
-    private void renderFluidBg(GuiGraphics guiGraphics, FluidStack fluidStack, int x, int y, int width, int height) {
+    private void renderFluidBg(GuiGraphicsExtractor guiGraphics, FluidStack fluidStack, int x, int y, int width, int height) {
         if (fluidStack.isEmpty()) return;
 
         Minecraft minecraft = Minecraft.getInstance();
 
         IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-        ResourceLocation still = props.getStillTexture(fluidStack);
+        Identifier still = props.getStillTexture(fluidStack);
 
         if (still != null) {
             AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
@@ -102,7 +102,7 @@ public class NiardScreen extends MachineScreen<NiardMenu> {
                 int spriteHeight = (int)((sprite.getV1() - sprite.getV0()) * atlasHeight);
 
                 PoseStack poseStack = guiGraphics.pose();
-                poseStack.pushPose();
+                poseStack.pushMatrix();
 
                 poseStack.translate(x, y, 0);
 
@@ -110,21 +110,14 @@ public class NiardScreen extends MachineScreen<NiardMenu> {
                 float scaleY = (float) height / (float) spriteHeight;
                 poseStack.scale(scaleX, scaleY, 1.0F);
 
-                guiGraphics.blit(
-                    TextureAtlas.LOCATION_BLOCKS,
-                    0, 0,
-                    0,
-                    uOffset, vOffset,
-                    spriteWidth, spriteHeight,
-                    atlasWidth, atlasHeight
-                );
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, 0, 0, uOffset, vOffset, spriteWidth, spriteHeight, atlasWidth, atlasHeight);
 
-                poseStack.popPose();
+                poseStack.popMatrix();
 
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 RenderSystem.disableBlend();
 
-                guiGraphics.blit(BG_TEXTURE, x, y, 200, 0, width, height);
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, x, y, 200, 0, width, height, 256, 256);
             }
         }
     }

@@ -36,7 +36,7 @@ public class LocationPrintoutItem extends Item {
             if (context.getPlayer() instanceof ServerPlayer serverPlayer) {
                 handleRightClick(serverPlayer, optionalSelection.get(), context.getItemInHand());
             }
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
         }
         return super.useOn(context);
     }
@@ -50,7 +50,7 @@ public class LocationPrintoutItem extends Item {
                 CoordinateSelection selection = optionalSelection.get();
                 handleRightClick(serverPlayer, selection, itemInHand);
             }
-            return InteractionResultHolder.sidedSuccess(itemInHand, level.isClientSide);
+            return InteractionResultHolder.sidedSuccess(itemInHand, level.isClientSide());
         }
         return super.use(level, player, usedHand);
     }

@@ -55,7 +55,7 @@ public class CoordinateSelectorItem extends Item {
             openMenu(serverPlayer, level, hitResult.getBlockPos());
         }
 
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide);
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
     }
 
     @Override
@@ -65,7 +65,7 @@ public class CoordinateSelectorItem extends Item {
                 openMenu(serverPlayer, context.getLevel(), context.getClickedPos());
             }
 
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
         }
 
         return super.useOn(context);

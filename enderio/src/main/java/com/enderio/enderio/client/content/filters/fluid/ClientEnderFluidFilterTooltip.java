@@ -1,15 +1,16 @@
 package com.enderio.enderio.client.content.filters.fluid;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.tooltip.AbstractClientSlotListTooltip;
 import com.enderio.enderio.content.filters.fluid.EnderFluidFilter;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -37,10 +38,10 @@ public class ClientEnderFluidFilterTooltip extends AbstractClientSlotListTooltip
     }
 
     @Override
-    protected void renderSlotContent(int x, int y, int slotIndex, GuiGraphics guiGraphics, Font font) {
+    protected void renderSlotContent(int x, int y, int slotIndex, GuiGraphicsExtractor guiGraphics, Font font) {
         var fluidStack = fluidStacksToDisplay().get(slotIndex);
         IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-        ResourceLocation still = props.getStillTexture(fluidStack);
+        Identifier still = props.getStillTexture(fluidStack);
         if (still != null) {
             AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
             if (texture instanceof TextureAtlas atlas) {
@@ -54,9 +55,7 @@ public class ClientEnderFluidFilterTooltip extends AbstractClientSlotListTooltip
 
                 int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
                 int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-                guiGraphics.blit(TextureAtlas.LOCATION_BLOCKS, x + 1, y + 1, 16, 16, sprite.getU0() * atlasWidth,
-                    sprite.getV0() * atlasHeight, sprite.contents().width(), sprite.contents().height(), atlasWidth,
-                    atlasHeight);
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x + 1, y + 1, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, 16, 16, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
                 RenderSystem.setShaderColor(1, 1, 1, 1);
             }
         }

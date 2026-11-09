@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.conduits.gui;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.core.client.gui.widgets.IconButton;
 import com.enderio.core.client.gui.widgets.ToggleIconButton;
@@ -16,7 +17,7 @@ import com.enderio.enderio.client.foundation.widgets.DyeColorPickerWidget;
 import com.enderio.enderio.client.foundation.widgets.RedstoneControlPickerWidget;
 import com.enderio.enderio.content.conduits.ConduitLang;
 import com.enderio.enderio.content.conduits.menu.ConduitMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -24,7 +25,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -36,7 +37,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
-    public static final ResourceLocation TEXTURE = EnderIO.rl("textures/gui/conduit.png");
+    public static final Identifier TEXTURE = EnderIO.rl("textures/gui/conduit.png");
     private static final int WIDTH = 206;
     private static final int HEIGHT = 195;
 
@@ -47,11 +48,9 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
     private final List<Runnable> preRenderActions = new ArrayList<>();
 
     public ConduitScreen(ConduitMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
 
 //        this.shouldRenderLabels = true;
-        this.imageWidth = WIDTH;
-        this.imageHeight = HEIGHT;
 
         // Get the screen type for this conduit, if available.
         this.screenTypeContainer = new ConduitScreenTypeContainer<>(menu.getConduit().value());
@@ -74,41 +73,42 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         preRenderActions.forEach(Runnable::run);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float v, int i, int i1) {
-        guiGraphics.blit(TEXTURE, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        super.extractBackground(guiGraphics, i, i1, v);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
 
         var conduit = menu.getConduit();
         for (int slot = 0; slot < conduit.value().getInventorySize(); slot++) {
             var pos = conduit.value().getInventorySlotPosition(slot);
-            guiGraphics.blit(TEXTURE, getGuiLeft() + pos.x() - 1, getGuiTop() + pos.y() - 1, 206, 0, 18, 18);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, getGuiLeft() + pos.x() - 1, getGuiTop() + pos.y() - 1, 206, 0, 18, 18, 256, 256);
         }
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderLabels(guiGraphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        super.extractLabels(guiGraphics, mouseX, mouseY);
 
         if (screenTypeContainer.hasScreenType()) {
-            screenTypeContainer.renderLabels(guiGraphics, mouseX, mouseY);
+            screenTypeContainer.extractLabels(guiGraphics, mouseX, mouseY);
         } else {
-            guiGraphics.drawString(this.font, ConduitLang.ERROR_NO_SCREEN_TYPE, 22, 7 + 4, 0xffff5733, false);
+            guiGraphics.text(this.font, ConduitLang.ERROR_NO_SCREEN_TYPE, 22, 7 + 4, 0xffff5733, false);
         }
     }
     @Override
-    protected boolean renderCustomTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected boolean renderCustomTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (this.hoveredSlot != null && !this.hoveredSlot.hasItem()) {
             if (this.hoveredSlot instanceof SlotItemHandler handlerSlot) {
                 if (handlerSlot.getItemHandler() == this.menu.getConduitInventory()) {
                     int slotIndex = handlerSlot.getSlotIndex();
                     Component tooltipText = this.menu.getConduit().value().getSlotTooltip(slotIndex);
                     if (!tooltipText.getString().isEmpty()) {
-                        guiGraphics.renderTooltip(this.font, tooltipText, mouseX, mouseY);
+                        guiGraphics.setTooltipForNextFrame(this.font, tooltipText, mouseX, mouseY);
                         return true;
                     }
                 }
@@ -141,7 +141,7 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
             }
         }
 
-        public void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        public void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
             if (screenType != null) {
                 screenType.renderScreenLabels(dataAccess, guiGraphics, font, mouseX, mouseY);
             }
@@ -183,7 +183,7 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
 
     private class ScreenHelper implements ConduitScreenHelper {
 
-        private static final ResourceLocation ICON_CONFIGURE = EnderIO.rl("icon/configure");
+        private static final Identifier ICON_CONFIGURE = EnderIO.rl("icon/configure");
 
         @Override
         public AbstractWidget addCheckbox(int x, int y, Supplier<Boolean> getter, Consumer<Boolean> setter) {
@@ -210,7 +210,7 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
 
         @Override
         public AbstractWidget addIconButton(int x, int y, int width, int height, Component title,
-                ResourceLocation sprite, Runnable onPress) {
+                Identifier sprite, Runnable onPress) {
             var widget = new IconButton(x, y, width, height, sprite, title, onPress);
             addRenderableWidget(widget);
             return widget;
@@ -218,7 +218,7 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
 
         @Override
         public AbstractWidget addToggleButton(int x, int y, int width, int height, Component enabledTitle,
-                Component disabledTitle, ResourceLocation enabledSprite, ResourceLocation disabledSprite,
+                Component disabledTitle, Identifier enabledSprite, Identifier disabledSprite,
                 Supplier<Boolean> getter, Consumer<Boolean> setter) {
 
             var widget = ToggleIconButton.of(x, y, width, height, enabledSprite, disabledSprite, enabledTitle,

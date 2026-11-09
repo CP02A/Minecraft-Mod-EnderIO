@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.content.machines.gui.widget.ActivityWidget;
@@ -9,22 +10,20 @@ import com.enderio.enderio.client.foundation.widgets.RedstoneControlPickerWidget
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.farming_station.FarmingStationMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class FarmingStationScreen extends MachineScreen<FarmingStationMenu> {
-    public static final ResourceLocation BG_TEXTURE = EnderIO.rl("textures/gui/screen/farm_station.png");
-    private static final ResourceLocation RANGE_BUTTON_TEXTURE = EnderIO.rl("textures/gui/icons/range_buttons.png");
+    public static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/screen/farm_station.png");
+    private static final Identifier RANGE_BUTTON_TEXTURE = EnderIO.rl("textures/gui/icons/range_buttons.png");
 
     private static final int WIDTH = 184;
     private static final int HEIGHT = 169;
 
     public FarmingStationScreen(FarmingStationMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, inventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -49,7 +48,8 @@ public class FarmingStationScreen extends MachineScreen<FarmingStationMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float v, int i, int i1) {
-        guiGraphics.blit(BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        super.extractBackground(guiGraphics, i, i1, v);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 }

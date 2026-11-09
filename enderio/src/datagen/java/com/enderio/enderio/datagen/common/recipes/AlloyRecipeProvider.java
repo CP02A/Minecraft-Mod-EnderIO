@@ -15,7 +15,7 @@ import com.enderio.enderio.init.EIOItems;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -201,7 +201,7 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
                 inputs, output, energy, experience, recipeOutput);
     }
 
-    protected void build(ResourceLocation id, List<SizedIngredient> inputs, ItemStack output, int energy,
+    protected void build(Identifier id, List<SizedIngredient> inputs, ItemStack output, int energy,
             float experience, RecipeOutput recipeOutput) {
         recipeOutput.accept(id, new AlloySmeltingRecipe(inputs, output, energy, experience), null);
     }

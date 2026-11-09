@@ -23,6 +23,6 @@ public abstract class ObeliskAreaManager<T extends ObeliskBlockEntity> {
     }
 
     public Set<T> getObelisksFor(BlockPos pos) {
-        return lookup.getForChunk(new ChunkPos(pos));
+        return lookup.getForChunk(ChunkPos.containing(pos));
     }
 }

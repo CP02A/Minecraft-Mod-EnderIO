@@ -34,8 +34,8 @@ import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.IChemicalHandler;
 import mekanism.api.heat.IHeatHandler;
 import net.minecraft.Util;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
@@ -47,7 +47,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.inventory.MenuType;
@@ -141,14 +141,14 @@ public class MekanismModule implements ConduitCommonModule {
         public static final ItemCapability<ChemicalFilter, Void> CHEMICAL_FILTER = ItemCapability.createVoid(EnderIO.rl("chemical_filter"), ChemicalFilter.class);
 
         public static final BlockCapability<IChemicalHandler, Direction> CHEMICAL = BlockCapability.createSided(
-                ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "chemical_handler"),
+                Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "chemical_handler"),
                 IChemicalHandler.class);
         public static final BlockCapability<IHeatHandler, Direction> HEAT = BlockCapability.createSided(
-                ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "heat_handler"), IHeatHandler.class);
+                Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "heat_handler"), IHeatHandler.class);
 
         public static class Item {
             public static final ItemCapability<IChemicalHandler, Void> CHEMICAL = ItemCapability.createVoid(
-                    ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "chemical_handler"),
+                    Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "chemical_handler"),
                     IChemicalHandler.class);
         }
     }
@@ -158,7 +158,7 @@ public class MekanismModule implements ConduitCommonModule {
     public static final MutableComponent CHEMICAL_CONDUIT_CHANGE_FLUID3 = tooltip("chemical/change_fluid3");
 
     private static final TagKey<Item> OSMIUM = ItemTags
-            .create(ResourceLocation.fromNamespaceAndPath("c", "ingots/osmium"));
+            .create(Identifier.fromNamespaceAndPath("c", "ingots/osmium"));
 
     private static MutableComponent tooltip(String path) {
         return Component.translatable(Util.makeDescriptionId("tooltip", EnderIO.rl("conduit/" + path)));
@@ -247,7 +247,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I',
-                        BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
+                        BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
                                 "basic_pressurized_tube")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_basic_pressurized_tube"));
@@ -260,7 +260,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I',
-                        BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
+                        BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
                                 "advanced_pressurized_tube")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_advanced_pressurized_tube"));
@@ -272,7 +272,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I',
-                        BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
+                        BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
                                 "elite_pressurized_tube")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_elite_pressurized_tube"));
@@ -286,7 +286,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .define('C', ConduitIngredient.of(chemicalConduit))
                 .define('U',
                         BuiltInRegistries.ITEM.get(
-                                ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "alloy_infused")))
+                                Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "alloy_infused")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_basic_pressurized_tube_upgrade"));
 
@@ -298,7 +298,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .define('C', ConduitIngredient.of(pressurizedChemicalConduit))
                 .define('U',
                         BuiltInRegistries.ITEM.get(
-                                ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "alloy_reinforced")))
+                                Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "alloy_reinforced")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_advanced_pressurized_tube_upgrade"));
 
@@ -309,7 +309,7 @@ public class MekanismModule implements ConduitCommonModule {
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I',
-                        BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
+                        BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID,
                                 "advanced_thermodynamic_conductor")))
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(mekRecipeOutput, EnderIO.rl("mek_advanced_thermodynamic_conductor"));

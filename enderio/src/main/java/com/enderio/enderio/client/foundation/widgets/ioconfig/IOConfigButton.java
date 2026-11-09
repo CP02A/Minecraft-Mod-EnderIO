@@ -1,19 +1,20 @@
 package com.enderio.enderio.client.foundation.widgets.ioconfig;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EnderButton;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 public class IOConfigButton extends EnderButton {
-    public static final ResourceLocation IO_CONFIG = EnderIO.rl("buttons/io_config");
+    public static final Identifier IO_CONFIG = EnderIO.rl("buttons/io_config");
     private final IOConfigOverlay configRenderer;
     @Nullable private final Consumer<Boolean> callback;
 
@@ -29,8 +30,8 @@ public class IOConfigButton extends EnderButton {
     }
 
     @Override
-    public void renderButtonFace(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        guiGraphics.blitSprite(IO_CONFIG, getX(), getY(), width, height);
+    public void renderButtonFace(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, IO_CONFIG, getX(), getY(), width, height);
     }
 
     @Override

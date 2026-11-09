@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;
 import com.enderio.enderio.client.content.machines.gui.widget.ActivityWidget;
@@ -9,21 +10,19 @@ import com.enderio.enderio.content.filters.FiltersLang;
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.vacuum.chest.VacuumChestMenu;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class VacuumChestScreen extends MachineScreen<VacuumChestMenu> {
 
-    private static final ResourceLocation VACUUM_CHEST_BG = EnderIO.rl("textures/gui/screen/vacuum_chest.png");
+    private static final Identifier VACUUM_CHEST_BG = EnderIO.rl("textures/gui/screen/vacuum_chest.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 206;
 
     public VacuumChestScreen(VacuumChestMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(menu, playerInventory, title, WIDTH, HEIGHT);
         shouldRenderLabels = true;
         inventoryLabelY = imageHeight - 94;
     }
@@ -49,15 +48,16 @@ public class VacuumChestScreen extends MachineScreen<VacuumChestMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(VACUUM_CHEST_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, VACUUM_CHEST_BG, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(font, FiltersLang.GUI_FILTER, 8, 74, 4210752, false);
-        guiGraphics.drawString(font, MachinesLang.RANGE, imageWidth - 8 - font.width(MachinesLang.RANGE), 74, 4210752, false);
-        guiGraphics.drawString(font, menu.getRange() + "", imageWidth - 8 - 8 - 10, 90, 0, false);
-        super.renderLabels(guiGraphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.text(font, FiltersLang.GUI_FILTER, 8, 74, 4210752, false);
+        guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 8 - font.width(MachinesLang.RANGE), 74, 4210752, false);
+        guiGraphics.text(font, menu.getRange() + "", imageWidth - 8 - 8 - 10, 90, 0, false);
+        super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 }

@@ -37,7 +37,7 @@ public class PaintedSandBlock extends ColoredFallingBlock implements EntityBlock
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource rand) {
-        if (isFree(level.getBlockState(pos.below())) && pos.getY() >= level.getMinBuildHeight()) {
+        if (isFree(level.getBlockState(pos.below())) && pos.getY() >= level.getMinY()) {
             PaintedSandEntity paintedSandEntity = new PaintedSandEntity(level, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                 level.getBlockState(pos));
             this.falling(paintedSandEntity);

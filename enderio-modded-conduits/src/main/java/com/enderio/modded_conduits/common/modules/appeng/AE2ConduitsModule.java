@@ -14,7 +14,7 @@ import com.enderio.enderio.api.conduits.network.node.NodeDataType;
 import com.enderio.enderio.api.conduits.network.node.legacy.ConduitDataType;
 import com.enderio.enderio.init.EIOItems;
 import com.enderio.modded_conduits.common.modules.ConduitCommonModule;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -23,7 +23,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -77,11 +77,11 @@ public class AE2ConduitsModule implements ConduitCommonModule {
             EnderIO.rl("dense_me"));
 
     private static final TagKey<Item> COVERED_DENSE_CABLE = ItemTags
-            .create(ResourceLocation.fromNamespaceAndPath("ae2", "covered_dense_cable"));
+            .create(Identifier.fromNamespaceAndPath("ae2", "covered_dense_cable"));
     private static final TagKey<Item> COVERED_CABLE = ItemTags
-            .create(ResourceLocation.fromNamespaceAndPath("ae2", "covered_cable"));
+            .create(Identifier.fromNamespaceAndPath("ae2", "covered_cable"));
     private static final TagKey<Item> GLASS_CABLE = ItemTags
-            .create(ResourceLocation.fromNamespaceAndPath("ae2", "glass_cable"));
+            .create(Identifier.fromNamespaceAndPath("ae2", "glass_cable"));
 
     static {
         // TODO: 1.22 - remove backward compatibility.

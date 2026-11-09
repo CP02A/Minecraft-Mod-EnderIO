@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.jetbrains.annotations.Nullable;
 
@@ -61,10 +61,10 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
     }
 
     public static <T extends Conduit<T, U>, U extends ConnectionConfig> Builder<T, U> builder(
-        BiFunction<ResourceLocation, Component, T> factory,
+        BiFunction<Identifier, Component, T> factory,
         ConnectionConfigType<U> connectionConfigType) {
         return new Builder<T, U>(RecordCodecBuilder.mapCodec(builder -> builder
-            .group(ResourceLocation.CODEC.fieldOf("texture").forGetter(Conduit::texture),
+            .group(Identifier.CODEC.fieldOf("texture").forGetter(Conduit::texture),
                 ComponentSerialization.CODEC.fieldOf("description").forGetter(Conduit::description))
             .apply(builder, factory)), connectionConfigType);
     }

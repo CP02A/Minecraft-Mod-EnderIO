@@ -110,7 +110,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.PlainTextContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -145,7 +145,7 @@ public class EnderIOClient {
     public static final Map<Item, BakedModel> GLIDER_MODELS = new HashMap<>();
 
     public static final ModelResourceLocation TRAVEL_ANCHOR_BACKDROP_MODEL_LOCATION = ModelResourceLocation.standalone(
-        ResourceLocation.fromNamespaceAndPath(EnderIOAPI.MOD_ID, "block/travel_anchor_backdrop")
+        Identifier.fromNamespaceAndPath(EnderIOAPI.MOD_ID, "block/travel_anchor_backdrop")
     );
 
     public EnderIOClient(ModContainer modContainer) {
@@ -328,15 +328,15 @@ public class EnderIOClient {
 
     @SubscribeEvent
     public static void additionalModels(ModelEvent.RegisterAdditional event) {
-        Set<ResourceLocation> gliderModels = Minecraft.getInstance()
+        Set<Identifier> gliderModels = Minecraft.getInstance()
                 .getResourceManager()
                 .listResources("models/enderio_glider", rl -> rl.getPath().endsWith(".json"))
                 .keySet();
 
-        for (ResourceLocation gliderModelPath : gliderModels) {
+        for (Identifier gliderModelPath : gliderModels) {
             Optional<Item> gliderItem = findGliderForModelRL(gliderModelPath);
             if (gliderItem.isPresent()) {
-                ResourceLocation modelLookupLocation = ResourceLocation
+                Identifier modelLookupLocation = Identifier
                         .fromNamespaceAndPath(gliderModelPath.getNamespace(), gliderModelPath.getPath()
                                 .substring("models/".length(), gliderModelPath.getPath().length() - 5));
 
@@ -386,10 +386,10 @@ public class EnderIOClient {
         event.registerSpriteSet(EIOParticles.RANGE_PARTICLE.get(), RangeParticle.Provider::new);
     }
 
-    private static Optional<Item> findGliderForModelRL(ResourceLocation rl) {
+    private static Optional<Item> findGliderForModelRL(Identifier rl) {
         String namespace = rl.getNamespace();
         String path = rl.getPath().substring("models/enderio_glider/".length(), rl.getPath().length() - 5);
-        return Optional.of(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path)));
+        return Optional.of(BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(namespace, path)));
     }
 
     @SubscribeEvent
@@ -412,7 +412,7 @@ public class EnderIOClient {
         event.registerSkullModel(EnderSkullBlock.EIOSkulls.ENDERMAN, new EnderSkullRenderer.EnderSkullModel(
                 event.getEntityModelSet().bakeLayer(EnderSkullRenderer.ENDER_SKULL)));
         SkullBlockRenderer.SKIN_BY_TYPE.put(EnderSkullBlock.EIOSkulls.ENDERMAN,
-                ResourceLocation.withDefaultNamespace("textures/entity/enderman/enderman.png"));
+                Identifier.withDefaultNamespace("textures/entity/enderman/enderman.png"));
     }
 
     @SubscribeEvent

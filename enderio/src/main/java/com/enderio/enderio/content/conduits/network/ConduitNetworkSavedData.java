@@ -23,7 +23,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -274,7 +274,7 @@ public class ConduitNetworkSavedData extends SavedData {
         for (Tag tag : graphsTag) {
             CompoundTag typedGraphTag = (CompoundTag) tag;
             ResourceKey<Conduit<?, ?>> conduitKey = ResourceKey.create(EnderIORegistries.Keys.CONDUIT,
-                    ResourceLocation.parse(typedGraphTag.getString(KEY_TYPE)));
+                    Identifier.parse(typedGraphTag.getString(KEY_TYPE)));
 
             var registry = lookupProvider.lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
 
@@ -358,7 +358,7 @@ public class ConduitNetworkSavedData extends SavedData {
     @Nullable
     private static ConduitNetworkContext<?> loadNetworkContext(HolderLookup.Provider lookupProvider,
             CompoundTag contextTag) {
-        ResourceLocation serializerKey = ResourceLocation.parse(contextTag.getString("Type"));
+        Identifier serializerKey = Identifier.parse(contextTag.getString("Type"));
         ConduitNetworkContextType<?> contextType = Objects.requireNonNull(
                 EnderIORegistries.CONDUIT_NETWORK_CONTEXT_TYPE.get(serializerKey),
                 "Unable to find conduit network context type with key " + serializerKey);
