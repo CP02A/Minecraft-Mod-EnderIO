@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import net.minecraft.util.Prediction;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.EnderIODataComponents;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -419,7 +420,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         if (addResult instanceof AddConduitResult.Upgrade(Holder<Conduit<?, ?>> replacedConduit)) {
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
-                player.getInventory().placeItemBackInInventory(ConduitBlockItem.getStackFor(replacedConduit, 1));
+                player.getInventory().placeItemBackInInventory(ConduitBlockItem.getStackFor(replacedConduit, 1), Prediction.SERVER_ONLY);
             }
         } else if (addResult instanceof AddConduitResult.Insert) {
             if (!player.getAbilities().instabuild) {

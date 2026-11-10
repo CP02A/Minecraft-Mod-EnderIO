@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.machines.niard;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
@@ -232,14 +235,14 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
     }
 
     public boolean acceptItemDrain(ItemStack item) {
-        IFluidHandlerItem fluidHandlerCap = item.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerCap = ItemTransfer.fluid(item);
         return fluidHandlerCap != null;
     }
 
     // region Serialization
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         SimpleFluidContent storedFluid = components.get(EIODataComponents.ITEM_FLUID_CONTENT);
@@ -295,9 +298,9 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ACTION_RANGE);
+        tag.discard(MachineNBTKeys.ACTION_RANGE);
     }
 
     // endregion

@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.machines;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.content.machines.slicer.SlicingRecipe;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
@@ -60,7 +61,7 @@ public class SlicerTests {
                     new ItemStack(EIOItems.SILICON.get(), 1)
                 ));
 
-                var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.SLICING.type().get(), input, helper.getLevel()).orElseThrow();
+                var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.SLICING.type().get(), input, helper.getLevel()).orElseThrow();
                 int expectedEnergy = energyToAdd - recipe.value().energy();
                 helper.assertEnergyStored(0, 1, 0, expectedEnergy);
             })

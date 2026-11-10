@@ -1,5 +1,7 @@
 package com.enderio.core.common.transfer;
 
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -31,8 +33,11 @@ public final class ItemTransfer {
     }
 
     /**
-     * @return a fluid handler for a copy of the stack, or null if it has none.
-     * The handler's {@link IFluidHandlerItem#getContainer()} reflects any change of item (e.g. bucket to water bucket).
+     * @return the stack's fluid handler, or null if it has none.
+     * <p>
+     * As with the old NeoForge handlers, changes are written to {@code stack} as long as the item stays the same.
+     * If the item changes (e.g. bucket to water bucket), {@code stack} is left alone and
+     * {@link IFluidHandlerItem#getContainer()} returns the new container.
      */
     @Nullable
     public static IFluidHandlerItem fluid(ItemStack stack) {
@@ -40,7 +45,7 @@ public final class ItemTransfer {
             return null;
         }
 
-        var access = new ContainerItemAccess(stack.copy());
+        var access = new ContainerItemAccess(stack);
         var handler = access.getCapability(Capabilities.Fluid.ITEM);
         if (handler == null) {
             return null;
@@ -102,10 +107,43 @@ public final class ItemTransfer {
      * An item access over a single stack that may be replaced by a different item, with transaction support.
      */
     private static final class ContainerItemAccess extends SnapshotJournal<ItemStack> implements ItemAccess {
+        private final ItemStack original;
         private ItemStack container;
 
-        private ContainerItemAccess(ItemStack container) {
-            this.container = container;
+        private ContainerItemAccess(ItemStack original) {
+            this.original = original;
+            this.container = original.copy();
+        }
+
+        private void setContainer(ItemStack newContainer) {
+            this.container = newContainer;
+            if (!newContainer.isEmpty() && newContainer.is(original.getItem())) {
+                writeThrough(newContainer, original);
+            }
+        }
+
+        /**
+         * Make {@code target} hold the same count and components as {@code source}, which is the same item.
+         */
+        private static void writeThrough(ItemStack source, ItemStack target) {
+            target.setCount(source.getCount());
+            DataComponentPatch newPatch = source.getComponentsPatch();
+            for (DataComponentType<?> type : target.getComponentsPatch().keySet()) {
+                if (!newPatch.isPatched(type)) {
+                    resetToPrototype(target, type);
+                }
+            }
+
+            target.applyComponents(newPatch);
+        }
+
+        private static <T> void resetToPrototype(ItemStack stack, DataComponentType<T> type) {
+            T prototypeValue = stack.getPrototype().get(type);
+            if (prototypeValue != null) {
+                stack.set(type, prototypeValue);
+            } else {
+                stack.remove(type);
+            }
         }
 
         @Override
@@ -127,13 +165,13 @@ public final class ItemTransfer {
 
             if (container.isEmpty()) {
                 updateSnapshots(transaction);
-                container = resource.toStack(amount);
+                setContainer(resource.toStack(amount));
                 return amount;
             }
 
             if (resource.matches(container)) {
                 updateSnapshots(transaction);
-                container = container.copyWithCount(container.getCount() + amount);
+                setContainer(container.copyWithCount(container.getCount() + amount));
                 return amount;
             }
 
@@ -150,7 +188,7 @@ public final class ItemTransfer {
             int extracted = Math.min(amount, container.getCount());
             updateSnapshots(transaction);
             int remaining = container.getCount() - extracted;
-            container = remaining > 0 ? container.copyWithCount(remaining) : ItemStack.EMPTY;
+            setContainer(remaining > 0 ? container.copyWithCount(remaining) : ItemStack.EMPTY);
             return extracted;
         }
 
@@ -161,7 +199,7 @@ public final class ItemTransfer {
 
         @Override
         protected void revertToSnapshot(ItemStack snapshot) {
-            container = snapshot;
+            setContainer(snapshot);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.keymaps;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.content.travel.TravelHandler;
 import com.enderio.enderio.foundation.network.packets.ServerboundToggleMagnetPacket;
@@ -12,7 +13,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.util.Lazy;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class KeymapHandler {
@@ -42,7 +42,7 @@ public class KeymapHandler {
 
         // Magnet
         if(TOGGLE_MAGNET_KEY.get().consumeClick()){
-            PacketDistributor.sendToServer(new ServerboundToggleMagnetPacket());
+            ClientPacketDistributor.sendToServer(new ServerboundToggleMagnetPacket());
         }
 
 

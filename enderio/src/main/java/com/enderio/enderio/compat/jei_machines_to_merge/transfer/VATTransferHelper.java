@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.compat.jei_machines_to_merge.category.VATCategory;
 import com.enderio.enderio.content.machines.vat.FermentingRecipe;
 import com.enderio.enderio.content.machines.vat.VatMenu;
@@ -18,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -76,7 +76,7 @@ public class VATTransferHelper implements IRecipeTransferHandler<VatMenu, Recipe
         }
 
         if (doTransfer) {
-            PacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(left, right), VatMenu.INPUTS_INDEX,VatMenu.LAST_INDEX + 1, maxTransfer));
+            ClientPacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(left, right), VatMenu.INPUTS_INDEX,VatMenu.LAST_INDEX + 1, maxTransfer));
         }
         return null;
     }

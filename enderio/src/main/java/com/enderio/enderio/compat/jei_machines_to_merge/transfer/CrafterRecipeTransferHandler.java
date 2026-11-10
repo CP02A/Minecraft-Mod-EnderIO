@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.content.storage.crafter.CrafterMenu;
 import com.enderio.enderio.foundation.network.packets.ServerboundUpdateCrafterTemplatePacket;
 import com.enderio.enderio.init.EIOMenus;
@@ -18,7 +19,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -97,7 +97,7 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
         }
 
         if (doTransfer) {
-            PacketDistributor.sendToServer(new ServerboundUpdateCrafterTemplatePacket(placedStacks));
+            ClientPacketDistributor.sendToServer(new ServerboundUpdateCrafterTemplatePacket(placedStacks));
         }
 
         return null;

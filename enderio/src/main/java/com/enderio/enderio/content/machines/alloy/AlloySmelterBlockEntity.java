@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.alloy;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -359,7 +361,7 @@ public class AlloySmelterBlockEntity extends PoweredMachineBlockEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         // TODO: 1.21: Write crafting host into the item components.
@@ -373,9 +375,9 @@ public class AlloySmelterBlockEntity extends PoweredMachineBlockEntity {
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.MACHINE_MODE);
+        tag.discard(MachineNBTKeys.MACHINE_MODE);
     }
 
     // endregion

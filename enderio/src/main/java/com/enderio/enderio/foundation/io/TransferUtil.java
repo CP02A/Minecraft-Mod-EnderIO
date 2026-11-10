@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.io;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.io.IOMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -114,13 +115,13 @@ public class TransferUtil {
             }
 
             // Get self capability for this side
-            IEnergyStorage selfHandler = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
+            IEnergyStorage selfHandler = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, direction));
             if (selfHandler == null || !selfHandler.canExtract()) {
                 continue;
             }
 
             // Get neighbor capability
-            IEnergyStorage otherHandler = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(direction), direction.getOpposite());
+            IEnergyStorage otherHandler = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos.relative(direction), direction.getOpposite()));
             if (otherHandler != null && otherHandler != selfHandler && otherHandler.canReceive()) {
                 transfers.add(new EnergyStoragePair(selfHandler, otherHandler));
             }

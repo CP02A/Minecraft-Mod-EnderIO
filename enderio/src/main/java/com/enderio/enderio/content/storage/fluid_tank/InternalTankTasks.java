@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.common.capability.EnderFluidUtil;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
@@ -34,7 +35,7 @@ public class InternalTankTasks {
 
         // Only ever handle a single item at a time.
         ItemStack singleInputItem = inputItem.copyWithCount(1);
-        IFluidHandlerItem fluidHandlerItem = singleInputItem.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerItem = ItemTransfer.fluid(singleInputItem);
         if (fluidHandlerItem == null) {
             return;
         }
@@ -80,7 +81,7 @@ public class InternalTankTasks {
 
         // Only ever handle a single item at a time.
         ItemStack singleInputItem = inputItem.copyWithCount(1);
-        IFluidHandlerItem fluidHandlerItem = singleInputItem.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerItem = ItemTransfer.fluid(singleInputItem);
         if (fluidHandlerItem == null) {
             return;
         }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.tools.coordinate_selector;
 
+import net.minecraft.util.Prediction;
 import com.enderio.enderio.api.attachment.CoordinateSelection;
 import com.enderio.enderio.init.EIOItems;
 import com.enderio.enderio.init.EIOMenus;
@@ -85,7 +86,7 @@ public class CoordinateMenu extends AbstractContainerMenu {
             }
 
             if (severPlayer.isAlive() && !severPlayer.hasDisconnected()) {
-                severPlayer.getInventory().placeItemBackInInventory(itemstack);
+                severPlayer.getInventory().placeItemBackInInventory(itemstack, Prediction.SERVER_ONLY);
             } else {
                 severPlayer.drop(itemstack, false);
             }

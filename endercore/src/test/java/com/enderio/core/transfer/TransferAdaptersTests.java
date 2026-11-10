@@ -12,12 +12,22 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TransferAdaptersTests {
+
+    /**
+     * Item components are only bound once a server has loaded its registries.
+     */
+    @BeforeAll
+    public static void startServer() {
+        EphemeralTestServerProvider.grabServer();
+    }
 
     // region Ender IO -> NeoForge
 
@@ -95,6 +105,24 @@ public class TransferAdaptersTests {
         }
 
         assertEquals(5, inventory.getStackInSlot(0).getCount());
+    }
+
+    @Test
+    public void separateAdaptersOverSameInventoryRollBackTogether() {
+        var inventory = new ItemStackHandler(2);
+        // Capability queries create a fresh adapter each time; both must share one journal.
+        var first = TransferAdapters.toResourceHandler(inventory);
+        var second = TransferAdapters.toResourceHandler(new SidedView(inventory), inventory);
+
+        try (var transaction = Transaction.openRoot()) {
+            first.insert(0, ItemResource.of(Items.DIAMOND), 5, transaction);
+            second.insert(0, ItemResource.of(Items.DIAMOND), 7, transaction);
+            first.insert(1, ItemResource.of(Items.EMERALD), 3, transaction);
+            assertEquals(12, inventory.getStackInSlot(0).getCount());
+        }
+
+        assertTrue(inventory.getStackInSlot(0).isEmpty());
+        assertTrue(inventory.getStackInSlot(1).isEmpty());
     }
 
     @Test
@@ -201,6 +229,41 @@ public class TransferAdaptersTests {
     }
 
     // endregion
+
+    /**
+     * A pass-through view, standing in for a machine's sided inventory view.
+     */
+    private record SidedView(ItemStackHandler master) implements com.enderio.core.common.transfer.IItemHandler {
+        @Override
+        public int getSlots() {
+            return master.getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return master.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return master.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return master.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return master.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return master.isItemValid(slot, stack);
+        }
+    }
 
     /**
      * A two-tank fluid handler where only the first tank is used, to exercise index handling.

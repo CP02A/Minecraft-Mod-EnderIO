@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import net.minecraft.util.Prediction;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.UUIDUtil;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -46,7 +50,6 @@ import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IEnergyStorage;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -151,7 +154,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                 }
 
                 energyStorageCaches.put(side, BlockCapabilityCache.create(
-                    Capabilities.EnergyStorage.BLOCK,
+                    Capabilities.Energy.BLOCK,
                     serverLevel,
                     getBlockPos().relative(side),
                     side.getOpposite(),
@@ -322,7 +325,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                 List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos));
                 Inventory inventory = player.getInventory();
                 for (ItemStack item : drops) {
-                    inventory.placeItemBackInInventory(item);
+                    inventory.placeItemBackInInventory(item, Prediction.SERVER_ONLY);
                 }
             }
 
@@ -336,7 +339,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         } else {
             if (level.isClientSide()) {
                 if (isIOConfigMutable()) {
-                    PacketDistributor.sendToServer(new ServerboundCycleIOConfigPacket(worldPosition, context.getClickedFace()));
+                    ClientPacketDistributor.sendToServer(new ServerboundCycleIOConfigPacket(worldPosition, context.getClickedFace()));
                 }
             }
 
@@ -476,7 +479,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         if (isIOConfigMutable()) {
@@ -507,9 +510,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.IO_CONFIG);
+        tag.discard(MachineNBTKeys.IO_CONFIG);
     }
 
     public record SidedEnergy(IEnergyStorage storage, CapacitorBankNetwork.SidedPos sidedPos) {}

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.wired_charger;
 
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
@@ -69,7 +70,7 @@ public class WiredChargerBlockEntity extends PoweredMachineBlockEntity {
     }
 
     public boolean acceptItem(ItemStack item) {
-        return item.getCapability(Capabilities.EnergyStorage.ITEM) != null;
+        return ItemTransfer.energy(item) != null;
     }
 
     @Override
@@ -81,7 +82,7 @@ public class WiredChargerBlockEntity extends PoweredMachineBlockEntity {
 
     public void chargeItem() {
         ItemStack chargeable = ITEM_TO_CHARGE.getItemStack(this);
-        IEnergyStorage itemEnergyHandler = chargeable.getCapability(Capabilities.EnergyStorage.ITEM);
+        IEnergyStorage itemEnergyHandler = ItemTransfer.energy(chargeable);
 
         if (itemEnergyHandler != null) {
             if (itemEnergyHandler.getEnergyStored() == itemEnergyHandler.getMaxEnergyStored()) {

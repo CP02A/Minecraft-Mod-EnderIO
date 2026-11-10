@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
 import com.enderio.enderio.foundation.MachineNBTKeys;
@@ -86,7 +87,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
                 }
 
                 energyStorageCaches.put(side, BlockCapabilityCache.create(
-                    Capabilities.EnergyStorage.BLOCK,
+                    Capabilities.Energy.BLOCK,
                     serverLevel,
                     getBlockPos().relative(side),
                     side.getOpposite(),
@@ -354,7 +355,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         boundSoul = components.getOrDefault(EIODataComponents.SOUL, Soul.EMPTY);
         node.setEnergyStored(components.getOrDefault(EIODataComponents.ENERGY, 0));

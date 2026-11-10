@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.connection.ConduitBlockConnection;
@@ -39,7 +40,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
                     continue;
                 }
 
-                IFluidHandler extractHandler = extractConnection.getSidedCapability(Capabilities.FluidHandler.BLOCK);
+                IFluidHandler extractHandler = TransferAdapters.wrapFluids(extractConnection.getSidedCapability(Capabilities.Fluid.BLOCK));
                 if (extractHandler == null) {
                     continue;
                 }
@@ -64,7 +65,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
     private int doFluidTransfer(FluidStack fluid, int maxTransfer, ConduitBlockConnection extractConnection,
         List<ConduitConnectionPath> insertPaths, Map<ConduitConnectionPath, Integer> insertedPerPath) {
         var extractHandler = Objects
-            .requireNonNull(extractConnection.getSidedCapability(Capabilities.FluidHandler.BLOCK));
+            .requireNonNull(TransferAdapters.wrapFluids(extractConnection.getSidedCapability(Capabilities.Fluid.BLOCK)));
 
         // Attempt to drain fluid from the target.
         FluidStack extractedFluid = extractHandler.drain(fluid.copyWithAmount(maxTransfer),
@@ -96,7 +97,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
                 continue;
             }
 
-            IFluidHandler insertHandler = insertConnection.getSidedCapability(Capabilities.FluidHandler.BLOCK);
+            IFluidHandler insertHandler = TransferAdapters.wrapFluids(insertConnection.getSidedCapability(Capabilities.Fluid.BLOCK));
             if (insertHandler == null) {
                 continue;
             }

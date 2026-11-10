@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.vacuum;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOMode;
 import com.enderio.enderio.foundation.MachineNBTKeys;
@@ -176,7 +178,7 @@ public abstract class VacuumMachineBlockEntity<T extends Entity> extends Machine
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
 
         var actionRange = componentInput.get(EIODataComponents.ACTION_RANGE);
@@ -196,8 +198,8 @@ public abstract class VacuumMachineBlockEntity<T extends Entity> extends Machine
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ACTION_RANGE);
+        tag.discard(MachineNBTKeys.ACTION_RANGE);
     }
 }

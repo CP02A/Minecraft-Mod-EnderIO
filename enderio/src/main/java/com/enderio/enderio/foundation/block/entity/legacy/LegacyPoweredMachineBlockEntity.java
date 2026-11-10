@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.enderio.api.capacitor.CapacitorData;
 import com.enderio.enderio.api.capacitor.CapacitorScalable;
@@ -351,7 +353,7 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         energyStorage.setEnergyStored(components.getOrDefault(EIODataComponents.ENERGY, 0));
         setData(EIOAttachments.REDSTONE_CONTROL,
@@ -366,9 +368,9 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ENERGY);
+        tag.discard(MachineNBTKeys.ENERGY);
         removeData(EIOAttachments.REDSTONE_CONTROL);
     }
 

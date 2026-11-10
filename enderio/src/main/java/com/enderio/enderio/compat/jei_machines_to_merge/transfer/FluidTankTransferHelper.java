@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.compat.jei_machines_to_merge.category.TankCategory;
 import com.enderio.enderio.content.storage.fluid_tank.FluidTankMenu;
 import com.enderio.enderio.content.storage.fluid_tank.TankRecipe;
@@ -17,7 +18,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -81,7 +81,7 @@ public class FluidTankTransferHelper implements IRecipeTransferHandler<FluidTank
             } else {
                 toSend.set(2, item);
             }
-            PacketDistributor.sendToServer(new ServerboundTransferItemsPacket(toSend, 0,3 + 1, maxTransfer));
+            ClientPacketDistributor.sendToServer(new ServerboundTransferItemsPacket(toSend, 0,3 + 1, maxTransfer));
         }
         return null;
     }

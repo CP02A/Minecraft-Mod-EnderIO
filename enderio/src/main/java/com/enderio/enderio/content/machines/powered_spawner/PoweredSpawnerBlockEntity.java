@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.powered_spawner;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.core.annotations.UseOnly;
@@ -370,7 +372,7 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         boundSoul = components.getOrDefault(EIODataComponents.SOUL, Soul.EMPTY);
 
@@ -401,10 +403,10 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.IS_RANGE_VISIBLE);
-        tag.remove(MachineNBTKeys.ENTITY_STORAGE);
+        tag.discard(MachineNBTKeys.IS_RANGE_VISIBLE);
+        tag.discard(MachineNBTKeys.ENTITY_STORAGE);
     }
 
     @Override

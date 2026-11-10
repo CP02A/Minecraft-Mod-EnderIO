@@ -212,7 +212,7 @@ public class MachineFluidHandler implements IFluidHandler, INBTSerializable<Comp
             return FluidStack.EMPTY;
         }
 
-        if (!getFluidInTank(tank).isEmpty() && !getFluidInTank(tank).isFluidEqual(resource)) {
+        if (!getFluidInTank(tank).isEmpty() && !FluidStack.isSameFluidSameComponents(getFluidInTank(tank), resource)) {
             return FluidStack.EMPTY;
         }
 

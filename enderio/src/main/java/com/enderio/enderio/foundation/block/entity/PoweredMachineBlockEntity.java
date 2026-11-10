@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorData;
@@ -301,7 +303,7 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         energyStorage.setEnergyStored(componentInput.getOrDefault(EIODataComponents.ENERGY, 0));
         updateCapacitorData();
@@ -314,9 +316,9 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ENERGY_STORED);
+        tag.discard(MachineNBTKeys.ENERGY_STORED);
     }
 
     // endregion

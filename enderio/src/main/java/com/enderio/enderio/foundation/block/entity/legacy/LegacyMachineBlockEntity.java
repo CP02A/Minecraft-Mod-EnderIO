@@ -1,5 +1,9 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
+import net.minecraft.util.Prediction;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -418,8 +422,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
      * Move items to and from via the given side.
      */
     private void moveItems(Direction side) {
-        IItemHandler selfHandler = getSelfCapability(Capabilities.ItemHandler.BLOCK, side);
-        IItemHandler otherHandler = getNeighbouringCapability(Capabilities.ItemHandler.BLOCK, side);
+        IItemHandler selfHandler = TransferAdapters.wrapItems(getSelfCapability(Capabilities.Item.BLOCK, side));
+        IItemHandler otherHandler = TransferAdapters.wrapItems(getNeighbouringCapability(Capabilities.Item.BLOCK, side));
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -431,8 +435,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
      * Move fluids to and from via the given side.
      */
     private void moveFluids(Direction side) {
-        IFluidHandler selfHandler = getSelfCapability(Capabilities.FluidHandler.BLOCK, side);
-        IFluidHandler otherHandler = getNeighbouringCapability(Capabilities.FluidHandler.BLOCK, side);
+        IFluidHandler selfHandler = TransferAdapters.wrapFluids(getSelfCapability(Capabilities.Fluid.BLOCK, side));
+        IFluidHandler otherHandler = TransferAdapters.wrapFluids(getNeighbouringCapability(Capabilities.Fluid.BLOCK, side));
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -474,7 +478,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         if (this.inventory != null) {
@@ -502,9 +506,9 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
     @SuppressWarnings("deprecation")
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ITEMS);
+        tag.discard(MachineNBTKeys.ITEMS);
         removeData(EIOAttachments.IO_CONFIG);
     }
 
@@ -553,7 +557,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
                 List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos));
                 Inventory inventory = player.getInventory();
                 for (ItemStack item : drops) {
-                    inventory.placeItemBackInInventory(item);
+                    inventory.placeItemBackInInventory(item, Prediction.SERVER_ONLY);
                 }
             }
 

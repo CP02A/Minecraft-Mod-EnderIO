@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.task.host;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.enderio.foundation.MachineRecipe;
 import com.enderio.enderio.foundation.task.CraftingMachineTask;
@@ -86,6 +87,6 @@ public class CraftingMachineTaskHost<R extends MachineRecipe<T>, T extends Recip
         if (level == null) {
             return Optional.empty();
         }
-        return level.getRecipeManager().getRecipeFor(recipeType, recipeInputSupplier.get(), level);
+        return RecipeLookup.of(level).getRecipeFor(recipeType, recipeInputSupplier.get(), level);
     }
 }

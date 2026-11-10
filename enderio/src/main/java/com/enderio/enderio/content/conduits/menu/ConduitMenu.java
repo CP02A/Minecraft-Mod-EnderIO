@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.menu;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.core.annotations.UseOnly;
@@ -167,7 +168,7 @@ public class ConduitMenu extends BaseEnderMenu {
             // Prevent editing while player is in spectator mode.
             if (!localPlayer.isSpectator()) {
                 connectionAccessor.setConnectionConfig(conduit, side, config);
-                PacketDistributor.sendToServer(new SetConduitConnectionConfigPacket(containerId, config));
+                ClientPacketDistributor.sendToServer(new SetConduitConnectionConfigPacket(containerId, config));
             }
         } else {
             connectionAccessor.setConnectionConfig(conduit, side, config);
@@ -227,7 +228,7 @@ public class ConduitMenu extends BaseEnderMenu {
                         (ConduitBundleBlockEntity) connectionAccessor, side, conduit));
             }
         } else {
-            PacketDistributor.sendToServer(new ServerboundOpenConduitFilterMenu(containerId, slot));
+            ClientPacketDistributor.sendToServer(new ServerboundOpenConduitFilterMenu(containerId, slot));
         }
     }
 

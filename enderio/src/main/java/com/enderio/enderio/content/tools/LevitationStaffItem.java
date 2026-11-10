@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.tools;
 
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.foundation.tag.EIOTags;
@@ -19,8 +23,8 @@ import com.enderio.core.common.transfer.IFluidHandlerItem;
 
 public class LevitationStaffItem extends PoweredToggledItem {
 
-    public static final ICapabilityProvider<ItemStack, Void, IFluidHandlerItem> FLUID_HANDLER_PROVIDER = (stack,
-            v) -> new StrictFluidHandlerItemStack(() -> EIODataComponents.ITEM_FLUID_CONTENT, stack, 1000,
+    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER = (stack,
+            access) -> new StrictFluidHandlerItemStack(EIODataComponents.ITEM_FLUID_CONTENT, access, 1000,
                     EIOTags.Fluids.STAFF_OF_LEVITY_FUEL);
 
     public LevitationStaffItem(Properties properties) {
@@ -43,7 +47,7 @@ public class LevitationStaffItem extends PoweredToggledItem {
             return false;
         }
 
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
             // TODO: Config for consumption amount
             return !fluidHandler.drain(1, IFluidHandler.FluidAction.SIMULATE).isEmpty();
@@ -56,7 +60,7 @@ public class LevitationStaffItem extends PoweredToggledItem {
     protected void consumeCharge(ItemStack stack) {
         super.consumeCharge(stack);
 
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
             // TODO: Config for consumption amount
             fluidHandler.drain(1, IFluidHandler.FluidAction.EXECUTE);
@@ -67,12 +71,10 @@ public class LevitationStaffItem extends PoweredToggledItem {
     protected void setFullCharge(ItemStack stack) {
         super.setFullCharge(stack);
 
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
-            if (fluidHandler instanceof StrictFluidHandlerItemStack strictFluidHandlerItemStack) {
-                strictFluidHandlerItemStack.setFluid(
-                        new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
-            }
+            StrictFluidHandlerItemStack.setFluid(stack, EIODataComponents.ITEM_FLUID_CONTENT,
+                    new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
         }
     }
 

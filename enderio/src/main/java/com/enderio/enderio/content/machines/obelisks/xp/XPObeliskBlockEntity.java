@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.obelisks.xp;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
 import com.enderio.enderio.foundation.io.fluid.MachineFluidHandler;
@@ -217,7 +218,7 @@ public class XPObeliskBlockEntity extends MachineBlockEntity implements FluidTan
     // region Serialization
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         SimpleFluidContent storedFluid = components.get(EIODataComponents.ITEM_FLUID_CONTENT);

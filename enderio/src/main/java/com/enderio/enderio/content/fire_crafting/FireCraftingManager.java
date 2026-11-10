@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.fire_crafting;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.init.EIORecipes;
@@ -72,9 +73,9 @@ public class FireCraftingManager {
     }
 
     public List<RecipeHolder<FireCraftingRecipe>> getRecipes(Level level) {
-        if (level.getRecipeManager() != cachedRecipeManager.get()) {
-            cachedRecipeManager = new WeakReference<>(level.getRecipeManager());
-            cachedRecipes = level.getRecipeManager().getAllRecipesFor(EIORecipes.FIRE_CRAFTING.type().get());
+        if (RecipeLookup.of(level) != cachedRecipeManager.get()) {
+            cachedRecipeManager = new WeakReference<>(RecipeLookup.of(level));
+            cachedRecipes = RecipeLookup.of(level).getAllRecipesFor(EIORecipes.FIRE_CRAFTING.type().get());
         }
 
         return cachedRecipes;

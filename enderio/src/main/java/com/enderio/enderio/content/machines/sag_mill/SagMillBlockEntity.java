@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.sag_mill;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -252,7 +254,7 @@ public class SagMillBlockEntity extends PoweredMachineBlockEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         grindingBallData = components.getOrDefault(EIODataComponents.SAG_MILL_GRINDING_BALL,
@@ -271,10 +273,10 @@ public class SagMillBlockEntity extends PoweredMachineBlockEntity {
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(KEY_GRINDING_BALL);
-        tag.remove(KEY_GRINDING_BALL_DAMAGE);
+        tag.discard(KEY_GRINDING_BALL);
+        tag.discard(KEY_GRINDING_BALL_DAMAGE);
     }
 
     // endregion

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitCapabilityAccessor;
@@ -72,7 +73,7 @@ public record EnergyConduit(Identifier texture, Component description, int trans
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IEnergyStorage capability = capabilityAccessor.getSidedCapability(Capabilities.EnergyStorage.BLOCK, direction);
+        IEnergyStorage capability = TransferAdapters.wrapEnergy(capabilityAccessor.getSidedCapability(Capabilities.Energy.BLOCK, direction));
         return capability != null;
     }
 
@@ -86,7 +87,7 @@ public record EnergyConduit(Identifier texture, Component description, int trans
     public @Nullable <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
         BlockCapability<TCapability, TContext> capability, @Nullable TContext context) {
 
-        if (Capabilities.EnergyStorage.BLOCK == capability && context instanceof Direction side) {
+        if (Capabilities.Energy.BLOCK == capability && context instanceof Direction side) {
             // Disabled, do not offer the capability (so if we're disconnected we allow auto connect).
             // Note that this will introduce a minor quirk - if disabled, the cap will be invisible until re-enabled.
             // in the case of Energizer rods in Powah, you will not be able to place one against the disabled conduit.

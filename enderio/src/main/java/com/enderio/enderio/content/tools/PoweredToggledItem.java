@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.tools;
 
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import com.enderio.core.common.transfer.ItemTransfer;
 import net.minecraft.world.InteractionResult;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.client.item.EnergyBarDecorator;
@@ -18,15 +22,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.energy.ComponentEnergyStorage;
 import com.enderio.core.common.transfer.IEnergyStorage;
 
 import java.util.List;
 
 public abstract class PoweredToggledItem extends Item implements AdvancedTooltipProvider, ICustomCreativeTabEntries {
 
-    public static final ICapabilityProvider<ItemStack, Void, IEnergyStorage> ENERGY_STORAGE_PROVIDER =
-        (stack, v) -> new ComponentEnergyStorage(stack, EIODataComponents.ENERGY, ((PoweredToggledItem)stack.getItem()).getMaxEnergy());
+    public static final ICapabilityProvider<ItemStack, ItemAccess, EnergyHandler> ENERGY_STORAGE_PROVIDER =
+        (stack, access) -> new ItemAccessEnergyHandler(access, EIODataComponents.ENERGY, ((PoweredToggledItem) stack.getItem()).getMaxEnergy());
 
     public PoweredToggledItem(Properties properties) {
         super(properties
@@ -123,7 +126,7 @@ public abstract class PoweredToggledItem extends Item implements AdvancedTooltip
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        var energyStorage = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        var energyStorage = ItemTransfer.energy(stack);
         if (energyStorage != null) {
             return Math.round(energyStorage.getEnergyStored() * 13.0F / energyStorage.getMaxEnergyStored());
         }

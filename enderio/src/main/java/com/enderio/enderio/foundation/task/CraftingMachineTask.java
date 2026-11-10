@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.task;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.enderio.foundation.MachineRecipe;
 import com.enderio.enderio.foundation.inventory.MachineInventory;
@@ -292,7 +293,7 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
     protected RecipeHolder<R> loadRecipe(Identifier id) {
         try {
             // noinspection unchecked
-            return (RecipeHolder<R>) level.getRecipeManager().byKey(id).orElse(null);
+            return (RecipeHolder<R>) RecipeLookup.of(level).byKey(id).orElse(null);
         } catch (ClassCastException ex) {
             // Can occur when loading a world with the old smelting recipe system.
             LOGGER.warn("Failed to cast recipe '{}' to the correct type, not loading in-progress recipe.", id);

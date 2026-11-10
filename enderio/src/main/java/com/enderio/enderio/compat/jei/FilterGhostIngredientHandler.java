@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.content.filters.FilterSlot;
 import com.enderio.enderio.content.filters.fluid.FluidFilterSlot;
@@ -13,7 +14,6 @@ import mezz.jei.api.neoforge.NeoForgeTypes;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +69,7 @@ public class FilterGhostIngredientHandler implements IGhostIngredientHandler<End
         @Override
         public void accept(I ingredient) {
             slot.setResource((ItemStack) ingredient);
-            PacketDistributor.sendToServer(new ServerboundSetItemFilterSlotPacket(containerId, slotIndex, (ItemStack) ingredient));
+            ClientPacketDistributor.sendToServer(new ServerboundSetItemFilterSlotPacket(containerId, slotIndex, (ItemStack) ingredient));
         }
     }
 
@@ -83,7 +83,7 @@ public class FilterGhostIngredientHandler implements IGhostIngredientHandler<End
         @Override
         public void accept(I ingredient) {
             slot.safeInsert((ItemStack) ingredient);
-            PacketDistributor.sendToServer(new ServerboundSetItemFilterSlotPacket(containerId, slotIndex, (ItemStack) ingredient));
+            ClientPacketDistributor.sendToServer(new ServerboundSetItemFilterSlotPacket(containerId, slotIndex, (ItemStack) ingredient));
         }
     }
 
@@ -97,7 +97,7 @@ public class FilterGhostIngredientHandler implements IGhostIngredientHandler<End
         @Override
         public void accept(I ingredient) {
             slot.setResource((FluidStack) ingredient);
-            PacketDistributor.sendToServer(new ServerboundSetFluidFilterSlotPacket(containerId, slotIndex, (FluidStack) ingredient));
+            ClientPacketDistributor.sendToServer(new ServerboundSetFluidFilterSlotPacket(containerId, slotIndex, (FluidStack) ingredient));
         }
     }
 

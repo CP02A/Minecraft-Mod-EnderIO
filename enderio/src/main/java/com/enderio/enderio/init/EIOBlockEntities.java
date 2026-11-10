@@ -70,7 +70,7 @@ public class EIOBlockEntities {
                     .builder(tier.name().toLowerCase(Locale.ROOT) + "_capacitor_bank",
                         (worldPosition, blockState) -> new CapacitorBankBlockEntity(EIOBlockEntities.CAPACITOR_BANKS.get(tier).get(), worldPosition, blockState, tier),
                         () -> EIOBlocks.CAPACITOR_BANKS.get(tier).get())
-                    .capability(Capabilities.EnergyStorage.BLOCK, CapacitorBankBlockEntity.ENERGY_STORAGE_PROVIDER)
+                    .capability(Capabilities.Energy.BLOCK, CapacitorBankBlockEntity.ENERGY_STORAGE_PROVIDER)
                     .build()
                 );
             }
@@ -232,7 +232,7 @@ public class EIOBlockEntities {
                 .builder(tier.name().toLowerCase(Locale.ROOT) + "_photovoltaic_cell",
                     (worldPosition, blockState) -> new SolarPanelBlockEntity(EIOBlockEntities.SOLAR_PANELS.get(tier).get(),worldPosition, blockState, tier),
                     () -> EIOBlocks.SOLAR_PANELS.get(tier).get())
-                .capability(Capabilities.EnergyStorage.BLOCK, SolarPanelBlockEntity.ENERGY_STORAGE_PROVIDER)
+                .capability(Capabilities.Energy.BLOCK, SolarPanelBlockEntity.ENERGY_STORAGE_PROVIDER)
                 .apply(EIOBlockEntities::soulBoundCapability)
                 .build())
             ;
@@ -245,24 +245,24 @@ public class EIOBlockEntities {
 
     private static void machineBlockEntityCapabilities(BlockEntityTypeDeferredRegister.Builder<? extends MachineBlockEntity> builder) {
         builder.capability(EnderIOCapabilities.SIDE_CONFIG, MachineBlockEntity.SIDE_CONFIG_PROVIDER);
-        builder.capability(Capabilities.ItemHandler.BLOCK, MachineBlockEntity.ITEM_HANDLER_PROVIDER);
+        builder.capability(Capabilities.Item.BLOCK, MachineBlockEntity.ITEM_HANDLER_PROVIDER);
     }
 
     private static void poweredMachineBlockEntityCapabilities(
         BlockEntityTypeDeferredRegister.Builder<? extends PoweredMachineBlockEntity> builder) {
         machineBlockEntityCapabilities(builder);
-        builder.capability(Capabilities.EnergyStorage.BLOCK, PoweredMachineBlockEntity.ENERGY_STORAGE_PROVIDER);
+        builder.capability(Capabilities.Energy.BLOCK, PoweredMachineBlockEntity.ENERGY_STORAGE_PROVIDER);
     }
 
     private static void legacyPoweredMachineBlockEntityCapabilities(BlockEntityTypeDeferredRegister.Builder<? extends LegacyPoweredMachineBlockEntity> builder) {
         legacyMachineBlockEntityCapabilities(builder);
-        builder.capability(Capabilities.EnergyStorage.BLOCK,
+        builder.capability(Capabilities.Energy.BLOCK,
             LegacyPoweredMachineBlockEntity.ENERGY_STORAGE_PROVIDER);
     }
 
     private static void legacyMachineBlockEntityCapabilities(BlockEntityTypeDeferredRegister.Builder<? extends LegacyMachineBlockEntity> builder) {
         builder.capability(EnderIOCapabilities.SIDE_CONFIG, LegacyMachineBlockEntity.SIDE_CONFIG_PROVIDER);
-        builder.capability(Capabilities.ItemHandler.BLOCK, LegacyMachineBlockEntity.ITEM_HANDLER_PROVIDER);
+        builder.capability(Capabilities.Item.BLOCK, LegacyMachineBlockEntity.ITEM_HANDLER_PROVIDER);
     }
 
     private static void soulBoundCapability(BlockEntityTypeDeferredRegister.Builder<? extends BlockEntity> blockEntity) {
@@ -330,6 +330,6 @@ public class EIOBlockEntities {
     }
 
     private static void fluidHandlerCapability(BlockEntityTypeDeferredRegister.Builder<? extends MachineBlockEntity> blockEntity) {
-        blockEntity.capability(Capabilities.FluidHandler.BLOCK, FluidTankUser.FLUID_HANDLER_PROVIDER);
+        blockEntity.capability(Capabilities.Fluid.BLOCK, FluidTankUser.FLUID_HANDLER_PROVIDER);
     }
 }

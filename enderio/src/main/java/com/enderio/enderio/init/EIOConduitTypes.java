@@ -37,7 +37,7 @@ public class EIOConduitTypes {
     public static final Supplier<ConduitType<EnergyConduit, EnergyConduitConnectionConfig>> ENERGY = CONDUIT_TYPES.register("energy",
         () -> ConduitType
             .builder(EnergyConduit.CODEC, EnergyConduitConnectionConfig.TYPE)
-            .exposeCapability(Capabilities.EnergyStorage.BLOCK)
+            .exposeCapability(Capabilities.Energy.BLOCK)
             .doesRequireNetworkCaches()
             .connectionComparator((a, b) -> Integer.compare(
                 b.connectionConfig(EnergyConduitConnectionConfig.TYPE).priority(),

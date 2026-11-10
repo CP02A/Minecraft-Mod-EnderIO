@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.fluid_tank;
 
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.client.FluidRendererUtil;
 import com.enderio.enderio.content.storage.fluid_tank.FluidTankBlockEntity;
 import com.enderio.enderio.content.storage.fluid_tank.FluidTankBlockItem;
@@ -47,7 +48,7 @@ public class FluidTankBEWLR extends BlockEntityWithoutLevelRenderer {
                         buffer.getBuffer(RenderType.cutout()));
 
         // Read the fluid from the NBT, if it has fluid, then we render it.
-        IFluidHandlerItem fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
             FluidStack fluid = fluidHandler.getFluidInTank(0); // Only one tank present
             if (!fluid.isEmpty()) {

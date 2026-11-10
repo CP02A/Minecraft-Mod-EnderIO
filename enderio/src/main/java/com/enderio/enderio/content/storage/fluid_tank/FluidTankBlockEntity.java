@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.recipes.RecipeLookup;
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.common.capability.EnderFluidUtil;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
@@ -116,14 +119,14 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
 
     public boolean acceptItemFill(ItemStack item) {
         // bucket types
-        IFluidHandlerItem fluidHandlerCap = item.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerCap = ItemTransfer.fluid(item.copyWithCount(1));
         if (fluidHandlerCap != null && !fluidHandlerCap.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE).isEmpty()) {
             return true;
         }
 
         // fill recipes
         if (level != null) {
-            List<RecipeHolder<TankRecipe>> allRecipes = level.getRecipeManager()
+            List<RecipeHolder<TankRecipe>> allRecipes = RecipeLookup.of(level)
                     .getAllRecipesFor(EIORecipes.TANK.type().get());
             return allRecipes.stream()
                     .anyMatch((recipe) -> recipe.value().mode() == TankRecipe.Mode.EMPTY
@@ -137,7 +140,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
         FluidStack fluid = TANK.getFluid(this);
 
         // Receive items that can accept our current fluid as input -or- if our current contents are empty.
-        IFluidHandlerItem fluidHandlerCap = item.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerCap = ItemTransfer.fluid(item.copyWithCount(1));
         if (fluidHandlerCap != null && (fluid.isEmpty() || fluidHandlerCap.fill(fluid.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE) > 0)) {
             return true;
         }
@@ -155,7 +158,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
 
         // drain recipes
         if (level != null) {
-            List<RecipeHolder<TankRecipe>> allRecipes = level.getRecipeManager()
+            List<RecipeHolder<TankRecipe>> allRecipes = RecipeLookup.of(level)
                     .getAllRecipesFor(EIORecipes.TANK.type().get());
             return allRecipes.stream()
                     .anyMatch((recipe) -> recipe.value().mode() == TankRecipe.Mode.FILL
@@ -185,7 +188,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
 
         if (level != null) {
             if (!level.isClientSide()) {
-                currentRecipe = level.getRecipeManager()
+                currentRecipe = RecipeLookup.of(level)
                         .getRecipeFor(EIORecipes.TANK.type().get(), createRecipeInput(), level);
             }
         }
@@ -303,7 +306,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
     private void onTankContentsChanged() {
         if (level != null) {
             if (!level.isClientSide()) {
-                currentRecipe = level.getRecipeManager()
+                currentRecipe = RecipeLookup.of(level)
                         .getRecipeFor(EIORecipes.TANK.type().get(), createRecipeInput(), level);
             }
 
@@ -319,7 +322,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
     // region Serialization
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         SimpleFluidContent storedFluid = components.get(EIODataComponents.ITEM_FLUID_CONTENT);
         if (storedFluid != null) {

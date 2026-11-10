@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.machines;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.content.machines.soul_binder.SoulBindingRecipe;
 import com.enderio.enderio.content.tools.vials.SoulVialItem;
@@ -58,7 +59,7 @@ public class SoulBinderTests {
                     new FluidStack(EIOFluids.XP_JUICE.source(), 10000)
                 );
 
-                var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.SOUL_BINDING.type().get(), input, helper.getLevel()).orElseThrow();
+                var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.SOUL_BINDING.type().get(), input, helper.getLevel()).orElseThrow();
                 int expectedEnergy = energyToAdd - recipe.value().energy();
                 helper.assertEnergyStored(0, 1, 0, expectedEnergy);
             })

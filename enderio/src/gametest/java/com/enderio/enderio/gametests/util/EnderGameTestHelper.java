@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.util;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.foundation.io.energy.IMachineEnergyStorage;
 import net.minecraft.core.BlockPos;
@@ -36,8 +37,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public void insertIntoContainer(int x, int y, int z, ItemStack itemStack) {
-        var itemHandler = getLevel().getCapability(Capabilities.ItemHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (itemHandler == null) {
             throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
         }
@@ -60,8 +61,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public void assertContainerHasExactly(int x, int y, int z, Item item, int count) {
-        var itemHandler = getLevel().getCapability(Capabilities.ItemHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (itemHandler == null) {
             throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
         }
@@ -81,8 +82,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public void assertContainerHasAtleast(int x, int y, int z, Item item, int count) {
-        var itemHandler = getLevel().getCapability(Capabilities.ItemHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (itemHandler == null) {
             throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
         }
@@ -105,7 +106,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Insert an item into a specific slot of a container.
      */
     public void insertItemIntoSlot(int x, int y, int z, int slot, ItemStack itemStack) {
-        var itemHandler = getLevel().getCapability(Capabilities.ItemHandler.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (itemHandler == null) {
             throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
         }
@@ -122,7 +123,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Get the item stack in a specific slot of a container.
      */
     public ItemStack getItemInSlot(int x, int y, int z, int slot) {
-        var itemHandler = getLevel().getCapability(Capabilities.ItemHandler.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (itemHandler == null) {
             throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
         }
@@ -157,8 +158,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     // endregion
 
     public void fillContainer(int x, int y, int z, FluidStack stack) {
-        var fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (fluidHandler == null) {
             throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
@@ -176,8 +177,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public long getAmountInHandler(int x, int y, int z, Fluid fluid) {
-        var fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (fluidHandler == null) {
             throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
@@ -193,8 +194,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public void assertContainerHasExactly(int x, int y, int z, FluidStack stack) {
-        var fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (fluidHandler == null) {
             throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
@@ -208,8 +209,8 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     }
 
     public void assertContainerHasExactly(int x, int y, int z, Fluid fluid, int amount) {
-        var fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK, absolutePos(new BlockPos(x, y, z)),
-            null);
+        var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
+            null));
         if (fluidHandler == null) {
             throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
@@ -226,7 +227,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Provide energy to a block entity by directly accessing its energy capability.
      */
     public void provideEnergyExact(int x, int y, int z, int amount) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }
@@ -251,7 +252,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Provide energy to a block entity by directly accessing its energy capability.
      */
     public void provideEnergy(int x, int y, int z, int amount) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }
@@ -269,7 +270,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Assert that a block has exactly the expected amount of energy stored.
      */
     public void assertEnergyStored(int x, int y, int z, int expectedAmount) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }
@@ -284,7 +285,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Assert that a block has at least the expected minimum amount of energy stored.
      */
     public void assertEnergyStoredAtLeast(int x, int y, int z, int minAmount) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }
@@ -299,7 +300,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Assert that a block has at most the expected maximum amount of energy stored.
      */
     public void assertEnergyStoredAtMost(int x, int y, int z, int maxAmount) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }
@@ -314,7 +315,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
      * Get the amount of energy stored in a block.
      */
     public int getEnergyStored(int x, int y, int z) {
-        var energyHandler = getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, absolutePos(new BlockPos(x, y, z)), null);
+        var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
             throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
         }

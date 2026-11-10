@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitType;
@@ -55,7 +56,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
             }
 
             // Get extract handler from the connection.
-            IItemHandler extractHandler = extractConnection.getSidedCapability(Capabilities.ItemHandler.BLOCK);
+            IItemHandler extractHandler = TransferAdapters.wrapItems(extractConnection.getSidedCapability(Capabilities.Item.BLOCK));
             if (extractHandler == null) {
                 continue;
             }
@@ -114,7 +115,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         continue;
                     }
 
-                    var insertHandler = insertConnection.getSidedCapability(Capabilities.ItemHandler.BLOCK);
+                    var insertHandler = TransferAdapters.wrapItems(insertConnection.getSidedCapability(Capabilities.Item.BLOCK));
                     if (insertHandler == null) {
                         continue;
                     }
@@ -140,7 +141,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         .getCapability(EnderIOCapabilities.ITEM_FILTER);
 
                     if (insertFilter != null) {
-                        itemToInsert = insertFilter.test(itemToInsert, new ItemFilterContext(insertConnection.getSidedCapability(Capabilities.ItemHandler.BLOCK),
+                        itemToInsert = insertFilter.test(itemToInsert, new ItemFilterContext(TransferAdapters.wrapItems(insertConnection.getSidedCapability(Capabilities.Item.BLOCK)),
                             ItemFilterDirection.INSERT));
                         if (itemToInsert.isEmpty()) {
                             continue;

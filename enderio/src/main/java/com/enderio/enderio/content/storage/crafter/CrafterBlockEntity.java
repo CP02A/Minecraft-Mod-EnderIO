@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.crafter;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
@@ -64,7 +65,7 @@ public class CrafterBlockEntity extends PoweredMachineBlockEntity {
     private void updateRecipe() {
         var input = getCraftingInput(GHOST);
 
-        recipe = getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, getLevel()).orElse(null);
+        recipe = RecipeLookup.of(getLevel()).getRecipeFor(RecipeType.CRAFTING, input, getLevel()).orElse(null);
         PREVIEW.setStackInSlot(this, ItemStack.EMPTY);
 
         if (recipe != null) {
@@ -197,7 +198,7 @@ public class CrafterBlockEntity extends PoweredMachineBlockEntity {
         // consume power
         getEnergyStorage().consumeEnergy(MachinesConfig.COMMON.ENERGY.CRAFTING_RECIPE_COST.get(), false);
         // check resource reload
-        if (level.getRecipeManager().byKey(recipe.id()).orElse(null) != recipe) {
+        if (RecipeLookup.of(level).byKey(recipe.id()).orElse(null) != recipe) {
             recipe = null;
         }
     }

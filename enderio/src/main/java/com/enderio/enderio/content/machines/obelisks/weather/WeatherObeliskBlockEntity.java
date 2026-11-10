@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.obelisks.weather;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.enderio.api.io.IOMode;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
@@ -223,7 +224,7 @@ public class WeatherObeliskBlockEntity extends MachineBlockEntity implements Flu
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         SimpleFluidContent storedFluid = components.get(EIODataComponents.ITEM_FLUID_CONTENT);

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.probe;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfig;
@@ -27,7 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -173,7 +173,7 @@ public class ConduitProbeItem extends Item {
         stack.set(EIODataComponents.PROBE_STATE, state);
 
         if (player.level().isClientSide()) {
-            PacketDistributor.sendToServer(new ServerboundSyncProbeStatePacket(state));
+            ClientPacketDistributor.sendToServer(new ServerboundSyncProbeStatePacket(state));
         }
     }
 

@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.machines.wireless_charger;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -85,7 +88,7 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
             for (int i = 0; i < inventory.getContainerSize(); i++) {
                 ItemStack stack = inventory.getItem(i);
                 @Nullable
-                IEnergyStorage cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+                IEnergyStorage cap = ItemTransfer.energy(stack);
                 if (cap != null && cap.canReceive()) {
                     int received = cap.receiveEnergy(toDistribute, false);
                     energyStorage.consumeEnergy(received);
@@ -103,7 +106,7 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
                         continue;
                     }
                     @Nullable
-                    IEnergyStorage cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+                    IEnergyStorage cap = ItemTransfer.energy(stack);
                     if (cap != null && cap.canReceive()) {
                         int received = cap.receiveEnergy(toDistribute, false);
                         energyStorage.consumeEnergy(received);
@@ -174,7 +177,7 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         var actionRange = components.get(EIODataComponents.ACTION_RANGE);
         if (actionRange != null) {
@@ -189,9 +192,9 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ACTION_RANGE);
+        tag.discard(MachineNBTKeys.ACTION_RANGE);
     }
 
     @Override

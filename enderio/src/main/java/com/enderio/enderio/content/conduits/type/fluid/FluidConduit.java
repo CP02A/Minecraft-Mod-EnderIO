@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -89,7 +90,7 @@ public record FluidConduit(Identifier texture, Component description, int transf
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IFluidHandler capability = capabilityAccessor.getSidedCapability(Capabilities.FluidHandler.BLOCK, direction);
+        IFluidHandler capability = TransferAdapters.wrapFluids(capabilityAccessor.getSidedCapability(Capabilities.Fluid.BLOCK, direction));
         return capability != null;
     }
 

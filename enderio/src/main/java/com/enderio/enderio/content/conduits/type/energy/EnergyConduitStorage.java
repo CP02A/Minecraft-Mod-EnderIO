@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.conduits.connection.ConduitBlockConnection;
 import com.enderio.enderio.api.conduits.network.node.ConduitNode;
 import com.enderio.enderio.init.EIOConduitTypes;
@@ -36,7 +37,7 @@ public record EnergyConduitStorage(Direction side, ConduitNode node) implements 
                 continue;
             }
 
-            var energyStorage = insert.end().getSidedCapability(Capabilities.EnergyStorage.BLOCK);
+            var energyStorage = TransferAdapters.wrapEnergy(insert.end().getSidedCapability(Capabilities.Energy.BLOCK));
             if (energyStorage == null || !energyStorage.canReceive()) {
                 continue;
             }

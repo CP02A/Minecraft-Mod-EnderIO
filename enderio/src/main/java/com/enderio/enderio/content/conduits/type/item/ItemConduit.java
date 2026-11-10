@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
+import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -112,7 +113,7 @@ public record ItemConduit(Identifier texture, Component description, int transfe
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IItemHandler capability = capabilityAccessor.getSidedCapability(Capabilities.ItemHandler.BLOCK, direction);
+        IItemHandler capability = TransferAdapters.wrapItems(capabilityAccessor.getSidedCapability(Capabilities.Item.BLOCK, direction));
         return capability != null;
     }
 

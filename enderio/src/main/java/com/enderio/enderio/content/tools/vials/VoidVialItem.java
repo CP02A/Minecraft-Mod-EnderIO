@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.tools.vials;
 
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import com.enderio.core.common.transfer.ItemTransfer;
 import net.minecraft.world.InteractionResult;
 import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
@@ -39,8 +43,8 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
     public static final Identifier FILLED_MODEL_PROPERTY = EnderIO.rl("void_vial_filled");
 
-    public static final ICapabilityProvider<ItemStack, Void, IFluidHandlerItem> FLUID_HANDLER_PROVIDER = (stack, v) -> new StrictFluidHandlerItemStack(
-        () -> EIODataComponents.ITEM_FLUID_CONTENT, stack, Ints.saturatedCast(ExperienceUtil.getFluidFromLevel(10)), Tags.Fluids.EXPERIENCE);
+    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER = (stack, access) -> new StrictFluidHandlerItemStack(
+        EIODataComponents.ITEM_FLUID_CONTENT, access, Ints.saturatedCast(ExperienceUtil.getFluidFromLevel(10)), Tags.Fluids.EXPERIENCE);
 
     public VoidVialItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -49,20 +53,20 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
     @Override
     public void addAdditionalCreativeTabEntries(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
         var filledStack = new ItemStack(this);
-        var fluidHandler = filledStack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(filledStack);
         fluidHandler.fill(new FluidStack(EIOFluids.XP_JUICE.source(), Integer.MAX_VALUE), IFluidHandler.FluidAction.EXECUTE);
         output.accept(filledStack);
     }
 
     public static boolean isFilled(ItemStack stack) {
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         return fluidHandler != null && !fluidHandler.getFluidInTank(0).isEmpty();
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
-        IFluidHandlerItem capability = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem capability = ItemTransfer.fluid(stack);
         if (capability == null || capability.getFluidInTank(0).getAmount() < ExperienceUtil.EXP_TO_FLUID) {
             return InteractionResult.FAIL;
         }
@@ -73,7 +77,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
-        IFluidHandlerItem capability = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem capability = ItemTransfer.fluid(stack);
         if (!(livingEntity instanceof Player player) || capability == null) {
             return stack;
         }
@@ -106,7 +110,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
             return Math.round(fluidHandler.getFluidInTank(0).getAmount() * 13f / fluidHandler.getTankCapacity(0));
         }
@@ -125,7 +129,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
         tooltipComponents.add(ToolsLang.VOID_VIAL_HINT);
 
-        var tankCap = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var tankCap = ItemTransfer.fluid(stack);
         if (tankCap != null) {
             FluidStack storedFluid = tankCap.getFluidInTank(0);
             int amount = tankCap.getFluidInTank(0).getAmount();
@@ -155,7 +159,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
         }
 
         if (stack.getItem() instanceof VoidVialItem) {
-            IFluidHandler cap = stack.getCapability(Capabilities.FluidHandler.ITEM);
+            IFluidHandler cap = ItemTransfer.fluid(stack);
             if (cap != null && event.getOrb().getValue() > 0 && cap.getFluidInTank(0).getAmount() < cap.getTankCapacity(0)) {
                 int orbFluidVolume = event.getOrb().getValue() * ExperienceUtil.EXP_TO_FLUID;
 

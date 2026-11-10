@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.redstone;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.filter.RedstoneOutputFilter;
 import com.enderio.enderio.foundation.network.packets.ServerboundDoubleChannelPacket;
@@ -13,7 +14,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 public class RedstoneDoubleChannelFilterMenu extends AbstractContainerMenu {
@@ -71,12 +71,12 @@ public class RedstoneDoubleChannelFilterMenu extends AbstractContainerMenu {
 
     public void setFirstChannel(DyeColor colorControl) {
         channels.setFirstChannel(colorControl);
-        PacketDistributor.sendToServer(new ServerboundDoubleChannelPacket(channels.getFirstChannel(), channels.getSecondChannel()));
+        ClientPacketDistributor.sendToServer(new ServerboundDoubleChannelPacket(channels.getFirstChannel(), channels.getSecondChannel()));
     }
 
     public void setSecondChannel(DyeColor colorControl) {
         channels.setSecondChannel(colorControl);
-        PacketDistributor.sendToServer(new ServerboundDoubleChannelPacket(channels.getFirstChannel(), channels.getSecondChannel()));
+        ClientPacketDistributor.sendToServer(new ServerboundDoubleChannelPacket(channels.getFirstChannel(), channels.getSecondChannel()));
     }
 
     public void addInventorySlots(int xPos, int yPos, Inventory inventory) {

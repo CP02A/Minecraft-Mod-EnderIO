@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.fluid;
 
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.enderio.content.filters.FilterSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -23,7 +24,7 @@ public class FluidFilterSlot extends FilterSlot<FluidStack> {
 
     @Override
     public Optional<FluidStack> getResourceFrom(ItemStack itemStack) {
-        IFluidHandlerItem capability = itemStack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem capability = ItemTransfer.fluid(itemStack);
         if (capability != null) {
             var fluid = capability.getFluidInTank(0).copy();
             if (!fluid.isEmpty()) {

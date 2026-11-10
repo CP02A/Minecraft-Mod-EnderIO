@@ -1,5 +1,10 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import net.minecraft.util.Prediction;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.transfer.TransferAdapters;
 import net.minecraft.core.UUIDUtil;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -49,7 +54,6 @@ import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -365,8 +369,8 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     private void distributeItems(Direction side) {
-        IItemHandler selfHandler = getSelfCapability(Capabilities.ItemHandler.BLOCK, side);
-        IItemHandler otherHandler = getNeighbouringCapability(Capabilities.ItemHandler.BLOCK, side);
+        IItemHandler selfHandler = TransferAdapters.wrapItems(getSelfCapability(Capabilities.Item.BLOCK, side));
+        IItemHandler otherHandler = TransferAdapters.wrapItems(getNeighbouringCapability(Capabilities.Item.BLOCK, side));
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -375,8 +379,8 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     private void distributeFluids(Direction side) {
-        IFluidHandler selfHandler = getSelfCapability(Capabilities.FluidHandler.BLOCK, side);
-        IFluidHandler otherHandler = getNeighbouringCapability(Capabilities.FluidHandler.BLOCK, side);
+        IFluidHandler selfHandler = TransferAdapters.wrapFluids(getSelfCapability(Capabilities.Fluid.BLOCK, side));
+        IFluidHandler otherHandler = TransferAdapters.wrapFluids(getNeighbouringCapability(Capabilities.Fluid.BLOCK, side));
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -505,7 +509,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
                 List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos));
                 Inventory inventory = player.getInventory();
                 for (ItemStack item : drops) {
-                    inventory.placeItemBackInInventory(item);
+                    inventory.placeItemBackInInventory(item, Prediction.SERVER_ONLY);
                 }
             }
 
@@ -519,7 +523,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         } else {
             if (level.isClientSide()) {
                 if (isIOConfigMutable()) {
-                    PacketDistributor.sendToServer(new ServerboundCycleIOConfigPacket(worldPosition, context.getClickedFace()));
+                    ClientPacketDistributor.sendToServer(new ServerboundCycleIOConfigPacket(worldPosition, context.getClickedFace()));
                 }
             }
 
@@ -617,7 +621,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
 
         if (hasInventory()) {
@@ -656,11 +660,11 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
 
     @SuppressWarnings("deprecation")
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ITEMS);
-        tag.remove(MachineNBTKeys.IO_CONFIG);
-        tag.remove(MachineNBTKeys.REDSTONE_CONTROL);
+        tag.discard(MachineNBTKeys.ITEMS);
+        tag.discard(MachineNBTKeys.IO_CONFIG);
+        tag.discard(MachineNBTKeys.REDSTONE_CONTROL);
     }
 
     // endregion

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.vat;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.core.common.util.NamedFluidContents;
 import com.enderio.enderio.EnderIO;
@@ -247,7 +248,7 @@ public class VatBlockEntity extends MachineBlockEntity implements FluidTankUser,
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         NamedFluidContents fluidContents = components.get(EIODataComponents.NAMED_FLUID_CONTENTS);

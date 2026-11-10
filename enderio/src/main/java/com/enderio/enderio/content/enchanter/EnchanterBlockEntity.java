@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.enchanter;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.enderio.foundation.MachineNBTKeys;
 import com.enderio.enderio.foundation.inventory.MachineInventory;
@@ -92,7 +95,7 @@ public class EnchanterBlockEntity extends EnderBlockEntity implements MenuProvid
 
                 EnchanterRecipe.Input recipeInput = createRecipeInput();
 
-                currentRecipe = level.getRecipeManager()
+                currentRecipe = RecipeLookup.of(level)
                         .getRecipeFor(EIORecipes.ENCHANTING.type().get(), recipeInput, level)
                         .orElse(null);
                 if (!OUTPUT.isSlot(slot)) {
@@ -146,7 +149,7 @@ public class EnchanterBlockEntity extends EnderBlockEntity implements MenuProvid
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         inventory.copyFromItem(components.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY));
     }
@@ -159,9 +162,9 @@ public class EnchanterBlockEntity extends EnderBlockEntity implements MenuProvid
 
     @SuppressWarnings("deprecation")
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove(MachineNBTKeys.ITEMS);
+        tag.discard(MachineNBTKeys.ITEMS);
     }
 
     // endregion

@@ -12,6 +12,12 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
+
 /**
  * Bridges Ender IO's simulate/execute transfer interfaces and NeoForge's transactional transfer API.
  * <p>
@@ -31,7 +37,17 @@ public final class TransferAdapters {
      * Expose an item handler to other mods.
      */
     public static ResourceHandler<ItemResource> toResourceHandler(IItemHandlerModifiable handler) {
-        return toResourceHandler(handler, StateSnapshotter.of(handler));
+        return new ItemHandlerResourceHandler<>(handler, journalFor(handler, () -> StateSnapshotter.of(handler)));
+    }
+
+    /**
+     * Expose a view of a modifiable item handler to other mods, e.g. a sided view applying IO rules.
+     *
+     * @param view    the handler other mods interact with.
+     * @param backing the inventory behind {@code view}, snapshotted to roll back aborted transactions.
+     */
+    public static ResourceHandler<ItemResource> toResourceHandler(IItemHandler view, IItemHandlerModifiable backing) {
+        return new ItemHandlerResourceHandler<>(view, journalFor(backing, () -> StateSnapshotter.of(backing)));
     }
 
     /**
@@ -39,23 +55,33 @@ public final class TransferAdapters {
      *
      * @param view  the handler other mods interact with. May restrict access (e.g. per-side IO rules).
      * @param state captures the state behind {@code view}, used to roll back aborted transactions.
+     *              Pass the same object for every view of the same state, typically the state's owner.
      */
     public static <S> ResourceHandler<ItemResource> toResourceHandler(IItemHandler view, StateSnapshotter<S> state) {
-        return new ItemHandlerResourceHandler<>(view, new Journal<>(state));
+        return new ItemHandlerResourceHandler<>(view, journalFor(state, () -> state));
     }
 
     /**
      * Expose a fluid handler to other mods.
+     *
+     * @param state see {@link #toResourceHandler(IItemHandler, StateSnapshotter)}.
      */
     public static <S> ResourceHandler<FluidResource> toFluidResourceHandler(IFluidHandler view, StateSnapshotter<S> state) {
-        return new FluidHandlerResourceHandler<>(view, new Journal<>(state));
+        return new FluidHandlerResourceHandler<>(view, journalFor(state, () -> state));
     }
 
     /**
      * Expose an energy storage to other mods.
+     *
+     * @param state see {@link #toResourceHandler(IItemHandler, StateSnapshotter)}.
      */
     public static <S> EnergyHandler toEnergyHandler(IEnergyStorage view, StateSnapshotter<S> state) {
-        return new EnergyStorageEnergyHandler<>(view, new Journal<>(state));
+        return new EnergyStorageEnergyHandler<>(view, journalFor(state, () -> state));
+    }
+
+    @Nullable
+    public static ResourceHandler<ItemResource> exposeItems(@Nullable IItemHandler view, IItemHandlerModifiable backing) {
+        return view != null ? toResourceHandler(view, backing) : null;
     }
 
     @Nullable
@@ -71,6 +97,28 @@ public final class TransferAdapters {
     @Nullable
     public static EnergyHandler exposeEnergy(@Nullable IEnergyStorage view, StateSnapshotter<?> state) {
         return view != null ? toEnergyHandler(view, state) : null;
+    }
+
+    /**
+     * One journal per piece of state. Transactions close journals in the order they were added, so two journals over
+     * the same state would restore the wrong snapshot on abort. Adapters are created per capability query, so the
+     * journal is shared through this cache. Values are weak: a journal only needs to live while an adapter or an open
+     * transaction references it.
+     */
+    private static final Map<Object, WeakReference<Journal<?>>> JOURNALS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    @SuppressWarnings("unchecked")
+    private static <S> Journal<S> journalFor(Object key, Supplier<StateSnapshotter<S>> state) {
+        synchronized (JOURNALS) {
+            var ref = JOURNALS.get(key);
+            Journal<?> journal = ref != null ? ref.get() : null;
+            if (journal == null) {
+                journal = new Journal<>(state.get());
+                JOURNALS.put(key, new WeakReference<>(journal));
+            }
+
+            return (Journal<S>) journal;
+        }
     }
 
     private static final class Journal<S> extends SnapshotJournal<S> {
@@ -266,36 +314,34 @@ public final class TransferAdapters {
     // region NeoForge -> Ender IO
 
     /**
-     * Wrap another mod's item handler. Handlers created by {@link #toResourceHandler} are unwrapped instead.
+     * Wrap another mod's item handler.
+     * <p>
+     * For handlers created by {@link #toResourceHandler}, operations made outside of any transaction go straight to
+     * the underlying Ender IO handler. Inside a transaction they go through the adapter so they can be rolled back.
      */
     public static IItemHandler fromResourceHandler(ResourceHandler<ItemResource> handler) {
-        if (handler instanceof ItemHandlerResourceHandler<?> adapter) {
-            return adapter.view();
-        }
-
         return new ResourceHandlerItemHandler(handler);
     }
 
     /**
-     * Wrap another mod's fluid handler. Handlers created by {@link #toFluidResourceHandler} are unwrapped instead.
+     * Wrap another mod's fluid handler. See {@link #fromResourceHandler} for how Ender IO's own adapters are handled.
      */
     public static IFluidHandler fromFluidResourceHandler(ResourceHandler<FluidResource> handler) {
-        if (handler instanceof FluidHandlerResourceHandler<?> adapter) {
-            return adapter.view();
-        }
-
         return new ResourceHandlerFluidHandler(handler);
     }
 
     /**
-     * Wrap another mod's energy handler. Handlers created by {@link #toEnergyHandler} are unwrapped instead.
+     * Wrap another mod's energy handler. See {@link #fromResourceHandler} for how Ender IO's own adapters are handled.
      */
     public static IEnergyStorage fromEnergyHandler(EnergyHandler handler) {
-        if (handler instanceof EnergyStorageEnergyHandler<?> adapter) {
-            return adapter.view();
-        }
-
         return new EnergyHandlerEnergyStorage(handler);
+    }
+
+    /**
+     * @return whether a transaction is open on this thread, in which case changes must be journaled.
+     */
+    private static boolean inTransaction() {
+        return Transaction.getLifecycle() != Transaction.Lifecycle.NONE;
     }
 
     @Nullable
@@ -339,6 +385,10 @@ public final class TransferAdapters {
                 return ItemStack.EMPTY;
             }
 
+            if (handler instanceof ItemHandlerResourceHandler<?> adapter && !inTransaction()) {
+                return adapter.view().insertItem(slot, stack, simulate);
+            }
+
             try (var transaction = openTransaction()) {
                 int inserted = handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction);
                 if (!simulate) {
@@ -351,6 +401,10 @@ public final class TransferAdapters {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (handler instanceof ItemHandlerResourceHandler<?> adapter && !inTransaction()) {
+                return adapter.view().extractItem(slot, amount, simulate);
+            }
+
             ItemResource resource = handler.getResource(slot);
             if (amount <= 0 || resource.isEmpty()) {
                 return ItemStack.EMPTY;
@@ -404,6 +458,10 @@ public final class TransferAdapters {
                 return 0;
             }
 
+            if (handler instanceof FluidHandlerResourceHandler<?> adapter && !inTransaction()) {
+                return adapter.view().fill(resource, action);
+            }
+
             try (var transaction = openTransaction()) {
                 int filled = handler.insert(FluidResource.of(resource), resource.getAmount(), transaction);
                 if (action.execute()) {
@@ -420,6 +478,10 @@ public final class TransferAdapters {
                 return FluidStack.EMPTY;
             }
 
+            if (handler instanceof FluidHandlerResourceHandler<?> adapter && !inTransaction()) {
+                return adapter.view().drain(resource, action);
+            }
+
             return drain(FluidResource.of(resource), resource.getAmount(), action);
         }
 
@@ -427,6 +489,10 @@ public final class TransferAdapters {
         public FluidStack drain(int maxDrain, FluidAction action) {
             if (maxDrain <= 0) {
                 return FluidStack.EMPTY;
+            }
+
+            if (handler instanceof FluidHandlerResourceHandler<?> adapter && !inTransaction()) {
+                return adapter.view().drain(maxDrain, action);
             }
 
             for (int i = 0; i < handler.size(); i++) {
@@ -462,6 +528,10 @@ public final class TransferAdapters {
                 return 0;
             }
 
+            if (handler instanceof EnergyStorageEnergyHandler<?> adapter && !inTransaction()) {
+                return adapter.view().receiveEnergy(toReceive, simulate);
+            }
+
             try (var transaction = openTransaction()) {
                 int received = handler.insert(toReceive, transaction);
                 if (!simulate) {
@@ -476,6 +546,10 @@ public final class TransferAdapters {
         public int extractEnergy(int toExtract, boolean simulate) {
             if (toExtract <= 0) {
                 return 0;
+            }
+
+            if (handler instanceof EnergyStorageEnergyHandler<?> adapter && !inTransaction()) {
+                return adapter.view().extractEnergy(toExtract, simulate);
             }
 
             try (var transaction = openTransaction()) {
@@ -500,11 +574,19 @@ public final class TransferAdapters {
 
         @Override
         public boolean canExtract() {
+            if (handler instanceof EnergyStorageEnergyHandler<?> adapter) {
+                return adapter.view().canExtract();
+            }
+
             return getEnergyStored() == 0 || extractEnergy(1, true) > 0;
         }
 
         @Override
         public boolean canReceive() {
+            if (handler instanceof EnergyStorageEnergyHandler<?> adapter) {
+                return adapter.view().canReceive();
+            }
+
             return getEnergyStored() >= getMaxEnergyStored() || receiveEnergy(1, true) > 0;
         }
     }

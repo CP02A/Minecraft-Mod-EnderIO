@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.redstone;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.foundation.network.packets.ServerboundTimerFilterPacket;
 import com.enderio.enderio.init.EIOMenus;
@@ -11,7 +12,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 public class RedstoneTimerFilterMenu extends AbstractContainerMenu {
@@ -46,7 +46,7 @@ public class RedstoneTimerFilterMenu extends AbstractContainerMenu {
     public void setTimer(String timer) {
         try {
             filter.setMaxTicks(Integer.parseInt(timer));
-            PacketDistributor.sendToServer(new ServerboundTimerFilterPacket(filter.getTicks(), filter.getMaxTicks()));
+            ClientPacketDistributor.sendToServer(new ServerboundTimerFilterPacket(filter.getTicks(), filter.getMaxTicks()));
         } catch (Exception e) {
 
         }

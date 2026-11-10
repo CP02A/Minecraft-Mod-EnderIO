@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.cold_fire;
 
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
 import com.enderio.enderio.foundation.tag.EIOTags;
@@ -35,8 +39,8 @@ import java.util.List;
 
 public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
 
-    public static final ICapabilityProvider<ItemStack, Void, IFluidHandlerItem> FLUID_HANDLER_PROVIDER =
-        (stack, v) -> new StrictFluidHandlerItemStack(() -> EIODataComponents.ITEM_FLUID_CONTENT, stack, 1000, EIOTags.Fluids.COLD_FIRE_IGNITER_FUEL);
+    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER =
+        (stack, access) -> new StrictFluidHandlerItemStack(EIODataComponents.ITEM_FLUID_CONTENT, access, 1000, EIOTags.Fluids.COLD_FIRE_IGNITER_FUEL);
 
     public ColdFireIgniter(Properties properties) {
         super(properties);
@@ -46,7 +50,7 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
     public InteractionResult useOn(UseOnContext context) {
         ItemStack itemstack = context.getItemInHand();
 
-        var fluidHandler = itemstack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(itemstack);
         if (fluidHandler != null) {
             if (fluidHandler.drain(10, IFluidHandler.FluidAction.SIMULATE).getAmount() == 10) {
                 fluidHandler.drain(10, IFluidHandler.FluidAction.EXECUTE);
@@ -73,7 +77,7 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
+        return ItemTransfer.fluid(stack) != null;
     }
 
     @Override
@@ -83,7 +87,7 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        var fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
             return Math.round(fluidHandler.getFluidInTank(0).getAmount() * 13f / fluidHandler.getTankCapacity(0));
         }
@@ -95,7 +99,7 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
     public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> components, TooltipFlag flag) {
         super.appendHoverText(stack, tooltipContext, components, flag);
 
-        var tankCap = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var tankCap = ItemTransfer.fluid(stack);
         if (tankCap != null) {
             boolean isOneTank = tankCap.getTanks() == 1;
             if (!isOneTank) {
@@ -113,12 +117,11 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
     public void addAdditionalCreativeTabEntries(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
         ItemStack is = new ItemStack(this);
 
-        var fluidHandler = is.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemTransfer.fluid(is);
         if (fluidHandler != null) {
-            if (fluidHandler instanceof StrictFluidHandlerItemStack strictFluidHandlerItemStack) {
-                strictFluidHandlerItemStack.setFluid(new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
-                output.accept(is);
-            }
+            StrictFluidHandlerItemStack.setFluid(is, EIODataComponents.ITEM_FLUID_CONTENT,
+                new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
+            output.accept(is);
         }
     }
 }

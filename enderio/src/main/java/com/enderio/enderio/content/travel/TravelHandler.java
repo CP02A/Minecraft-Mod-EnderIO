@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.travel;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.energy.ItemStackEnergy;
 import com.enderio.enderio.api.travel.TravelTarget;
 import com.enderio.enderio.api.travel.TravelTargetApi;
@@ -28,7 +29,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -131,7 +131,7 @@ public class TravelHandler {
                     player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1F, 1F);
 
                 }else if(sendToServer){
-                    PacketDistributor.sendToServer(new ServerboundRequestShortTravelPacket());
+                    ClientPacketDistributor.sendToServer(new ServerboundRequestShortTravelPacket());
                 }else{
                     return false;
                 }
@@ -184,7 +184,7 @@ public class TravelHandler {
                 serverPlayer.connection.resetPosition();
                 player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.75F, 1F);
             } else if (sendToServer) {
-                PacketDistributor.sendToServer(new ServerboundRequestTravelPacket(target.pos()));
+                ClientPacketDistributor.sendToServer(new ServerboundRequestTravelPacket(target.pos()));
             }
 
             player.resetFallDistance();

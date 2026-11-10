@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.compat.jei_machines_to_merge.category.WeatherChangeCategory;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherChangeRecipe;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherObeliskMenu;
@@ -18,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -71,7 +71,7 @@ public class WeatherObeliskTransferHelper implements IRecipeTransferHandler<Weat
         }
 
         if (doTransfer) {
-            PacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(Ingredient.of(fireWork)), WeatherObeliskMenu.INPUTS_INDEX,WeatherObeliskMenu.LAST_INDEX + 1, maxTransfer));
+            ClientPacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(Ingredient.of(fireWork)), WeatherObeliskMenu.INPUTS_INDEX,WeatherObeliskMenu.LAST_INDEX + 1, maxTransfer));
         }
         return null;
     }

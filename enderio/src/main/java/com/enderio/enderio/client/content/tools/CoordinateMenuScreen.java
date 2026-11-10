@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.tools;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.EnderIO;
@@ -13,7 +14,6 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CoordinateMenuScreen extends EnderContainerScreen<CoordinateMenu> {
 
@@ -78,6 +78,6 @@ public class CoordinateMenuScreen extends EnderContainerScreen<CoordinateMenu> {
     }
 
     private void onNameChanged(String name) {
-        PacketDistributor.sendToServer(new ServerboundUpdateCoordinateSelectionNameMenuPacket(getMenu().containerId, name));
+        ClientPacketDistributor.sendToServer(new ServerboundUpdateCoordinateSelectionNameMenuPacket(getMenu().containerId, name));
     }
 }

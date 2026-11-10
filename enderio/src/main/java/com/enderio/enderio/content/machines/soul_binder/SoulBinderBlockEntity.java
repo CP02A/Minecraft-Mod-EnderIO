@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.soul_binder;
 
+import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -155,7 +157,7 @@ public class SoulBinderBlockEntity extends PoweredMachineBlockEntity implements 
         craftingTaskHost.newTaskAvailable();
 
         if (level != null && level.isClientSide()) {
-            clientRecipe = level.getRecipeManager()
+            clientRecipe = RecipeLookup.of(level)
                     .getRecipeFor(EIORecipes.SOUL_BINDING.type().get(), createFakeRecipeInput(), level)
                     .orElse(null);
         }
@@ -179,7 +181,7 @@ public class SoulBinderBlockEntity extends PoweredMachineBlockEntity implements 
     public int getClientExp() {
         // This should always set a valid recipe.
         if (level != null && clientRecipe == null && hasValidRecipe()) {
-            clientRecipe = level.getRecipeManager()
+            clientRecipe = RecipeLookup.of(level)
                     .getRecipeFor(EIORecipes.SOUL_BINDING.type().get(), createFakeRecipeInput(), level)
                     .orElse(null);
         }
@@ -273,7 +275,7 @@ public class SoulBinderBlockEntity extends PoweredMachineBlockEntity implements 
     // region Serialization
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         SimpleFluidContent storedFluid = components.get(EIODataComponents.ITEM_FLUID_CONTENT);

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.farming_station;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -426,7 +427,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput components) {
+    protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
 
         var actionRange = components.get(EIODataComponents.ACTION_RANGE);

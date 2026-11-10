@@ -52,7 +52,6 @@ public class PoweredMachineMenu<T extends PoweredMachineBlockEntity> extends Mac
             throw new IllegalStateException("Unable to get capacitor slot index, inventory has no capacitor slot.");
         }
 
-        addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y)).setBackground(InventoryMenu.BLOCK_ATLAS,
-                EMPTY_CAPACITOR_SLOT);
+        addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y)).setBackground(EMPTY_CAPACITOR_SLOT);
     }
 }

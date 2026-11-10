@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.machines;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.content.machines.alloy.AlloySmeltingRecipe;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
@@ -56,7 +57,7 @@ public class AlloySmelterTests {
                     ), 1);
 
                     // Ensure energy was consumed correctly
-                    var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.ALLOY_SMELTING.type().get(), input, helper.getLevel()).orElseThrow();
+                    var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.ALLOY_SMELTING.type().get(), input, helper.getLevel()).orElseThrow();
                     int expectedEnergy = energyToAdd - recipe.value().energy();
                     helper.assertEnergyStored(0, 1, 0, expectedEnergy);
                 })
@@ -95,7 +96,7 @@ public class AlloySmelterTests {
                         ItemStack.EMPTY
                     ), 3);
 
-                    var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.ALLOY_SMELTING.type().get(), input, helper.getLevel()).orElseThrow();
+                    var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.ALLOY_SMELTING.type().get(), input, helper.getLevel()).orElseThrow();
                     int expectedEnergy = energyToAdd - recipe.value().energy();
                     helper.assertEnergyStored(0, 1, 0, expectedEnergy);
                 })

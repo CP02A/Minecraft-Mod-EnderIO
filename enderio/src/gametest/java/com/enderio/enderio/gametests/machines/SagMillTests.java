@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.machines;
 
+import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.api.components.GrindingBallData;
 import com.enderio.enderio.content.machines.sag_mill.SagMillingRecipe;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
@@ -43,7 +44,7 @@ public class SagMillTests {
 
                     // Ensure energy was consumed correctly
                     var input = new SagMillingRecipe.Input(new ItemStack(Items.STONE, 1), GrindingBallData.IDENTITY);
-                    var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
+                    var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
                     int expectedEnergy = energyToAdd - recipe.value().getBaseEnergyCost() * 2;
                     helper.assertEnergyStored(0, 1, 0, expectedEnergy);
                 })
@@ -78,7 +79,7 @@ public class SagMillTests {
 
                     // Ensure energy was consumed correctly
                     var input = new SagMillingRecipe.Input(new ItemStack(Items.COPPER_ORE, 1), GrindingBallData.IDENTITY);
-                    var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
+                    var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
                     int expectedEnergy = energyToAdd - recipe.value().getBaseEnergyCost() * 2;
                     helper.assertEnergyStored(0, 1, 0, expectedEnergy);
                 })
@@ -112,7 +113,7 @@ public class SagMillTests {
 
                     // Ensure energy was consumed correctly
                     var input = new SagMillingRecipe.Input(new ItemStack(Items.RAW_COPPER, 1), GrindingBallData.IDENTITY);
-                    var recipe = helper.getLevel().getRecipeManager().getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
+                    var recipe = RecipeLookup.of(helper.getLevel()).getRecipeFor(EIORecipes.SAG_MILLING.type().get(), input, helper.getLevel()).orElseThrow();
                     int expectedEnergy = energyToAdd - recipe.value().getBaseEnergyCost() * 2;
                     helper.assertEnergyStored(0, 1, 0, expectedEnergy);
                 })
