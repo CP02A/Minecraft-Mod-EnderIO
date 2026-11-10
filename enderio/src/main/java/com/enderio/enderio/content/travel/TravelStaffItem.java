@@ -11,7 +11,6 @@ import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -35,13 +34,13 @@ public class TravelStaffItem extends Item implements AdvancedTooltipProvider, IC
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
         if (getActivationStatus(stack).isAir()) {
             if (tryPerformAction(level, player, stack)) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+                return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
             }
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
         return super.use(level, player, usedHand);
     }
@@ -51,7 +50,7 @@ public class TravelStaffItem extends Item implements AdvancedTooltipProvider, IC
         if (getActivationStatus(context.getItemInHand()).isBlock()) {
             if (context.getPlayer() != null
                     && tryPerformAction(context.getLevel(), context.getPlayer(), context.getItemInHand())) {
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+                return InteractionResult.SUCCESS;
             }
 
             return InteractionResult.FAIL;

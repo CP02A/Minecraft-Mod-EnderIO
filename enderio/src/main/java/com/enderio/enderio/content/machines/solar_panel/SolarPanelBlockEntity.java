@@ -328,7 +328,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompound(MachineNBTKeys.ENTITY_STORAGE));
+        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ENTITY_STORAGE));
 
         // Old serialization format
         if (tag.contains(MachineNBTKeys.ENERGY)) {
@@ -337,7 +337,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
                 this.node.setEnergyStored(energyStorage.getInt(MachineNBTKeys.ENERGY_STORED));
             }
         } else if (tag.contains(MachineNBTKeys.ENERGY_STORED)) {
-            this.node.setEnergyStored(tag.getInt(MachineNBTKeys.ENERGY_STORED));
+            this.node.setEnergyStored(tag.getIntOr(MachineNBTKeys.ENERGY_STORED, 0));
         }
 
         super.loadAdditional(tag, lookupProvider);

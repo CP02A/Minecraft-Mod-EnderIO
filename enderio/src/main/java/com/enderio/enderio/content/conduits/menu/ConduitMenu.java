@@ -29,7 +29,7 @@ import net.neoforged.fml.LogicalSide;
 import com.enderio.core.common.transfer.IItemHandler;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.enderio.core.common.menu.SlotItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 

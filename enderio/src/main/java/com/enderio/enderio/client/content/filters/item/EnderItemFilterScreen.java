@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.filters.item;
 
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.core.client.gui.widgets.IconButton;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import org.apache.commons.lang3.NotImplementedException;
 
@@ -98,7 +98,7 @@ public class EnderItemFilterScreen extends EnderContainerScreen<EnderItemFilterM
     }
 
     @Override
-    protected void slotClicked(Slot slot, int slotId, int mouseButton, ClickType type) {
+    protected void slotClicked(Slot slot, int slotId, int mouseButton, ContainerInput type) {
 //        if (getMenu().getFilter() instanceof ItemFilterCapability itemFilterCapability) {
 //            if (slot != null && slot.index < itemFilterCapability.getEntries().size()) {
 //                if (!itemFilterCapability.getEntries().get(slot.index).isEmpty()) {

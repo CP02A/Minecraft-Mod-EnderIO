@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.redstone;
 
+import net.minecraft.world.InteractionResult;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.filter.RedstoneFilter;
 import com.enderio.enderio.api.filter.RedstoneInputFilter;
@@ -10,7 +11,6 @@ import com.enderio.enderio.init.EIOMenus;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -67,7 +67,7 @@ public class RedstoneFilterItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         var menu = type.menu();
         if (player instanceof ServerPlayer serverPlayer && menu != null && player.isSteppingCarefully()) {
             openMenu(serverPlayer);

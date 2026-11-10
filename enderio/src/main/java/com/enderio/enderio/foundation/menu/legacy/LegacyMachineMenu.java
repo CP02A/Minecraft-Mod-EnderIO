@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.menu.legacy;
 
+import net.minecraft.world.inventory.ContainerInput;
 import com.enderio.core.common.menu.LegacyBaseBlockEntityMenu;
 import com.enderio.enderio.api.io.RedstoneControl;
 import com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity;
@@ -10,7 +11,6 @@ import com.enderio.enderio.foundation.state.MachineState;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -234,9 +234,9 @@ public abstract class LegacyMachineMenu<T extends LegacyMachineBlockEntity> exte
 
     // Overrides the swapping behaviour. Required for ghost slots to prevent duping
     @Override
-    public void doClick(int slotId, int button, ClickType clickType, Player player) {
+    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && this.slots.get(slotId) instanceof GhostMachineSlot ghostSlot) {
-            if (clickType == ClickType.PICKUP) {
+            if (clickType == ContainerInput.PICKUP) {
                 ItemStack slotItem = ghostSlot.getItem();
                 ItemStack carriedItem = this.getCarried();
                 if (!slotItem.isEmpty() && !carriedItem.isEmpty() && ghostSlot.mayPlace(carriedItem)) {
@@ -247,7 +247,7 @@ public abstract class LegacyMachineMenu<T extends LegacyMachineBlockEntity> exte
                         return;
                     }
                 }
-            } else if (clickType == ClickType.SWAP) {
+            } else if (clickType == ContainerInput.SWAP) {
                 return;
             }
         }

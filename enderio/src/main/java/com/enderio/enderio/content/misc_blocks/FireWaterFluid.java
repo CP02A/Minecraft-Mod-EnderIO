@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -91,7 +91,7 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
     }
 
     private boolean isFlammable(LevelReader p_level, BlockPos p_pos, Direction face) {
-        if (p_pos.getY() >= p_level.getMinY() && p_pos.getY() < p_level.(getMaxY() + 1) && !p_level.hasChunkAt(p_pos)) {
+        if (p_pos.getY() >= p_level.getMinY() && p_pos.getY() <= p_level.getMaxY() && !p_level.hasChunkAt(p_pos)) {
             return false;
         } else {
             BlockState state = p_level.getBlockState(p_pos);

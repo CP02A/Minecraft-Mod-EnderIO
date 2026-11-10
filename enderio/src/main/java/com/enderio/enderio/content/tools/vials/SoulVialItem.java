@@ -25,10 +25,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -102,7 +102,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
 
         var entityTag = soul.entityTag();
         if (entityTag.contains(KEY_HEALTH)) {
-            float health = entityTag.getFloat(KEY_HEALTH);
+            float health = entityTag.getFloatOr(KEY_HEALTH, 0f);
             tooltips.add(TooltipUtil.styledWithArgs(ToolsLang.SOUL_VIAL_TOOLTIP_HEALTH, health, maxHealth));
         }
     }

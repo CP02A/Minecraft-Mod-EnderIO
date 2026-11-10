@@ -163,7 +163,7 @@ public abstract class MachineTaskHost {
             }
         } else {
             if (tag.contains(KEY_TASK)) {
-                currentTask = loadTask(lookupProvider, tag.getCompound(KEY_TASK));
+                currentTask = loadTask(lookupProvider, tag.getCompoundOrEmpty(KEY_TASK));
             } else {
                 currentTask = getNewTask();
             }

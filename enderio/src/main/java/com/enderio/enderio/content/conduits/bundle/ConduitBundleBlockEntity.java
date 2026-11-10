@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.core.annotations.UseOnly;
@@ -38,7 +39,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -56,7 +57,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -71,7 +72,7 @@ import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
@@ -321,16 +322,16 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    public ItemInteractionResult onWrenched(UseOnContext context) {
+    public InteractionResult onWrenched(UseOnContext context) {
         if (level == null) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         // Get hit conduit
         var side = context.getClickedFace();
         var conduit = shape.getConduit(context.getClickedPos(), context.getHitResult());
         if (conduit == null) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         var player = context.getPlayer();
@@ -346,24 +347,24 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                         level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
             }
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         // Get connection
         var conduitConnection = shape.getConnectionFromHit(context.getClickedPos(), context.getHitResult());
         if (conduitConnection != null) {
             disableNeighborConnection(conduitConnection);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         // Attempt to make a new forced connection
         var status = getConnectionStatus(conduit, side);
         if (!status.isConnected()) {
             tryConnectTo(conduit, side, true);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     // Exposed publicly for use in tests.
@@ -1183,12 +1184,12 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         if (syncData.contains(CONDUIT_CLIENT_WORLD_DATA_KEY)) {
             clientConduitExtraWorldData.clear();
 
-            ListTag nodeDataList = syncData.getList(CONDUIT_CLIENT_WORLD_DATA_KEY, Tag.TAG_COMPOUND);
+            ListTag nodeDataList = syncData.getListOrEmpty(CONDUIT_CLIENT_WORLD_DATA_KEY);
             var serializationContext = lookupProvider.createSerializationContext(NbtOps.INSTANCE);
             for (int i = 0; i < nodeDataList.size(); i++) {
-                CompoundTag nodeTag = nodeDataList.getCompound(i);
+                CompoundTag nodeTag = nodeDataList.getCompoundOrEmpty(i);
                 var conduit = Conduit.CODEC.parse(serializationContext, nodeTag.get("Conduit")).getOrThrow();
-                clientConduitExtraWorldData.put(conduit, nodeTag.getCompound("Data"));
+                clientConduitExtraWorldData.put(conduit, nodeTag.getCompoundOrEmpty("Data"));
             }
         }
 
@@ -1257,7 +1258,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                 ConduitDataContainer dataContainer = null;
                 if (lazyNodeNBT != null && typeIndex < lazyNodeNBT.size()) {
                     dataContainer = ConduitDataContainer.parse(level.registryAccess(),
-                            lazyNodeNBT.getCompound(typeIndex));
+                            lazyNodeNBT.getCompoundOrEmpty(typeIndex));
                 }
 
                 if (dataContainer != null) {
@@ -1390,7 +1391,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                         for (int i = 0; i < inventory.getSlots(); i++) {
                             ItemStack stack = inventory.getStackInSlot(i);
                             shouldSave |= !stack.isEmpty();
-                            inventoryListTag.add(stack.saveOptional(registries));
+                            inventoryListTag.add(StackNBT.saveOptional(registries, stack));
                         }
 
                         if (shouldSave) {
@@ -1408,7 +1409,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         if (!facadeProvider.isEmpty()) {
-            tag.put(FACADE_PROVIDER_KEY, facadeProvider.save(registries));
+            tag.put(FACADE_PROVIDER_KEY, StackNBT.save(registries, facadeProvider));
         }
     }
 
@@ -1418,12 +1419,12 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
         if (tag.contains(EIONBTKeys.CONDUIT_BUNDLE)) {
             // Convert the legacy bundle to the new format
-            var bundle = LegacyConduitBundle.parse(registries, tag.getCompound(EIONBTKeys.CONDUIT_BUNDLE));
+            var bundle = LegacyConduitBundle.parse(registries, tag.getCompoundOrEmpty(EIONBTKeys.CONDUIT_BUNDLE));
             loadFromLegacyBundle(bundle);
         } else {
             // New save format
             conduits.clear();
-            if (tag.contains(CONDUITS_KEY, Tag.TAG_LIST)) {
+            if (tag.contains(CONDUITS_KEY)) {
                 // Get untyped list tag.
                 ListTag conduitList = (ListTag) tag.get(CONDUITS_KEY);
                 for (var conduitTag : conduitList) {
@@ -1435,7 +1436,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             // Load connections
             conduitConnections.clear();
             if (tag.contains(CONNECTIONS_KEY)) {
-                ListTag conduitConnectionsList = tag.getList(CONNECTIONS_KEY, Tag.TAG_LIST);
+                ListTag conduitConnectionsList = tag.getListOrEmpty(CONNECTIONS_KEY);
 
                 for (int i = 0; i < conduitConnectionsList.size(); i++) {
                     ListTag connectionsList = conduitConnectionsList.getList(i);
@@ -1443,9 +1444,9 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
                     ConnectionContainer connections = new ConnectionContainer(conduit);
                     for (int j = 0; j < connectionsList.size(); j++) {
-                        CompoundTag connectionTag = connectionsList.getCompound(j);
-                        Direction side = Direction.byName(connectionTag.getString("Side"));
-                        ConnectionStatus status = ConnectionStatus.byName(connectionTag.getString("Status"));
+                        CompoundTag connectionTag = connectionsList.getCompoundOrEmpty(j);
+                        Direction side = Direction.byName(connectionTag.getStringOr("Side", ""));
+                        ConnectionStatus status = ConnectionStatus.byName(connectionTag.getStringOr("Status", ""));
 
                         if (status == null) {
                             status = ConnectionStatus.DISCONNECTED;
@@ -1463,7 +1464,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                             }
 
                             if (connectionTag.contains("Inventory")) {
-                                ListTag inventoryListTag = connectionTag.getList("Inventory", Tag.TAG_COMPOUND);
+                                ListTag inventoryListTag = connectionTag.getListOrEmpty("Inventory");
                                 var inventory = connections.getInventory(side);
 
                                 if (inventory != null) {
@@ -1472,8 +1473,8 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                                     }
 
                                     for (int k = 0; k < inventoryListTag.size() && k < inventory.getSlots(); k++) {
-                                        ItemStack stack = ItemStack.parseOptional(registries,
-                                                inventoryListTag.getCompound(k));
+                                        ItemStack stack = StackNBT.parseItemOptional(registries,
+                                                inventoryListTag.get(k));
                                         inventory.setStackInSlot(k, stack);
                                     }
                                 }
@@ -1486,7 +1487,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             }
 
             if (tag.contains(FACADE_PROVIDER_KEY)) {
-                facadeProvider = ItemStack.parseOptional(registries, tag.getCompound(FACADE_PROVIDER_KEY));
+                facadeProvider = StackNBT.parseItemOptional(registries, tag.get(FACADE_PROVIDER_KEY));
             } else {
                 facadeProvider = ItemStack.EMPTY;
             }
@@ -1494,9 +1495,9 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
         // Load node data used for recovery
         if (tag.contains(EIONBTKeys.CONDUIT_EXTRA_DATA)) {
-            lazyNodeNBT = tag.getList(EIONBTKeys.CONDUIT_EXTRA_DATA, Tag.TAG_COMPOUND);
+            lazyNodeNBT = tag.getListOrEmpty(EIONBTKeys.CONDUIT_EXTRA_DATA);
         } else if (tag.contains(NODE_DATA_KEY)) {
-            var list = tag.getList(NODE_DATA_KEY, Tag.TAG_COMPOUND);
+            var list = tag.getListOrEmpty(NODE_DATA_KEY);
             lazyNodeData = new HashMap<>();
 
             var serializationContext = registries.createSerializationContext(NbtOps.INSTANCE);

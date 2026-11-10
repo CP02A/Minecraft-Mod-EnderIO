@@ -2,7 +2,7 @@ package com.enderio.enderio.client.foundation.model;
 
 import com.enderio.core.client.RenderUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;

@@ -422,7 +422,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
             actionRange = DEFAULT_RANGE;
         }
 
-        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompound(MachineNBTKeys.ENTITY_STORAGE));
+        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ENTITY_STORAGE));
     }
 
     @Override

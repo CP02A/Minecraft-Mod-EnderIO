@@ -2,7 +2,13 @@ package com.enderio.core.common.transfer;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.enderio.core.common.util.INBTSerializable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
@@ -14,7 +20,7 @@ import net.neoforged.neoforge.common.util.ValueIOSerializable;
  * <p>
  * Serialises to the same {@code Items: [{Slot, ...stack}]} layout used by Ender IO on 1.21.1.
  */
-public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializable {
+public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializable, INBTSerializable<CompoundTag> {
     public static final String ITEMS_KEY = "Items";
     public static final String SIZE_KEY = "Size";
 
@@ -168,6 +174,43 @@ public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializ
         });
 
         onLoad();
+    }
+
+    @Override
+    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+        var ops = provider.createSerializationContext(NbtOps.INSTANCE);
+        ListTag items = new ListTag();
+        for (int i = 0; i < stacks.size(); i++) {
+            if (!stacks.get(i).isEmpty()) {
+                SlotStack.CODEC.encodeStart(ops, new SlotStack(i, stacks.get(i))).ifSuccess(items::add);
+            }
+        }
+
+        CompoundTag tag = new CompoundTag();
+        tag.put(ITEMS_KEY, items);
+        tag.putInt(SIZE_KEY, stacks.size());
+        return tag;
+    }
+
+    @Override
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+        setSize(tag.getIntOr(SIZE_KEY, stacks.size()));
+        readItems(provider, tag);
+        onLoad();
+    }
+
+    /**
+     * Read the stacks from a tag written by {@link #serializeNBT}, ignoring entries outside of this inventory.
+     */
+    protected void readItems(HolderLookup.Provider provider, CompoundTag tag) {
+        var ops = provider.createSerializationContext(NbtOps.INSTANCE);
+        for (Tag entry : tag.getListOrEmpty(ITEMS_KEY)) {
+            SlotStack.CODEC.parse(ops, entry).ifSuccess(slotStack -> {
+                if (slotStack.slot() >= 0 && slotStack.slot() < stacks.size()) {
+                    stacks.set(slotStack.slot(), slotStack.stack());
+                }
+            });
+        }
     }
 
     protected void validateSlotIndex(int slot) {

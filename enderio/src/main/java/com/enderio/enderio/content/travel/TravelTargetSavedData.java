@@ -104,7 +104,7 @@ public class TravelTargetSavedData extends SavedData {
 
     public void loadNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
         this.travelTargets.clear();
-        ListTag targets = nbt.getList(TARGETS, Tag.TAG_COMPOUND);
+        ListTag targets = nbt.getListOrEmpty(TARGETS);
         targets.stream()
                 .map(anchorData -> (CompoundTag) anchorData)
                 .map(tag -> loadTarget(lookupProvider, tag))

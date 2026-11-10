@@ -1,7 +1,7 @@
 package com.enderio.enderio.foundation.fluid;
 
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.IFluidTank;
+import com.enderio.core.common.transfer.IFluidTank;
 
 import java.util.Objects;
 

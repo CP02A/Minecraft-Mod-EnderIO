@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import net.minecraft.core.UUIDUtil;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.api.io.IOMode;
@@ -14,7 +15,7 @@ import com.enderio.enderio.foundation.network.packets.ServerboundCycleIOConfigPa
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIOAttachments;
 import com.enderio.enderio.init.EIODataComponents;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -26,7 +27,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -42,8 +43,8 @@ import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -305,10 +306,10 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     @Override
-    public ItemInteractionResult onWrenched(UseOnContext context) {
+    public InteractionResult onWrenched(UseOnContext context) {
         var player = context.getPlayer();
         if (player == null || level == null) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         // Holding shift
@@ -331,7 +332,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
 
             // TODO: custom sound when sound manager is up and running??
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         } else {
             if (level.isClientSide()) {
                 if (isIOConfigMutable()) {
@@ -339,7 +340,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                 }
             }
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
     }
 
@@ -402,7 +403,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
             ioConfig = getData(EIOAttachments.IO_CONFIG);
             removeData(EIOAttachments.IO_CONFIG);
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
-            ioConfig = IOConfig.parseOptional(registries, tag.getCompound(MachineNBTKeys.IO_CONFIG));
+            ioConfig = IOConfig.parseOptional(registries, tag.getCompoundOrEmpty(MachineNBTKeys.IO_CONFIG));
 
             if (level != null && level.isClientSide()) {
                 clientIOConfigChanged();
@@ -416,15 +417,15 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                 this.legacyEnergy = energyStorage.getInt(MachineNBTKeys.ENERGY_STORED);
             }
         } else if (tag.contains(MachineNBTKeys.ENERGY_STORED)) {
-            this.legacyEnergy = tag.getInt(MachineNBTKeys.ENERGY_STORED);
+            this.legacyEnergy = tag.getIntOr(MachineNBTKeys.ENERGY_STORED, 0);
         }
 
         if (tag.contains(NODE_ID)) {
-            uuid = tag.getUUID(NODE_ID);
+            uuid = tag.read(NODE_ID, UUIDUtil.CODEC).orElse(null);
         }
 
-        if (tag.contains(DISPLAY_MODES, Tag.TAG_COMPOUND)) {
-            loadDisplayModes(tag.getCompound(DISPLAY_MODES));
+        if (tag.contains(DISPLAY_MODES)) {
+            loadDisplayModes(tag.getCompoundOrEmpty(DISPLAY_MODES));
         }
 
         // TODO: Ender IO 8 - remove.
@@ -443,7 +444,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
             @Nullable
             Direction dir = Direction.byName(key);
             if (dir != null) {
-                displayModes.put(dir, DisplayMode.values()[nbt.getInt(key)]);
+                displayModes.put(dir, DisplayMode.values()[nbt.getIntOr(key, 0)]);
             }
         }
     }
@@ -460,7 +461,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         tag.put(DISPLAY_MODES, saveDisplayModes());
 
         if (node != null && node.isValid()) { //Save data if present
-            tag.putUUID(NODE_ID, getNetwork().getUuid());
+            tag.store(NODE_ID, UUIDUtil.CODEC, getNetwork().getUuid());
             tag.put(MachineNBTKeys.REDSTONE_CONTROL, getNetwork().getRedstoneControl().save(registries));
         }
     }

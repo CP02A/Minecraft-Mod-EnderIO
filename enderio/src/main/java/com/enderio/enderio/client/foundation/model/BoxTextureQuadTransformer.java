@@ -2,7 +2,7 @@ package com.enderio.enderio.client.foundation.model;
 
 import com.mojang.math.Transformation;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.inventory.InventoryMenu;

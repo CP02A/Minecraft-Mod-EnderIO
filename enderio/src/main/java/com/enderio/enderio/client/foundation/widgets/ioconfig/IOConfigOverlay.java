@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.widgets.ioconfig;
 
+import net.minecraft.util.ARGB;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.BaseOverlay;
@@ -18,7 +19,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.ChatFormatting;
@@ -29,7 +30,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -37,7 +38,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -49,7 +49,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.RenderTypeHelper;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -385,9 +385,9 @@ public class IOConfigOverlay extends BaseOverlay {
             BakedModel bakedmodel = renderer.getBlockModel(blockState);
             modelData = bakedmodel.getModelData(MINECRAFT.level, blockPos, blockState, modelData);
             int blockColor = MINECRAFT.getBlockColors().getColor(blockState, MINECRAFT.level, blockPos, 0);
-            float r = FastColor.ARGB32.red(blockColor) / 255F;
-            float g = FastColor.ARGB32.green(blockColor) / 255F;
-            float b = FastColor.ARGB32.blue(blockColor) / 255F;
+            float r = ARGB.red(blockColor) / 255F;
+            float g = ARGB.green(blockColor) / 255F;
+            float b = ARGB.blue(blockColor) / 255F;
             for (RenderType renderType : bakedmodel.getRenderTypes(blockState, RandomSource.create(42), modelData)) {
                 renderer.getModelRenderer()
                         .renderModel(guiGraphics.pose().last(),

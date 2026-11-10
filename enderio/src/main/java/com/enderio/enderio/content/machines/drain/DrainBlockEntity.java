@@ -262,7 +262,7 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
-        consumed = tag.getInt(CONSUMED);
+        consumed = tag.getIntOr(CONSUMED, 0);
         loadTank(lookupProvider, tag);
 
         // TODO: Ender IO 8 - remove support for old attachment loading

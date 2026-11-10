@@ -115,10 +115,10 @@ public abstract class PoweredSpawnerTask implements PoweredMachineTask {
     public final void deserializeNBT(HolderLookup.Provider provider, CompoundTag compoundTag) {
         isLoaded = true;
 
-        energyCost = compoundTag.getInt("EnergyCost");
-        energyConsumed = compoundTag.getInt("EnergyConsumed");
+        energyCost = compoundTag.getIntOr("EnergyCost", 0);
+        energyConsumed = compoundTag.getIntOr("EnergyConsumed", 0);
 
-        var entityTypeId = Identifier.parse(compoundTag.getString("EntityType"));
+        var entityTypeId = Identifier.parse(compoundTag.getStringOr("EntityType", ""));
         var optEntityType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId);
 
         if (optEntityType.isEmpty()) {

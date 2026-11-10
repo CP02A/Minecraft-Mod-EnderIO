@@ -265,8 +265,8 @@ public class SoulEngineBlockEntity extends PoweredMachineBlockEntity implements 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
-        burnedTicks = tag.getInt(BURNED_TICKS);
-        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompound(MachineNBTKeys.ENTITY_STORAGE));
+        burnedTicks = tag.getIntOr(BURNED_TICKS, 0);
+        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ENTITY_STORAGE));
 
         updateMachineState(MachineState.NO_POWER, false);
         updateMachineState(MachineState.FULL_POWER,

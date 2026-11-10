@@ -24,7 +24,7 @@ public class YetaWrenchItem extends Item {
         SideConfig sideConfig = level.getCapability(EnderIOCapabilities.SIDE_CONFIG, pos, context.getClickedFace());
         if (sideConfig != null) {
             sideConfig.cycleMode();
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         return super.onItemUseFirst(stack, context);

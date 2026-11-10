@@ -152,7 +152,7 @@ public class MobSpawnTask extends PoweredSpawnerTask {
     @SubscribeEvent
     public static void tickNoAIMobs(EntityTickEvent.Pre e) {
         if (e.getEntity() instanceof Mob mob) {
-            if (!mob.level().isClientSide() && mob.isNoAi() && mob.getPersistentData().getBoolean("enderio:movable")) {
+            if (!mob.level().isClientSide() && mob.isNoAi() && mob.getPersistentData().getBooleanOr("enderio:movable", false)) {
                 mob.setNoAi(false);
                 mob.travel(new Vec3(mob.xxa, mob.yya, mob.zza));
                 mob.setNoAi(true);

@@ -9,13 +9,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
@@ -131,11 +130,7 @@ public class EnderBlockEntity extends BlockEntity {
         data.put(DATA, dataList);
 
         // NEW: Add synced data properties.
-        try (var reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
-            TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
-            saveAdditionalSynced(output);
-            data.merge(output.buildResult());
-        }
+        saveAdditionalSynced(data, registries);
 
         return data;
     }
@@ -270,17 +265,64 @@ public class EnderBlockEntity extends BlockEntity {
 
     // New Sync
 
+    // region Legacy NBT bridge
+
+    // TODO(26.3): Block entities now save through ValueOutput/ValueInput. These overloads keep Ender IO's existing
+    //  CompoundTag-based save code working by bridging to the new API. Migrate subclasses to ValueIO over time.
+
     @Override
-    protected void saveAdditional(ValueOutput output) {
+    protected final void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        saveAdditionalSynced(output);
+        CompoundTag tag = new CompoundTag();
+        HolderLookup.Provider registries = registriesForSaving();
+        saveAdditional(tag, registries);
+        output.store(tag);
     }
+
+    @Override
+    protected final void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        @SuppressWarnings("deprecation")
+        CompoundTag tag = input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
+        loadAdditional(tag, input.lookup());
+    }
+
+    /**
+     * Write this block entity's data. Always call super.
+     */
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        saveAdditionalSynced(tag, registries);
+    }
+
+    /**
+     * Read this block entity's data. Always call super.
+     */
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    }
+
+    /**
+     * ValueOutput does not expose its registries, so saving uses the level's registries where possible.
+     */
+    private HolderLookup.Provider registriesForSaving() {
+        if (level != null) {
+            return level.registryAccess();
+        }
+
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            return server.registryAccess();
+        }
+
+        throw new IllegalStateException("Cannot save block entity " + this + " without registry access");
+    }
+
+    // endregion
 
     /**
      * Override this to write data which should be synced over the network.
      * Must be opted-in by overriding {@link BlockEntity#getUpdatePacket}.
      */
-    protected void saveAdditionalSynced(ValueOutput output) {
+    protected void saveAdditionalSynced(CompoundTag tag, HolderLookup.Provider registries) {
     }
 
     // endregion

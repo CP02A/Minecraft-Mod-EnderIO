@@ -10,6 +10,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Bridges Ender IO's simulate/execute transfer interfaces and NeoForge's transactional transfer API.
@@ -55,6 +56,21 @@ public final class TransferAdapters {
      */
     public static <S> EnergyHandler toEnergyHandler(IEnergyStorage view, StateSnapshotter<S> state) {
         return new EnergyStorageEnergyHandler<>(view, new Journal<>(state));
+    }
+
+    @Nullable
+    public static ResourceHandler<ItemResource> exposeItems(@Nullable IItemHandler view, StateSnapshotter<?> state) {
+        return view != null ? toResourceHandler(view, state) : null;
+    }
+
+    @Nullable
+    public static ResourceHandler<FluidResource> exposeFluids(@Nullable IFluidHandler view, StateSnapshotter<?> state) {
+        return view != null ? toFluidResourceHandler(view, state) : null;
+    }
+
+    @Nullable
+    public static EnergyHandler exposeEnergy(@Nullable IEnergyStorage view, StateSnapshotter<?> state) {
+        return view != null ? toEnergyHandler(view, state) : null;
     }
 
     private static final class Journal<S> extends SnapshotJournal<S> {
@@ -249,16 +265,52 @@ public final class TransferAdapters {
 
     // region NeoForge -> Ender IO
 
+    /**
+     * Wrap another mod's item handler. Handlers created by {@link #toResourceHandler} are unwrapped instead.
+     */
     public static IItemHandler fromResourceHandler(ResourceHandler<ItemResource> handler) {
+        if (handler instanceof ItemHandlerResourceHandler<?> adapter) {
+            return adapter.view();
+        }
+
         return new ResourceHandlerItemHandler(handler);
     }
 
+    /**
+     * Wrap another mod's fluid handler. Handlers created by {@link #toFluidResourceHandler} are unwrapped instead.
+     */
     public static IFluidHandler fromFluidResourceHandler(ResourceHandler<FluidResource> handler) {
+        if (handler instanceof FluidHandlerResourceHandler<?> adapter) {
+            return adapter.view();
+        }
+
         return new ResourceHandlerFluidHandler(handler);
     }
 
+    /**
+     * Wrap another mod's energy handler. Handlers created by {@link #toEnergyHandler} are unwrapped instead.
+     */
     public static IEnergyStorage fromEnergyHandler(EnergyHandler handler) {
+        if (handler instanceof EnergyStorageEnergyHandler<?> adapter) {
+            return adapter.view();
+        }
+
         return new EnergyHandlerEnergyStorage(handler);
+    }
+
+    @Nullable
+    public static IItemHandler wrapItems(@Nullable ResourceHandler<ItemResource> handler) {
+        return handler != null ? fromResourceHandler(handler) : null;
+    }
+
+    @Nullable
+    public static IFluidHandler wrapFluids(@Nullable ResourceHandler<FluidResource> handler) {
+        return handler != null ? fromFluidResourceHandler(handler) : null;
+    }
+
+    @Nullable
+    public static IEnergyStorage wrapEnergy(@Nullable EnergyHandler handler) {
+        return handler != null ? fromEnergyHandler(handler) : null;
     }
 
     /**

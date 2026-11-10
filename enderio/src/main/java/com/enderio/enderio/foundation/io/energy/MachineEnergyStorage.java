@@ -7,7 +7,7 @@ import com.enderio.enderio.foundation.MachineNBTKeys;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.enderio.core.common.util.INBTSerializable;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -166,7 +166,7 @@ public class MachineEnergyStorage implements IMachineEnergyStorage, INBTSerializ
 
     @Override
     public void deserializeNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
-        energyStored = nbt.getInt(MachineNBTKeys.ENERGY_STORED);
+        energyStored = nbt.getIntOr(MachineNBTKeys.ENERGY_STORED, 0);
     }
 
     private record Sided(MachineEnergyStorage wrapped, Direction side) implements IEnergyStorage {

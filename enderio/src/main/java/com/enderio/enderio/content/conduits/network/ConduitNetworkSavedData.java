@@ -270,18 +270,18 @@ public class ConduitNetworkSavedData extends SavedData {
     private static ConduitNetworkSavedData loadLegacy(CompoundTag nbt, HolderLookup.Provider lookupProvider) {
         var savedData = new ConduitNetworkSavedData();
 
-        ListTag graphsTag = nbt.getList(KEY_GRAPHS, Tag.TAG_COMPOUND);
+        ListTag graphsTag = nbt.getListOrEmpty(KEY_GRAPHS);
         for (Tag tag : graphsTag) {
             CompoundTag typedGraphTag = (CompoundTag) tag;
             ResourceKey<Conduit<?, ?>> conduitKey = ResourceKey.create(EnderIORegistries.Keys.CONDUIT,
-                    Identifier.parse(typedGraphTag.getString(KEY_TYPE)));
+                    Identifier.parse(typedGraphTag.getStringOr(KEY_TYPE, "")));
 
             var registry = lookupProvider.lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
 
             Optional<Holder.Reference<Conduit<?, ?>>> conduit = registry.get(conduitKey);
 
             if (conduit.isPresent()) {
-                ListTag graphsForTypeTag = typedGraphTag.getList(KEY_GRAPHS, Tag.TAG_COMPOUND);
+                ListTag graphsForTypeTag = typedGraphTag.getListOrEmpty(KEY_GRAPHS);
                 deserializeGraphs(lookupProvider, conduit.get(), graphsForTypeTag, savedData);
             } else {
                 LOGGER.warn("Skipping graph for missing conduit: {}", conduitKey);
@@ -296,8 +296,8 @@ public class ConduitNetworkSavedData extends SavedData {
         for (Tag tag1 : graphs) {
             CompoundTag graphTag = (CompoundTag) tag1;
 
-            ListTag graphObjectsTag = graphTag.getList(KEY_GRAPH_OBJECTS, Tag.TAG_COMPOUND);
-            ListTag graphConnectionsTag = graphTag.getList(KEY_GRAPH_CONNECTIONS, Tag.TAG_COMPOUND);
+            ListTag graphObjectsTag = graphTag.getListOrEmpty(KEY_GRAPH_OBJECTS);
+            ListTag graphConnectionsTag = graphTag.getListOrEmpty(KEY_GRAPH_CONNECTIONS);
 
             // Skip any graphs which have no objects in them, they should not have been
             // saved.
@@ -309,7 +309,7 @@ public class ConduitNetworkSavedData extends SavedData {
             // Load all nodes
             List<ConduitNodeImpl> nodes = new ArrayList<>();
             for (int i = 0; i < graphObjectsTag.size(); i++) {
-                CompoundTag nodeTag = graphObjectsTag.getCompound(i);
+                CompoundTag nodeTag = graphObjectsTag.getCompoundOrEmpty(i);
                 var node = ConduitNodeImpl.CODEC.decode(lookupProvider.createSerializationContext(NbtOps.INSTANCE), nodeTag)
                         .getOrThrow()
                         .getFirst();
@@ -329,7 +329,7 @@ public class ConduitNetworkSavedData extends SavedData {
             // Load network context
             ConduitNetworkContext<?> context = null;
             if (graphTag.contains(KEY_GRAPH_CONTEXT)) {
-                context = loadNetworkContext(lookupProvider, graphTag.getCompound(KEY_GRAPH_CONTEXT));
+                context = loadNetworkContext(lookupProvider, graphTag.getCompoundOrEmpty(KEY_GRAPH_CONTEXT));
             }
 
             // Create network
@@ -358,7 +358,7 @@ public class ConduitNetworkSavedData extends SavedData {
     @Nullable
     private static ConduitNetworkContext<?> loadNetworkContext(HolderLookup.Provider lookupProvider,
             CompoundTag contextTag) {
-        Identifier serializerKey = Identifier.parse(contextTag.getString("Type"));
+        Identifier serializerKey = Identifier.parse(contextTag.getStringOr("Type", ""));
         ConduitNetworkContextType<?> contextType = Objects.requireNonNull(
                 EnderIORegistries.CONDUIT_NETWORK_CONTEXT_TYPE.get(serializerKey),
                 "Unable to find conduit network context type with key " + serializerKey);
@@ -369,7 +369,7 @@ public class ConduitNetworkSavedData extends SavedData {
 
         // TODO: We're using getOrThrow a lot for conduits. Should definitely make more
         // robust/flexible.
-        CompoundTag data = contextTag.getCompound("Data");
+        CompoundTag data = contextTag.getCompoundOrEmpty("Data");
         var ops = lookupProvider.createSerializationContext(NbtOps.INSTANCE);
         return contextType.codec().decode(ops, ops.getMap(data).getOrThrow()).getOrThrow();
     }

@@ -263,7 +263,7 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
             if (inventory != null) {
                 inventory.setStackInSlot(inventory.layout().getCapacitorSlot(), stack.copyWithCount(1));
                 stack.shrink(1);
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -286,14 +286,14 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
 
-        if (tag.contains(MachineNBTKeys.ENERGY_STORED, Tag.TAG_INT)) {
+        if (tag.contains(MachineNBTKeys.ENERGY_STORED)) {
             energyStorage.deserializeNBT(registries, (IntTag) tag.get(MachineNBTKeys.ENERGY_STORED));
-        } else if (tag.contains(MachineNBTKeys.ENERGY, Tag.TAG_COMPOUND)) {
+        } else if (tag.contains(MachineNBTKeys.ENERGY)) {
             // SUPPORT LEGACY STORAGE FORMAT
-            CompoundTag energyTag = tag.getCompound(MachineNBTKeys.ENERGY);
+            CompoundTag energyTag = tag.getCompoundOrEmpty(MachineNBTKeys.ENERGY);
 
             if (energyTag.contains(MachineNBTKeys.ENERGY_STORED)) {
-                energyStorage.setEnergyStored(energyTag.getInt(MachineNBTKeys.ENERGY_STORED));
+                energyStorage.setEnergyStored(energyTag.getIntOr(MachineNBTKeys.ENERGY_STORED, 0));
             }
         }
 

@@ -11,8 +11,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -71,7 +71,7 @@ public class DoublePaintedBlockEntity extends SinglePaintedBlockEntity {
         super.readPaint(tag);
 
         if (tag.contains(EIONBTKeys.PAINT_2)) {
-            paint2 = PaintUtils.getBlockFromRL(tag.getString(EIONBTKeys.PAINT_2));
+            paint2 = PaintUtils.getBlockFromRL(tag.getStringOr(EIONBTKeys.PAINT_2, ""));
             if (level != null) {
                 if (level.isClientSide()) {
                     requestModelDataUpdate();

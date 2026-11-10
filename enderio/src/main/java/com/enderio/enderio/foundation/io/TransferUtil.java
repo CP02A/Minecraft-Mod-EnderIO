@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
 

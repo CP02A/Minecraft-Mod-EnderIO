@@ -23,7 +23,7 @@ public interface FluidTankUser {
     }
 
     default void loadTank(HolderLookup.Provider lookupProvider, CompoundTag tag) {
-        getFluidHandler().deserializeNBT(lookupProvider, tag.getCompound(MachineNBTKeys.FLUIDS));
+        getFluidHandler().deserializeNBT(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.FLUIDS));
     }
 
     ICapabilityProvider<BlockEntity, Direction, IFluidHandler> FLUID_HANDLER_PROVIDER = (be, side) -> {

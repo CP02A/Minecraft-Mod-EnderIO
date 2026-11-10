@@ -348,7 +348,7 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
-        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompound(MachineNBTKeys.ENTITY_STORAGE));
+        boundSoul = Soul.parseOptional(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ENTITY_STORAGE));
 
         if (tag.contains(MachineNBTKeys.MACHINE_MODE)) {
             this.mode = PoweredSpawnerMode.parse(lookupProvider,
@@ -363,7 +363,7 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
         }
 
         isRangeVisible = tag.contains(MachineNBTKeys.IS_RANGE_VISIBLE)
-                && tag.getBoolean(MachineNBTKeys.IS_RANGE_VISIBLE);
+                && tag.getBooleanOr(MachineNBTKeys.IS_RANGE_VISIBLE, false);
 
         // Load task host last
         taskHost.load(lookupProvider, tag);

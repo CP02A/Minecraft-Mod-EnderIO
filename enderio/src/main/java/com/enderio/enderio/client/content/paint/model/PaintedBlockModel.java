@@ -11,11 +11,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
@@ -25,14 +25,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -103,7 +102,7 @@ public class PaintedBlockModel implements IDynamicBakedModel {
                 List<BakedQuad> shape = getModel(replicaState).getQuads(replicaState, side, rand);
                 Direction direction = null;
                 for (Property<?> property : state.getProperties()) {
-                    if (property instanceof DirectionProperty directionProperty) {
+                    if (property instanceof EnumProperty<Direction> directionProperty) {
                         direction = state.getValue(directionProperty).getOpposite();
                     }
                 }
@@ -283,7 +282,7 @@ public class PaintedBlockModel implements IDynamicBakedModel {
         BlockState state = paint.defaultBlockState();
         if (rotation != null) {
             for (Property<?> property : state.getProperties()) {
-                if (property instanceof DirectionProperty directionProperty
+                if (property instanceof EnumProperty<Direction> directionProperty
                         && directionProperty.getPossibleValues().contains(rotation)) {
                     state = state.setValue(directionProperty, rotation);
                 }

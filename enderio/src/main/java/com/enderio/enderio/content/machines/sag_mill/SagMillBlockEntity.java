@@ -243,11 +243,11 @@ public class SagMillBlockEntity extends PoweredMachineBlockEntity {
         craftingTaskHost.load(lookupProvider, tag);
 
         if (tag.contains(KEY_GRINDING_BALL)) {
-            grindingBallData = GrindingBallData.parseOptional(lookupProvider, tag.getCompound((KEY_GRINDING_BALL)));
+            grindingBallData = GrindingBallData.parseOptional(lookupProvider, tag.getCompoundOrEmpty((KEY_GRINDING_BALL)));
         }
 
         if (tag.contains(KEY_GRINDING_BALL_DAMAGE)) {
-            grindingBallDamage = tag.getInt(KEY_GRINDING_BALL_DAMAGE);
+            grindingBallDamage = tag.getIntOr(KEY_GRINDING_BALL_DAMAGE, 0);
         }
     }
 

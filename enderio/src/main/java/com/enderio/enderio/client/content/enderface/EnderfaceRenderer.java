@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.enderface;
 
+import net.minecraft.util.ARGB;
 import com.enderio.enderio.api.travel.TravelRenderer;
 import com.enderio.enderio.client.foundation.renderer.OutlineBuffer;
 import com.enderio.enderio.client.foundation.renderer.OutlineRenderType;
@@ -9,10 +10,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class EnderfaceRenderer implements TravelRenderer<EnderfaceTravelTarget> {
@@ -49,8 +49,8 @@ public class EnderfaceRenderer implements TravelRenderer<EnderfaceTravelTarget> 
             lineType = VERY_BOLD_LINES;
         }
         VertexConsumer lines = buffer.getBuffer(lineType);
-        LevelRenderer.renderLineBox(poseStack, lines, 0, 0, 0, 1, 1, 1, FastColor.ARGB32.red(color) / 255F,
-                FastColor.ARGB32.green(color) / 255F, FastColor.ARGB32.blue(color) / 255F, 1);
+        LevelRenderer.renderLineBox(poseStack, lines, 0, 0, 0, 1, 1, 1, ARGB.red(color) / 255F,
+                ARGB.green(color) / 255F, ARGB.blue(color) / 255F, 1);
 
         minecraft.renderBuffers().bufferSource().endBatch();
     }

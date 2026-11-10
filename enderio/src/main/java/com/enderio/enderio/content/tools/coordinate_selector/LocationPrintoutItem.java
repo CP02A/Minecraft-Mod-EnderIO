@@ -8,7 +8,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -36,13 +35,13 @@ public class LocationPrintoutItem extends Item {
             if (context.getPlayer() instanceof ServerPlayer serverPlayer) {
                 handleRightClick(serverPlayer, optionalSelection.get(), context.getItemInHand());
             }
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.useOn(context);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         ItemStack itemInHand = player.getItemInHand(usedHand);
         Optional<CoordinateSelection> optionalSelection = getSelection(itemInHand);
         if (optionalSelection.isPresent() && player.isCrouching()) {
@@ -50,7 +49,7 @@ public class LocationPrintoutItem extends Item {
                 CoordinateSelection selection = optionalSelection.get();
                 handleRightClick(serverPlayer, selection, itemInHand);
             }
-            return InteractionResultHolder.sidedSuccess(itemInHand, level.isClientSide());
+            return InteractionResult.SUCCESS.heldItemTransformedTo(itemInHand);
         }
         return super.use(level, player, usedHand);
     }

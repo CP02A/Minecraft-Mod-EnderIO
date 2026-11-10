@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.limited;
 
+import net.minecraft.world.inventory.ContainerInput;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.core.common.network.menu.BoolSyncSlot;
 import com.enderio.core.common.network.menu.EnumSyncSlot;
@@ -10,7 +11,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.LogicalSide;
@@ -119,9 +119,9 @@ public class LimitedItemFilterMenu extends AbstractFilterMenu<LimitedItemFilter>
     }
 
     @Override
-    public void doClick(int slotId, int button, ClickType clickType, Player player) {
+    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && slotId < slots.size() && getSlot(slotId) instanceof LimitedItemFilterSlot limitedSlot) {
-            if (clickType != ClickType.PICKUP && clickType != ClickType.QUICK_MOVE) {
+            if (clickType != ContainerInput.PICKUP && clickType != ContainerInput.QUICK_MOVE) {
                 return;
             }
 

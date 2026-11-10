@@ -229,7 +229,7 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
             if (inventory != null && layout != null) {
                 inventory.setStackInSlot(layout.getCapacitorSlot(), stack.copyWithCount(1));
                 stack.shrink(1);
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -339,7 +339,7 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         var energyStorage = getEnergyStorage();
         if (energyStorage instanceof MachineEnergyStorage storage && tag.contains(MachineNBTKeys.ENERGY)) {
-            storage.deserializeNBT(lookupProvider, tag.getCompound(MachineNBTKeys.ENERGY));
+            storage.deserializeNBT(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ENERGY));
         }
 
         super.loadAdditional(tag, lookupProvider);

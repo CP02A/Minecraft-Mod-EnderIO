@@ -204,12 +204,12 @@ public class StirlingGeneratorBlockEntity extends PoweredMachineBlockEntity {
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
 
-        if (tag.contains(MachineNBTKeys.BURN_TIME, CompoundTag.TAG_INT)) {
-            burnTime = tag.getInt(MachineNBTKeys.BURN_TIME);
+        if (tag.contains(MachineNBTKeys.BURN_TIME)) {
+            burnTime = tag.getIntOr(MachineNBTKeys.BURN_TIME, 0);
         }
 
-        if (tag.contains(MachineNBTKeys.BURN_DURATION, CompoundTag.TAG_INT)) {
-            burnDuration = tag.getInt(MachineNBTKeys.BURN_DURATION);
+        if (tag.contains(MachineNBTKeys.BURN_DURATION)) {
+            burnDuration = tag.getIntOr(MachineNBTKeys.BURN_DURATION, 0);
         }
 
         updateMachineState(MachineState.NO_POWER, false);

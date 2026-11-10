@@ -13,7 +13,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -89,7 +89,7 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
     // TODO: HOUSEKEEPING?: This should probably be converted to a capability.
     protected void readPaint(CompoundTag tag) {
         if (tag.contains(EIONBTKeys.PAINT)) {
-            paint = PaintUtils.getBlockFromRL(tag.getString(EIONBTKeys.PAINT));
+            paint = PaintUtils.getBlockFromRL(tag.getStringOr(EIONBTKeys.PAINT, ""));
             if (level != null) {
                 if (level.isClientSide()) {
                     requestModelDataUpdate();

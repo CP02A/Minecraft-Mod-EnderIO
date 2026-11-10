@@ -2,17 +2,14 @@ package com.enderio.enderio.foundation.inventory;
 
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.foundation.state.MachineState;
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import com.enderio.core.common.transfer.IItemHandler;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 import java.util.function.IntConsumer;
 
@@ -21,8 +18,6 @@ import java.util.function.IntConsumer;
  * Configured and controlled by a machine's {@link IOConfigurable} and a {@link MachineInventoryLayout}.
  */
 public class MachineInventory extends ItemStackHandler {
-
-    private static final Logger LOGGER = LogUtils.getLogger();
 
     private final IOConfigurable ioConfigurable;
     private final MachineInventoryLayout layout;
@@ -144,17 +139,8 @@ public class MachineInventory extends ItemStackHandler {
     // TODO: Ender IO 8 - Look at this again.
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
-        ListTag slotTags = tag.getList("Items", ListTag.TAG_COMPOUND);
-
-        for (int i = 0; i < slotTags.size(); i++) {
-            CompoundTag itemTags = slotTags.getCompound(i);
-            int slot = itemTags.getInt("Slot");
-            if (slot >= 0 && slot < layout.getSlotCount()) {
-                ItemStack.parse(provider, itemTags).ifPresent((stack) -> this.stacks.set(slot, stack));
-            } else {
-                LOGGER.warn("Skipping item from slot {}, as it is outside the bounds of the inventory.", slot);
-            }
-        }
+        readItems(provider, tag);
+        onLoad();
     }
 
     private record Wrapped(MachineInventory master, @Nullable Direction side) implements IItemHandler {

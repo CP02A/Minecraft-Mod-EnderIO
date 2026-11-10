@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import net.minecraft.core.UUIDUtil;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.api.io.IOMode;
@@ -31,7 +32,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -44,8 +45,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -488,10 +489,10 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     // region Wrenchable Implementation
 
     @Override
-    public ItemInteractionResult onWrenched(UseOnContext context) {
+    public InteractionResult onWrenched(UseOnContext context) {
         var player = context.getPlayer();
         if (player == null || level == null) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         // Holding shift
@@ -514,7 +515,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
 
             // TODO: custom sound when sound manager is up and running??
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         } else {
             if (level.isClientSide()) {
                 if (isIOConfigMutable()) {
@@ -522,7 +523,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
                 }
             }
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
     }
 
@@ -568,7 +569,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         }
 
         if (owner != null) {
-            tag.putUUID(MachineNBTKeys.OWNER, this.owner);
+            tag.store(MachineNBTKeys.OWNER, UUIDUtil.CODEC, this.owner);
         }
     }
 
@@ -578,7 +579,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         super.loadAdditional(tag, registries);
 
         if (hasInventory() && tag.contains(MachineNBTKeys.ITEMS)) {
-            inventory.deserializeNBT(registries, tag.getCompound(MachineNBTKeys.ITEMS));
+            inventory.deserializeNBT(registries, tag.getCompoundOrEmpty(MachineNBTKeys.ITEMS));
         }
 
         // Supports old attachments.
@@ -592,7 +593,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
             ioConfig = getData(EIOAttachments.IO_CONFIG);
             removeData(EIOAttachments.IO_CONFIG);
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
-            ioConfig = IOConfig.parseOptional(registries, tag.getCompound(MachineNBTKeys.IO_CONFIG));
+            ioConfig = IOConfig.parseOptional(registries, tag.getCompoundOrEmpty(MachineNBTKeys.IO_CONFIG));
 
             if (level != null && level.isClientSide()) {
                 clientIOConfigChanged();
@@ -611,7 +612,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         }
 
         if (tag.contains(MachineNBTKeys.OWNER)) {
-            owner = tag.getUUID(MachineNBTKeys.OWNER);
+            owner = tag.read(MachineNBTKeys.OWNER, UUIDUtil.CODEC).orElse(null);
         }
     }
 

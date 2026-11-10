@@ -272,15 +272,15 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
     @Override
     public void deserializeNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
         // TODO: Exception handling
-        recipe = loadRecipe(Identifier.parse(nbt.getString(KEY_RECIPE_ID)));
-        progressMade = nbt.getInt(KEY_PROGRESS_MADE);
-        progressRequired = nbt.getInt(KEY_PROGRESS_REQUIRED);
-        hasConsumedInputs = nbt.getBoolean(KEY_HAS_COLLECTED_INPUTS);
-        isComplete = nbt.getBoolean(KEY_IS_COMPLETE);
+        recipe = loadRecipe(Identifier.parse(nbt.getStringOr(KEY_RECIPE_ID, "")));
+        progressMade = nbt.getIntOr(KEY_PROGRESS_MADE, 0);
+        progressRequired = nbt.getIntOr(KEY_PROGRESS_REQUIRED, 0);
+        hasConsumedInputs = nbt.getBooleanOr(KEY_HAS_COLLECTED_INPUTS, false);
+        isComplete = nbt.getBooleanOr(KEY_IS_COMPLETE, false);
 
-        hasDeterminedOutputs = nbt.getBoolean(KEY_HAS_DETERMINED_OUTPUTS);
+        hasDeterminedOutputs = nbt.getBooleanOr(KEY_HAS_DETERMINED_OUTPUTS, false);
         if (hasDeterminedOutputs) {
-            ListTag outputsNbt = nbt.getList(KEY_OUTPUTS, Tag.TAG_COMPOUND);
+            ListTag outputsNbt = nbt.getListOrEmpty(KEY_OUTPUTS);
             outputs = new ArrayList<>();
             for (Tag tag : outputsNbt) {
                 outputs.add(OutputStack.fromNBT(lookupProvider, (CompoundTag) tag));

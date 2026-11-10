@@ -24,7 +24,7 @@ public class HangGliderItem extends Item /* implements Equipable */ {
 //            player.awardStat(Stats.CLEAN_ARMOR);
 //            player.setItemInHand(context.getHand(), ItemUtils.createFilledResult(context.getItemInHand(), player, EIOItems.GLIDER.asStack()));
 //            LayeredCauldronBlock.lowerFillLevel(blockState, context.getLevel(), context.getClickedPos()); context.getItemInHand().shrink(1);
-//            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+//            return InteractionResult.SUCCESS;
 //        }
         return super.useOn(context);
     }

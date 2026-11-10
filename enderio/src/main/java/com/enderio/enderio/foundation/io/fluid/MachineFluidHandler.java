@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.io.fluid;
 
+import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.CoreNBTKeys;
 import com.enderio.enderio.api.io.IOConfigurable;
 import net.minecraft.core.Direction;
@@ -8,7 +9,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.enderio.core.common.util.INBTSerializable;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
@@ -263,7 +264,7 @@ public class MachineFluidHandler implements IFluidHandler, INBTSerializable<Comp
         for (int i = 0; i < getTanks(); i++) {
             CompoundTag tankTag = new CompoundTag();
             tankTag.putInt(TANK_INDEX, i);
-            tankTag.put(TANK_CONTENTS, stacks.get(i).saveOptional(lookupProvider));
+            tankTag.put(TANK_CONTENTS, StackNBT.saveOptional(lookupProvider, stacks.get(i)));
             nbtTagList.add(tankTag);
         }
         CompoundTag nbt = new CompoundTag();
@@ -273,11 +274,11 @@ public class MachineFluidHandler implements IFluidHandler, INBTSerializable<Comp
 
     @Override
     public void deserializeNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
-        ListTag tagList = nbt.getList(CoreNBTKeys.TANKS, Tag.TAG_COMPOUND);
+        ListTag tagList = nbt.getListOrEmpty(CoreNBTKeys.TANKS);
         for (int i = 0; i < tagList.size(); i++) {
-            CompoundTag tankTag = tagList.getCompound(i);
-            int index = tankTag.getInt(TANK_INDEX);
-            stacks.set(index, FluidStack.parseOptional(lookupProvider, tankTag.getCompound(TANK_CONTENTS)));
+            CompoundTag tankTag = tagList.getCompoundOrEmpty(i);
+            int index = tankTag.getIntOr(TANK_INDEX, 0);
+            stacks.set(index, StackNBT.parseFluidOptional(lookupProvider, tankTag.get(TANK_CONTENTS)));
         }
     }
 

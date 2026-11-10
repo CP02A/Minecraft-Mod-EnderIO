@@ -15,7 +15,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -343,9 +343,9 @@ public class ConduitBreakTests {
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EIOItems.YETA_WRENCH.get()));
 
-        ItemInteractionResult result = bundle(helper).onWrenched(
+        InteractionResult result = bundle(helper).onWrenched(
             new UseOnContext(player, InteractionHand.MAIN_HAND, (BlockHitResult) player.pick(player.blockInteractionRange() + 5, 0.0f, false)));
-        if (result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+        if (result == InteractionResult.TRY_WITH_EMPTY_HAND) {
             throw new GameTestAssertException("Wrenching a conduit was not handled.");
         }
     }

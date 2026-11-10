@@ -136,7 +136,7 @@ public class EnchanterBlockEntity extends EnderBlockEntity implements MenuProvid
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
-        inventory.deserializeNBT(lookupProvider, tag.getCompound(MachineNBTKeys.ITEMS));
+        inventory.deserializeNBT(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ITEMS));
     }
 
     @Override

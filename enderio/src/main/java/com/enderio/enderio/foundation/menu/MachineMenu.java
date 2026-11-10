@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.menu;
 
+import net.minecraft.world.inventory.ContainerInput;
 import com.enderio.core.common.menu.BaseBlockEntityMenu;
 import com.enderio.core.common.network.menu.EnumSyncSlot;
 import com.enderio.enderio.api.io.RedstoneControl;
@@ -10,7 +11,6 @@ import com.enderio.enderio.foundation.state.MachineState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -244,10 +244,10 @@ public abstract class MachineMenu<T extends MachineBlockEntity> extends BaseBloc
 
     // Overrides the swapping behaviour. Required for ghost slots to prevent duping
     @Override
-    public void doClick(int slotId, int button, ClickType clickType, Player player) {
+    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && slotId < slots.size() && getSlot(slotId) instanceof GhostMachineSlot ghostSlot) {
             // Only allow PICKUP (click) or QUICK_MOVE (shift + click) events.
-            if (clickType != ClickType.PICKUP && clickType != ClickType.QUICK_MOVE) {
+            if (clickType != ContainerInput.PICKUP && clickType != ContainerInput.QUICK_MOVE) {
                 return;
             }
 

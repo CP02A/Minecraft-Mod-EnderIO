@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block;
 
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
@@ -11,7 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +26,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.apache.commons.lang3.NotImplementedException;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 
 public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T> {
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public MachineBlock(Supplier<BlockEntityType<? extends T>> typeSupplier, Properties properties) {
         super(typeSupplier, properties);
@@ -89,7 +89,7 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
                     serverPlayer.openMenu(menuProvider, pos);
                 }
 
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -106,7 +106,7 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hitResult) {
         if (!player.getAbilities().instabuild) {
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
@@ -120,7 +120,7 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
                     Soul soul = soulHandler.getSoulInSlot(i);
                     if (soulBindable.isSoulValid(soul)) {
                         soulBindable.bindSoul(soul.copy());
-                        return ItemInteractionResult.SUCCESS;
+                        return InteractionResult.SUCCESS;
                     }
                 }
             }

@@ -294,7 +294,7 @@ public class AlloySmelterBlockEntity extends PoweredMachineBlockEntity {
         @Override
         public void deserializeNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
             super.deserializeNBT(lookupProvider, nbt);
-            inputsConsumed = nbt.getInt(MachineNBTKeys.PROCESSED_INPUTS);
+            inputsConsumed = nbt.getIntOr(MachineNBTKeys.PROCESSED_INPUTS, 0);
         }
 
         @Override
@@ -351,7 +351,7 @@ public class AlloySmelterBlockEntity extends PoweredMachineBlockEntity {
 
         // TODO: EnderIO 8 - swap to serializing the enum name.
         try {
-            mode = AlloySmelterMode.values()[tag.getInt(MachineNBTKeys.MACHINE_MODE)];
+            mode = AlloySmelterMode.values()[tag.getIntOr(MachineNBTKeys.MACHINE_MODE, 0)];
         } catch (IndexOutOfBoundsException ex) { // In case something happens in the future.
             LOGGER.error("Invalid alloy smelter mode loaded from NBT. Ignoring.");
         }

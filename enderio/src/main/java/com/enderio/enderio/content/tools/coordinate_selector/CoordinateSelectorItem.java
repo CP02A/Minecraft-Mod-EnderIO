@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +27,7 @@ public class CoordinateSelectorItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         if (!checkPaper(player)) {
             return super.use(level, player, hand);
@@ -55,7 +54,7 @@ public class CoordinateSelectorItem extends Item {
             openMenu(serverPlayer, level, hitResult.getBlockPos());
         }
 
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+        return InteractionResult.SUCCESS.heldItemTransformedTo(itemstack);
     }
 
     @Override
@@ -65,7 +64,7 @@ public class CoordinateSelectorItem extends Item {
                 openMenu(serverPlayer, context.getLevel(), context.getClickedPos());
             }
 
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         return super.useOn(context);
