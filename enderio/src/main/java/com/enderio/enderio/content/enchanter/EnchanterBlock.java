@@ -1,7 +1,6 @@
 package com.enderio.enderio.content.enchanter;
 
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class EnchanterBlock extends Block implements EntityBlock {
 
-    private static final MapCodec<EnchanterBlock> CODEC = simpleCodec(EnchanterBlock::new);
 
     private static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -42,10 +40,6 @@ public class EnchanterBlock extends Block implements EntityBlock {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    @Override
-    protected MapCodec<EnchanterBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,

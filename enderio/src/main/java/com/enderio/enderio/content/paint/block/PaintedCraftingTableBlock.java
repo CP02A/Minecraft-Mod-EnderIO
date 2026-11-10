@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint.block;
 
+import net.minecraft.world.level.BlockAndLightGetter;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.content.paint.block.entity.SinglePaintedBlockEntity;
 import com.enderio.enderio.init.EIOBlocks;
@@ -54,12 +55,12 @@ public class PaintedCraftingTableBlock extends CraftingTableBlock implements Ent
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         return getPaintedStack(level, pos, this);
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState,
         @Nullable BlockPos queryPos) {
         if (level.getBlockEntity(pos) instanceof PaintedBlockEntity painted) {
             Optional<Block> paint = painted.getPrimaryPaint();

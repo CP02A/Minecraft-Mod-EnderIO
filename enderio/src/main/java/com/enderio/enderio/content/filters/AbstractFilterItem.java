@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.filters;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.InteractionResult;
 import com.enderio.enderio.api.filter.FilterMenuProvider;
 import com.enderio.enderio.init.EIODataComponents;
@@ -88,13 +90,13 @@ public abstract class AbstractFilterItem<T> extends Item implements FilterMenuPr
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
 
         var filter = stack.getOrDefault(dataComponentType(), defaultFilter());
         if (filter.equals(defaultFilter())) {
             // Add helpful hint for unconfigured filters
-            tooltipComponents.add(FiltersLang.UNCONFIGURED_HINT);
+            tooltipComponents.accept(FiltersLang.UNCONFIGURED_HINT);
         }
     }
 

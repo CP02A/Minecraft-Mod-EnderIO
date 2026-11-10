@@ -39,9 +39,8 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
         return List.of(OutputStack.of(output.copy()));
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY, inputs.toArray(new Ingredient[0]));
+        public List<Ingredient> getIngredients() {
+        return List.of( inputs.toArray(new Ingredient[0]));
     }
 
     @Override
@@ -55,12 +54,12 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<SlicingRecipe> getSerializer() {
         return EIORecipes.SLICING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<SlicingRecipe> getType() {
         return EIORecipes.SLICING.type().get();
     }
 
@@ -81,10 +80,10 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
         }
     }
 
-    public static class Serializer implements RecipeSerializer<SlicingRecipe> {
+    public static final class Serializer {
         public static final MapCodec<SlicingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(ItemStack.CODEC.fieldOf("output").forGetter(SlicingRecipe::output),
-                        new ValidatingListCodec<>(Ingredient.LIST_CODEC, 6).fieldOf("inputs")
+                        new ValidatingListCodec<>(Ingredient.CODEC.listOf(), 6).fieldOf("inputs")
                                 .forGetter(SlicingRecipe::inputs),
                         Codec.INT.fieldOf("energy").forGetter(SlicingRecipe::energy))
                 .apply(instance, SlicingRecipe::new));
@@ -93,15 +92,5 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
                 ItemStack.STREAM_CODEC, SlicingRecipe::output,
                 Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), SlicingRecipe::inputs, ByteBufCodecs.INT,
                 SlicingRecipe::energy, SlicingRecipe::new);
-
-        @Override
-        public MapCodec<SlicingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, SlicingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

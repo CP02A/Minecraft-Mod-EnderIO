@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block.legacy;
 
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity;
 import com.mojang.serialization.Codec;
@@ -43,11 +44,6 @@ public class LegacyMachineBlock extends BaseEntityBlock {
                             () -> (BlockEntityType<? extends LegacyMachineBlockEntity>) blockEntityTypeHolder.value()),
                     sup -> DataResult.success(sup.get().builtInRegistryHolder()));
 
-    private static final MapCodec<LegacyMachineBlock> CODEC = RecordCodecBuilder
-            .mapCodec(instance -> instance
-                    .group(BLOCK_ENTITY_TYPE_CODEC.fieldOf("block_entity_type")
-                            .forGetter(output -> output.blockEntityType), propertiesCodec())
-                    .apply(instance, LegacyMachineBlock::new));
 
     private final Supplier<BlockEntityType<? extends LegacyMachineBlockEntity>> blockEntityType;
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -72,10 +68,6 @@ public class LegacyMachineBlock extends BaseEntityBlock {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    @Override
-    protected MapCodec<? extends LegacyMachineBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
@@ -137,12 +129,12 @@ public class LegacyMachineBlock extends BaseEntityBlock {
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos,
+    protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos,
             @Nullable Direction direction) {
         if (level.getBlockEntity(pos) instanceof LegacyMachineBlockEntity machineBlock) {
             return machineBlock.supportsRedstoneControl();
         }
-        return super.canConnectRedstone(state, level, pos, direction);
+        return super.shouldRedstoneWireConnectTo(state, level, pos, direction);
     }
 
     @Override
@@ -156,10 +148,10 @@ public class LegacyMachineBlock extends BaseEntityBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.getBlockEntity(pos) instanceof LegacyMachineBlockEntity machineBlock) {
-            machineBlock.neighborChanged(state, level, pos, neighborPos);
+            machineBlock.neighborChanged(state, level, pos, null);
         }
     }
 

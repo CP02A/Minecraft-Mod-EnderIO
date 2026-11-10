@@ -28,7 +28,7 @@ public class ConduitSorter {
     public static void serverSortTypes(ServerStartedEvent event) {
         var conduitRegistry = event.getServer()
                 .registryAccess()
-                .registryOrThrow(EnderIORegistries.Keys.CONDUIT);
+                .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
         sortTypes(conduitRegistry);
     }
 
@@ -36,7 +36,7 @@ public class ConduitSorter {
     public static void clientSortTypes(ClientPlayerNetworkEvent.LoggingIn event) {
         var conduitRegistry = event.getPlayer()
                 .registryAccess()
-                .registryOrThrow(EnderIORegistries.Keys.CONDUIT);
+                .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
         sortTypes(conduitRegistry);
     }
 

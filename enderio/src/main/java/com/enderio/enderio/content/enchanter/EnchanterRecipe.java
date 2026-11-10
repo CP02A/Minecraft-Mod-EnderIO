@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.enchanter;
 
+import com.enderio.core.common.recipes.EnderRecipe;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import com.enderio.enderio.init.EIORecipes;
 import com.mojang.serialization.MapCodec;
@@ -28,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * A recipe for the enchanter.
  */
 public record EnchanterRecipe(Holder<Enchantment> enchantment, int costMultiplier, SizedIngredient input)
-        implements Recipe<EnchanterRecipe.Input> {
+        implements EnderRecipe<EnchanterRecipe.Input> {
 
     // region Calculations
 
@@ -118,32 +119,22 @@ public record EnchanterRecipe(Holder<Enchantment> enchantment, int costMultiplie
     }
 
     @Override
-    public ItemStack assemble(Input recipeInput, HolderLookup.Provider lookupProvider) {
+    public ItemStack assemble(Input recipeInput) {
         return getBookForLevel(getEnchantmentLevel(recipeInput.getItem(1).getCount()));
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
+    
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
         return ItemStack.EMPTY;
     }
 
     @Override
-    public boolean isSpecial() {
-        return true;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<EnchanterRecipe> getSerializer() {
         return EIORecipes.ENCHANTING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<EnchanterRecipe> getType() {
         return EIORecipes.ENCHANTING.type().get();
     }
 
@@ -165,28 +156,18 @@ public record EnchanterRecipe(Holder<Enchantment> enchantment, int costMultiplie
         }
     }
 
-    public static class Serializer implements RecipeSerializer<EnchanterRecipe> {
+    public static final class Serializer {
         public static final MapCodec<EnchanterRecipe> CODEC = RecordCodecBuilder
                 .mapCodec(inst -> inst
                         .group(Enchantment.CODEC.fieldOf("enchantment").forGetter(EnchanterRecipe::enchantment),
                                 ExtraCodecs.POSITIVE_INT.fieldOf("cost_multiplier")
                                         .forGetter(EnchanterRecipe::costMultiplier),
-                                SizedIngredient.FLAT_CODEC.fieldOf("input").forGetter(EnchanterRecipe::input))
+                                SizedIngredient.NESTED_CODEC.fieldOf("input").forGetter(EnchanterRecipe::input))
                         .apply(inst, EnchanterRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, EnchanterRecipe> STREAM_CODEC = StreamCodec.composite(
                 Enchantment.STREAM_CODEC, EnchanterRecipe::enchantment, ByteBufCodecs.INT,
                 EnchanterRecipe::costMultiplier, SizedIngredient.STREAM_CODEC, EnchanterRecipe::input,
                 EnchanterRecipe::new);
-
-        @Override
-        public MapCodec<EnchanterRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, EnchanterRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

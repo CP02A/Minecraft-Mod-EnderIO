@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.vanilla;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
 import com.enderio.enderio.api.soul.storage.SoulHandler;
@@ -21,7 +22,7 @@ public class VanillaCompat {
 
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        for (var spawnEgg : SpawnEggItem.eggs()) {
+        for (var spawnEgg : BuiltInRegistries.ITEM.stream().filter(item -> item instanceof SpawnEggItem).toList()) {
             event.registerItem(EnderIOCapabilities.SOUL_BINDABLE_ITEM, SPAWN_EGG_BINDABLE_PROVIDER, spawnEgg);
             event.registerItem(EnderIOCapabilities.SOUL_HANDLER_ITEM, SPAWN_EGG_HANDLER_PROVIDER, spawnEgg);
         }

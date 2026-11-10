@@ -68,7 +68,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
@@ -145,6 +145,13 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
     public ConduitBundleBlockEntity(BlockPos worldPosition, BlockState blockState) {
         super(EIOBlockEntities.CONDUIT.get(), worldPosition, blockState);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        // Wipe out all conduits and facades before the block is removed - this sends the relevant notifications to neighboring conduits
+        // TODO: I think conduits would do well to interact over capabilities instead of relying on manual block entity manipulation.
+        clearContent();
     }
 
     @Override
@@ -660,7 +667,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         if (!hasConduitStrict(conduit)) {
-            if (!FMLLoader.isProduction()) {
+            if (!FMLEnvironment.isProduction()) {
                 throw new IllegalArgumentException(
                         "Conduit: " + conduit.getRegisteredName() + " is not present in conduit bundle "
                                 + Arrays.toString(conduits.stream().map(Holder::getRegisteredName).toArray()));

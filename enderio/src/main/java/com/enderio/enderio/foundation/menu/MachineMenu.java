@@ -244,7 +244,7 @@ public abstract class MachineMenu<T extends MachineBlockEntity> extends BaseBloc
 
     // Overrides the swapping behaviour. Required for ghost slots to prevent duping
     @Override
-    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && slotId < slots.size() && getSlot(slotId) instanceof GhostMachineSlot ghostSlot) {
             // Only allow PICKUP (click) or QUICK_MOVE (shift + click) events.
             if (clickType != ContainerInput.PICKUP && clickType != ContainerInput.QUICK_MOVE) {
@@ -258,6 +258,6 @@ public abstract class MachineMenu<T extends MachineBlockEntity> extends BaseBloc
             }
         }
 
-        super.doClick(slotId, button, clickType, player);
+        super.clicked(slotId, button, clickType, player);
     }
 }

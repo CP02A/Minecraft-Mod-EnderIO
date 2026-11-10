@@ -55,13 +55,13 @@ public class PaintedSandEntity extends FallingBlockEntity implements IEntityWith
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         Block block = getPaint();
         // TODO: 1.21: Check this RL creation
-        buffer.writeResourceLocation(block != null ? Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(block)) : Identifier.fromNamespaceAndPath("", ""));
+        buffer.writeIdentifier(block != null ? Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(block)) : Identifier.fromNamespaceAndPath("", ""));
     }
 
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf additionalData) {
-        Identifier rl = additionalData.readResourceLocation();
-        Block block = BuiltInRegistries.BLOCK.get(rl);
+        Identifier rl = additionalData.readIdentifier();
+        Block block = BuiltInRegistries.BLOCK.getValue(rl);
         if (block != Blocks.AIR) {
             setPaint(block);
         }

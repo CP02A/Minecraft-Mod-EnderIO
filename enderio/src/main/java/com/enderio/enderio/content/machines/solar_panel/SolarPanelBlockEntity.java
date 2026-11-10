@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import com.enderio.core.common.transfer.TransferAdapters;
+import net.minecraft.world.entity.EntityTypes;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
@@ -36,14 +40,14 @@ import java.util.Set;
 
 public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindable {
 
-    public static final ICapabilityProvider<SolarPanelBlockEntity, Direction, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
-        be, side) -> side != Direction.UP ? be.energyStorage : null;
+    public static final ICapabilityProvider<SolarPanelBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
+        be, side) -> side != Direction.UP ? TransferAdapters.exposeEnergy(be.energyStorage, be.node.getNetwork()) : null;
     
     private final ISolarPanelTier tier;
     private final SolarPanelNode node;
     private final SolarPanelEnergyStorage energyStorage;
 
-    private final Map<Direction, BlockCapabilityCache<IEnergyStorage, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockCapabilityCache<EnergyHandler, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
     private final Set<IEnergyStorage> validPushTargetCache = new HashSet<>();
     private boolean isValidPushTargetCacheDirty = true;
 
@@ -104,7 +108,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
     }
 
     @Override
-    public void neighborChanged(Block neighborBlock, BlockPos neighborPos) {
+    public void neighborChanged(Block neighborBlock, @Nullable BlockPos neighborPos) {
         super.neighborChanged(neighborBlock, neighborPos);
 
         if (!level.isClientSide()) {
@@ -120,7 +124,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
                     continue;
                 }
 
-                var energyStorage = energyStorageCaches.get(side).getCapability();
+                var energyStorage = TransferAdapters.wrapEnergy(energyStorageCaches.get(side).getCapability());
                 if (energyStorage != null && energyStorage.canReceive()) {
                     validPushTargetCache.add(energyStorage);
                 }
@@ -147,7 +151,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
 
     @Override
     public boolean isSoulValid(Soul soul) {
-        return soul.isEmpty() || soul.entityType() == EntityType.PHANTOM;
+        return soul.isEmpty() || soul.entityType() == EntityTypes.PHANTOM;
     }
 
     @Override

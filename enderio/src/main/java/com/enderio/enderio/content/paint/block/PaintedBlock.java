@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint.block;
 
+import net.minecraft.world.level.BlockAndLightGetter;
 import com.enderio.enderio.content.paint.BlockPaintData;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.init.EIODataComponents;
@@ -36,7 +37,7 @@ public interface PaintedBlock extends IBlockExtension {
     }
 
     @Override
-    default boolean shouldDisplayFluidOverlay(BlockState state, BlockAndTintGetter level, BlockPos pos, FluidState fluidState) {
+    default boolean shouldDisplayFluidOverlay(BlockState state, BlockAndLightGetter level, BlockPos pos, FluidState fluidState) {
         return getPaintState(level, pos).shouldDisplayFluidOverlay(level, pos, fluidState);
     }
 

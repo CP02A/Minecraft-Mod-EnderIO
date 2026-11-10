@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.armory;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.init.EIOBlocks;
@@ -12,30 +13,28 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
-public class DarkSteelSwordItem extends SwordItem implements AdvancedTooltipProvider, IDarkSteelItem {
+public class DarkSteelSwordItem extends Item implements AdvancedTooltipProvider, IDarkSteelItem {
     public DarkSteelSwordItem(Properties properties) {
-        super(DarkSteelTiers.DARK_STEEL_TIER,
-                properties.attributes(createAttributes(DarkSteelTiers.DARK_STEEL_TIER, 3, -2.4F))
-                        .component(EIODataComponents.TRAVEL_ITEM, false));
+        super(properties.sword(DarkSteelTiers.DARK_STEEL_TIER, 3, -2.4F).component(EIODataComponents.TRAVEL_ITEM, false));
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         // Temporary head drop logic
-        if (target.isDeadOrDying() && target.level().random.nextFloat() < 0.07) {
+        if (target.isDeadOrDying() && target.level().getRandom().nextFloat() < 0.07) {
             Optional<ItemStack> skull = getSkull(target);
             skull.ifPresent(itemStack -> Containers.dropItemStack(attacker.level(), attacker.position().x,
                 attacker.position().y, attacker.position().z, itemStack));
         }
 
-        return super.hurtEnemy(stack, target, attacker);
+        super.hurtEnemy(stack, target, attacker);
     }
 
     @Override
@@ -49,32 +48,32 @@ public class DarkSteelSwordItem extends SwordItem implements AdvancedTooltipProv
     }
 
     private static Optional<ItemStack> getSkull(LivingEntity target) {
-        if (target.getType() == EntityType.SKELETON || target.getType() == EntityType.STRAY) {
+        if (target.getType() == EntityTypes.SKELETON || target.getType() == EntityTypes.STRAY) {
             return Optional.of(new ItemStack(Items.SKELETON_SKULL));
         }
-        if (target.getType() == EntityType.ZOMBIE || target.getType() == EntityType.DROWNED
-                || target.getType() == EntityType.HUSK || target.getType() == EntityType.ZOMBIE_VILLAGER) {
+        if (target.getType() == EntityTypes.ZOMBIE || target.getType() == EntityTypes.DROWNED
+                || target.getType() == EntityTypes.HUSK || target.getType() == EntityTypes.ZOMBIE_VILLAGER) {
             return Optional.of(new ItemStack(Items.ZOMBIE_HEAD));
         }
-        if (target.getType() == EntityType.WITHER_SKELETON) {
+        if (target.getType() == EntityTypes.WITHER_SKELETON) {
             return Optional.of(new ItemStack(Items.WITHER_SKELETON_SKULL));
         }
-        if (target.getType() == EntityType.CREEPER) {
+        if (target.getType() == EntityTypes.CREEPER) {
             return Optional.of(new ItemStack(Items.CREEPER_HEAD));
         }
-        if (target.getType() == EntityType.ENDER_DRAGON) {
+        if (target.getType() == EntityTypes.ENDER_DRAGON) {
             return Optional.of(new ItemStack(Items.DRAGON_HEAD));
         }
-        if (target.getType() == EntityType.ENDERMAN) {
+        if (target.getType() == EntityTypes.ENDERMAN) {
             return Optional.of(new ItemStack(EIOBlocks.ENDERMAN_HEAD));
         }
-        if (target.getType() == EntityType.PIGLIN || target.getType() == EntityType.PIGLIN_BRUTE
-                || target.getType() == EntityType.ZOMBIFIED_PIGLIN) {
+        if (target.getType() == EntityTypes.PIGLIN || target.getType() == EntityTypes.PIGLIN_BRUTE
+                || target.getType() == EntityTypes.ZOMBIFIED_PIGLIN) {
             return Optional.of(new ItemStack(Items.PIGLIN_HEAD));
         }
         if (target instanceof Player player) {
             ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
-            stack.set(DataComponents.PROFILE, new ResolvableProfile(player.getGameProfile()));
+            stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(player.getGameProfile()));
             return Optional.of(stack);
         }
         return Optional.empty();

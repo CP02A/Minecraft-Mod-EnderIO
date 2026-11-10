@@ -6,7 +6,9 @@ import com.enderio.enderio.foundation.tag.EIOTags;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -27,25 +29,26 @@ public class BrokenSpawnerLootModifier extends LootModifier {
      *
      * @param conditionsIn the ILootConditions that need to be matched before the loot is modified.
      */
-    public BrokenSpawnerLootModifier(LootItemCondition[] conditionsIn) {
-        super(conditionsIn);
+    public BrokenSpawnerLootModifier(Optional<Holder<LootItemCondition>> conditionsIn, int priority) {
+        super(conditionsIn, priority);
     }
 
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        BlockEntity entity = context.getParamOrNull(LootContextParams.BLOCK_ENTITY);
+        BlockEntity entity = context.getOptional(LootContextParams.BLOCK_ENTITY);
         if (entity == null) {
             return generatedLoot;
         }
         if (entity instanceof SpawnerBlockEntity spawnerBlockEntity) {
-            if (!context.getParam(LootContextParams.TOOL).is(EIOTags.Items.BROKEN_SPAWNER_BLACKLIST)) {
+            ItemStack tool = context.getOptional(LootContextParams.TOOL);
+            if (tool != null && !tool.is(EIOTags.Items.BROKEN_SPAWNER_BLACKLIST)) {
                 if (context.getRandom().nextFloat() < BaseConfig.COMMON.BLOCKS.BROKEN_SPAWNER_DROP_CHANCE.get()) {
                     BaseSpawner spawner = spawnerBlockEntity.getSpawner();
                     CompoundTag entityTag = spawner.nextSpawnData.getEntityToSpawn();
 
                     // TODO: should we be copying the entire entity tag?
-                    if (entityTag.contains(Entity.ID_TAG)) {
-                        Identifier type = Identifier.parse(entityTag.getString(Entity.ID_TAG));
+                    if (entityTag.contains(Entity.TAG_ID)) {
+                        Identifier type = Identifier.parse(entityTag.getStringOr(Entity.TAG_ID, ""));
                         ItemStack brokenSpawner = BrokenSpawnerItem.forSoul(Soul.of(type));
                         generatedLoot.add(brokenSpawner);
                     }

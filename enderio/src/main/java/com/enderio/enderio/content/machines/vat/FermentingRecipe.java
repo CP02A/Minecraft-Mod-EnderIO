@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.vat;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.enderio.foundation.MachineRecipe;
 import com.enderio.enderio.foundation.datamap.VatReagent;
@@ -74,15 +75,14 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
             (firstInput.is(secondReagent) && secondInput.is(firstReagent));
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY,
-            Ingredient.of(firstReagent),
-            Ingredient.of(secondReagent));
+        public List<Ingredient> getIngredients() {
+        return List.of(
+            Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(firstReagent)),
+            Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(secondReagent)));
     }
 
     public static double getModifier(ItemStack stack, TagKey<Item> reagent) {
-        var map = stack.getItemHolder().getData(VatReagent.DATA_MAP);
+        var map = stack.typeHolder().getData(VatReagent.DATA_MAP);
         if (map != null) {
             return map.getOrDefault(reagent, 1D);
         }
@@ -90,12 +90,12 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<FermentingRecipe> getSerializer() {
         return EIORecipes.VAT_FERMENTING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<FermentingRecipe> getType() {
         return EIORecipes.VAT_FERMENTING.type().get();
     }
 
@@ -117,13 +117,13 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
         }
     }
 
-    public static class Serializer implements RecipeSerializer<FermentingRecipe> {
+    public static final class Serializer {
         private static final StreamCodec<ByteBuf, TagKey<Item>> ITEM_TAG_STREAM_CODEC = Identifier.STREAM_CODEC
                 .map(loc -> TagKey.create(Registries.ITEM, loc), TagKey::location);
 
         // TODO: 1.21.11: Rename left and right to first and second
         public static final MapCodec<FermentingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                SizedFluidIngredient.FLAT_CODEC.fieldOf("input").forGetter(FermentingRecipe::input),
+                SizedFluidIngredient.CODEC.fieldOf("input").forGetter(FermentingRecipe::input),
                 TagKey.codec(Registries.ITEM).fieldOf("left_reagent").forGetter(FermentingRecipe::firstReagent),
                 TagKey.codec(Registries.ITEM).fieldOf("right_reagent").forGetter(FermentingRecipe::secondReagent),
                 FluidStack.CODEC.fieldOf("output").forGetter(FermentingRecipe::output),
@@ -134,15 +134,5 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
                 FermentingRecipe::firstReagent, ITEM_TAG_STREAM_CODEC, FermentingRecipe::secondReagent,
                 FluidStack.STREAM_CODEC, FermentingRecipe::output, ByteBufCodecs.INT, FermentingRecipe::ticks,
                 FermentingRecipe::new);
-
-        @Override
-        public MapCodec<FermentingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, FermentingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

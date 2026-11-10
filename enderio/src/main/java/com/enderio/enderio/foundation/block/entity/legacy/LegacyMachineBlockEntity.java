@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
@@ -63,8 +65,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
     public static final ICapabilityProvider<LegacyMachineBlockEntity, Direction, SideConfig> SIDE_CONFIG_PROVIDER = SidedIOConfigurable::new;
 
-    public static final ICapabilityProvider<LegacyMachineBlockEntity, Direction, IItemHandler> ITEM_HANDLER_PROVIDER = (
-            be, side) -> be.inventory != null ? be.inventory.getForSide(side) : null;
+    public static final ICapabilityProvider<LegacyMachineBlockEntity, Direction, ResourceHandler<ItemResource>> ITEM_HANDLER_PROVIDER = (
+            be, side) -> be.inventory != null ? TransferAdapters.exposeItems(be.inventory.getForSide(side), be.inventory) : null;
 
     // region IO Configuration
 

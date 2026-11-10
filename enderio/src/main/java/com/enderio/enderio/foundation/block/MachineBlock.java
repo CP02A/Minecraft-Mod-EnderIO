@@ -6,7 +6,6 @@ import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
 import com.enderio.enderio.api.soul.storage.SoulHandler;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,10 +57,6 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
         return RenderShape.MODEL;
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        throw new NotImplementedException("Block codecs are a later problem...");
-    }
 
     /**
      * Override this if you have a machine with no menu.

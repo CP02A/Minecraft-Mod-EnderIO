@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.conduits.network;
 
+import com.enderio.enderio.EnderIO;
+import com.enderio.core.common.util.NbtSavedDataType;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import com.enderio.core.common.graph.Network;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -42,6 +45,8 @@ import java.util.Optional;
 
 @EventBusSubscriber
 public class ConduitNetworkSavedData extends SavedData {
+    public static final SavedDataType<ConduitNetworkSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("conduit_network"), ConduitNetworkSavedData::new,
+        ConduitNetworkSavedData::load, (data, tag, registries) -> data.save(tag, registries));
 
     public static final Codec<ConduitNetworkSavedData> CODEC = ConduitNetworkImpl.CODEC.listOf()
             .xmap(ConduitNetworkSavedData::new, ConduitNetworkSavedData::getNetworks);
@@ -59,8 +64,7 @@ public class ConduitNetworkSavedData extends SavedData {
 
     public static ConduitNetworkSavedData get(ServerLevel level) {
         return level.getDataStorage()
-                .computeIfAbsent(new Factory<>(ConduitNetworkSavedData::new, ConduitNetworkSavedData::load),
-                        "enderio_conduit_network");
+                .computeIfAbsent(TYPE);
     }
 
     public ConduitNetworkSavedData() {
@@ -103,7 +107,7 @@ public class ConduitNetworkSavedData extends SavedData {
         return networks.values().stream().filter(n -> n.isValid() && !n.isEmpty()).toList();
     }
 
-    @Override
+    
     public CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
         compoundTag.put(KEY_NEW_DATA,
                 CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), this).getOrThrow());

@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.filters.item.general;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.filter.ItemFilter;
 import com.enderio.enderio.content.filters.AbstractFilterItem;
@@ -55,34 +57,33 @@ public class EnderItemFilterItem extends AbstractFilterItem<EnderItemFilter> {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-            TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
         // Display warning on basic item filters which have been set to match on
         // NBT/Components.
         // This avoids us invalidating existing filters, but lets the user know that the
         // filter has invalid settings that they can't see.
         var filter = getFilter(stack);
         if (filter.shouldCompareComponents() && !type.canMatchComponents()) {
-            tooltipComponents.add(FiltersLang.FILTER_CONFIG_NOT_ALLOWED_COMPONENT_MATCH);
+            tooltipComponents.accept(FiltersLang.FILTER_CONFIG_NOT_ALLOWED_COMPONENT_MATCH);
         }
 
         if (filter.isDenyList()) {
-            tooltipComponents.add(FiltersLang.FILTER_DENY_LIST);
+            tooltipComponents.accept(FiltersLang.FILTER_DENY_LIST);
         } else {
-            tooltipComponents.add(FiltersLang.FILTER_ALLOW_LIST);
+            tooltipComponents.accept(FiltersLang.FILTER_ALLOW_LIST);
         }
 
         if (type.canMatchComponents) {
             if (filter.shouldCompareComponents()) {
-                tooltipComponents.add(FiltersLang.FILTER_MATCH_COMPONENTS);
+                tooltipComponents.accept(FiltersLang.FILTER_MATCH_COMPONENTS);
             } else {
-                tooltipComponents.add(FiltersLang.FILTER_IGNORE_COMPONENTS);
+                tooltipComponents.accept(FiltersLang.FILTER_IGNORE_COMPONENTS);
             }
         }
 
         if (type.canFilterByDamage()) {
-            tooltipComponents.add(FiltersLang.DAMAGE_FILTER_MODE.copy().append(" - ").append(filter.damageFilterMode().getComponent()));
+            tooltipComponents.accept(FiltersLang.DAMAGE_FILTER_MODE.copy().append(" - ").append(filter.damageFilterMode().getComponent()));
         }
     }
 

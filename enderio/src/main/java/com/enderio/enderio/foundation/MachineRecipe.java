@@ -4,12 +4,13 @@ import com.enderio.core.common.recipes.OutputStack;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import com.enderio.core.common.recipes.EnderRecipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 
 import java.util.List;
 
-public interface MachineRecipe<T extends RecipeInput> extends Recipe<T> {
+public interface MachineRecipe<T extends RecipeInput> extends EnderRecipe<T> {
     /**
      * Gets the basic energy cost, irrespective of machine configuration.
      */
@@ -40,26 +41,22 @@ public interface MachineRecipe<T extends RecipeInput> extends Recipe<T> {
      */
     @Deprecated
     @Override
-    default ItemStack assemble(T container, HolderLookup.Provider lookupProvider) {
+    default ItemStack assemble(T container) {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    default boolean canCraftInDimensions(int width, int height) {
-        return true;
     }
 
     /**
      * @deprecated Should use {@link #getResultStacks(RegistryAccess)} instead.
      */
-    @Deprecated
-    @Override
-    default ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
-        return ItemStack.EMPTY;
+    /**
+     * @return the item ingredients of this recipe, used for input caching and slot validation.
+     */
+    default List<Ingredient> getIngredients() {
+        return List.of();
     }
 
-    @Override
-    default boolean isSpecial() {
-        return true;
+    @Deprecated
+    default ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
+        return ItemStack.EMPTY;
     }
 }

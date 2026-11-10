@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.tools.vials;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -124,10 +126,10 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
 
-        tooltipComponents.add(ToolsLang.VOID_VIAL_HINT);
+        tooltipComponents.accept(ToolsLang.VOID_VIAL_HINT);
 
         var tankCap = ItemTransfer.fluid(stack);
         if (tankCap != null) {
@@ -136,10 +138,10 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
             int capacity = tankCap.getTankCapacity(0);
 
             if (amount > 0) {
-                tooltipComponents.add(TooltipUtil.styledWithArgs(EIOCommonLang.FLUID_TANK_TOOLTIP, amount, capacity, storedFluid.getHoverName()));
+                tooltipComponents.accept(TooltipUtil.styledWithArgs(EIOCommonLang.FLUID_TANK_TOOLTIP, amount, capacity, storedFluid.getHoverName()));
 
                 var xp = ExperienceUtil.getLevelFromFluidWithLeftover(amount);
-                tooltipComponents.add(TooltipUtil.styledWithArgs(ToolsLang.VOID_VIAL_STORED_EXPERIENCE, xp.level(), xp.experience()));
+                tooltipComponents.accept(TooltipUtil.styledWithArgs(ToolsLang.VOID_VIAL_STORED_EXPERIENCE, xp.level(), xp.experience()));
             }
         }
     }

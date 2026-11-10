@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.core.common.recipes.EnderRecipe;
 import com.enderio.enderio.foundation.io.fluid.MachineFluidTank;
 import com.enderio.enderio.foundation.util.SizedFluidIngredientHelper;
 import com.enderio.enderio.init.EIOConduitTypes;
@@ -31,7 +32,7 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredient fluid, Mode mode)
-        implements Recipe<TankRecipe.Input> {
+        implements EnderRecipe<TankRecipe.Input> {
 
     public enum Mode implements StringRepresentable {
         FILL(0, "fill"), EMPTY(1, "empty");
@@ -92,32 +93,22 @@ public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredien
     }
 
     @Override
-    public ItemStack assemble(Input recipeInput, HolderLookup.Provider lookupProvider) {
+    public ItemStack assemble(Input recipeInput) {
         return ItemStack.EMPTY;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
+    
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
         return output.copy();
     }
 
     @Override
-    public boolean isSpecial() {
-        return true;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<TankRecipe> getSerializer() {
         return EIORecipes.TANK.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<TankRecipe> getType() {
         return EIORecipes.TANK.type().get();
     }
 
@@ -138,28 +129,18 @@ public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredien
         }
     }
 
-    public static class Serializer implements RecipeSerializer<TankRecipe> {
+    public static final class Serializer {
 
-        private static final MapCodec<TankRecipe> CODEC = RecordCodecBuilder
+        public static final MapCodec<TankRecipe> CODEC = RecordCodecBuilder
             .mapCodec(instance -> instance
-                    .group(Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(TankRecipe::input),
+                    .group(Ingredient.CODEC.fieldOf("input").forGetter(TankRecipe::input),
                             ItemStack.CODEC.fieldOf("output").forGetter(TankRecipe::output),
-                            SizedFluidIngredient.FLAT_CODEC.fieldOf("fluid").forGetter(TankRecipe::fluid),
+                            SizedFluidIngredient.CODEC.fieldOf("fluid").forGetter(TankRecipe::fluid),
                             Mode.CODEC.fieldOf("mode").forGetter(TankRecipe::mode))
                     .apply(instance, TankRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, TankRecipe> STREAM_CODEC = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC, TankRecipe::input, ItemStack.STREAM_CODEC, TankRecipe::output,
                 SizedFluidIngredient.STREAM_CODEC, TankRecipe::fluid, Mode.STREAM_CODEC, TankRecipe::mode, TankRecipe::new);
-
-        @Override
-        public MapCodec<TankRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, TankRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

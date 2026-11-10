@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block;
 
+import org.jetbrains.annotations.Nullable;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
@@ -41,7 +42,10 @@ public class EIOBlockEntity extends EnderBlockEntity {
         }
     }
 
-    public void neighborChanged(Block neighborBlock, BlockPos neighborPos) {
+    /**
+     * @param neighborPos the position of the neighbor that changed, or null if unknown (any neighbor may have changed).
+     */
+    public void neighborChanged(Block neighborBlock, @Nullable BlockPos neighborPos) {
         if (supportsRedstonePower()) {
             isRedstoneDirty = true;
         }

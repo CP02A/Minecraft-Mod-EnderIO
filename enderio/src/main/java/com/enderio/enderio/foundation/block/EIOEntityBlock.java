@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block;
 
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -45,21 +46,22 @@ public abstract class EIOEntityBlock<T extends EIOBlockEntity> extends BaseEntit
 
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos,
+    protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos,
             @Nullable Direction direction) {
         if (level.getBlockEntity(pos) instanceof EIOBlockEntity blockEntity) {
             return blockEntity.supportsRedstonePower();
         }
 
-        return super.canConnectRedstone(state, level, pos, direction);
+        return super.shouldRedstoneWireConnectTo(state, level, pos, direction);
     }
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.getBlockEntity(pos) instanceof EIOBlockEntity blockEntity) {
-            blockEntity.neighborChanged(neighborBlock, neighborPos);
+            // The neighbor position is no longer provided by vanilla.
+            blockEntity.neighborChanged(neighborBlock, null);
         }
     }
 

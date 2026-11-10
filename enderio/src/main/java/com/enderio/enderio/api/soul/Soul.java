@@ -1,5 +1,6 @@
 package com.enderio.enderio.api.soul;
 
+import com.enderio.core.common.util.EntityNBT;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -38,7 +39,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     // Keys that should not be compared or saved
     // Note be careful adding new things to this list - it will affect saves.
     private static final List<String> IGNORED_KEYS = List.of(
-        Entity.ID_TAG, // We store the entity type separately to the entity data.
+        Entity.TAG_ID, // We store the entity type separately to the entity data.
         "Air",
         "Brain",
         "DeathTime",
@@ -55,7 +56,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
         "SleepingY",
         "SleepingZ",
         Leashable.LEASH_TAG,
-        Entity.UUID_TAG
+        Entity.TAG_UUID
     );
 
     // Do not compare obviously unreasonable NBT Keys
@@ -66,7 +67,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
         Bee.TAG_TICKS_SINCE_POLLINATION,
         Bee.TAG_CROPS_GROWN_SINCE_POLLINATION,
         Bee.TAG_HIVE_POS,
-        Entity.PASSENGERS_TAG
+        Entity.TAG_PASSENGERS
     );
 
     public static final Soul EMPTY = new Soul(Optional.empty(), new CompoundTag());
@@ -122,7 +123,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     private Soul(CompoundTag tag) {
         // Note: doesn't remove ID from the tag to ensure backwards compatibility.
         // TODO: 1.22 - remove this.
-        this(BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(tag.getString(Entity.ID_TAG))), tag);
+        this(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(tag.getStringOr(Entity.TAG_ID, ""))), tag);
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Soul> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
@@ -146,13 +147,11 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     };
 
     public static Soul of(LivingEntity entity) {
-        var entityTag = new CompoundTag();
-        entity.saveWithoutId(entityTag);
-        return new Soul(entity.getType(), entityTag);
+        return new Soul(entity.getType(), EntityNBT.saveWithoutId(entity));
     }
 
     public static Soul of(Identifier entityType) {
-        return of(BuiltInRegistries.ENTITY_TYPE.get(entityType));
+        return of(BuiltInRegistries.ENTITY_TYPE.getValue(entityType));
     }
 
     public static Soul of(EntityType<?> entityType) {
@@ -184,13 +183,12 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
             return false;
         }
 
-        var entityTagToCompare = new CompoundTag();
-        livingEntity.saveWithoutId(entityTagToCompare);
+        var entityTagToCompare = EntityNBT.saveWithoutId(livingEntity);
         return isSameTag(soul.entityTag(), entityTagToCompare);
     }
 
     private static boolean isSameTag(CompoundTag tag1, CompoundTag tag2) {
-        var allKeys = Stream.concat(tag1.getAllKeys().stream(), tag2.getAllKeys().stream()).collect(Collectors.toSet());
+        var allKeys = Stream.concat(tag1.keySet().stream(), tag2.keySet().stream()).collect(Collectors.toSet());
         for (var key : allKeys) {
             if (IGNORED_KEYS.contains(key) ||
                 IGNORED_KEYS_DURING_COMPARISON.contains(key)) {
@@ -227,7 +225,7 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
 
     public CompoundTag getEntityTagWithId() {
         var tag = entityTag.copy();
-        tag.putString(Entity.ID_TAG, entityTypeId().toString());
+        tag.putString(Entity.TAG_ID, entityTypeId().toString());
         return tag;
     }
 

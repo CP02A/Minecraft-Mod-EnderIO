@@ -22,8 +22,8 @@ public record ClientboundPoweredSpawnerSoulPacket(Map<Identifier, SpawnerSoul.So
             ClientboundPoweredSpawnerSoulPacket::map, ClientboundPoweredSpawnerSoulPacket::new);
 
     public ClientboundPoweredSpawnerSoulPacket(FriendlyByteBuf buf) {
-        this(buf.readMap(FriendlyByteBuf::readResourceLocation,
-                buff -> new SpawnerSoul.SoulData(buff.readResourceLocation(), buff.readInt(),
+        this(buf.readMap(FriendlyByteBuf::readIdentifier,
+                buff -> new SpawnerSoul.SoulData(buff.readIdentifier(), buff.readInt(),
                         buff.readEnum(MobSpawnMode.class))));
     }
 

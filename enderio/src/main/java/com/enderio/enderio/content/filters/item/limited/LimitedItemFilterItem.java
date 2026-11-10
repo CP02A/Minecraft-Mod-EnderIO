@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.filters.item.limited;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.filter.ItemFilter;
 import com.enderio.enderio.content.filters.AbstractFilterItem;
@@ -52,16 +54,16 @@ public class LimitedItemFilterItem extends AbstractFilterItem<LimitedItemFilter>
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
         var filter = getFilter(stack);
 
         if (filter.shouldCompareComponents()) {
-            tooltipComponents.add(FiltersLang.FILTER_MATCH_COMPONENTS);
+            tooltipComponents.accept(FiltersLang.FILTER_MATCH_COMPONENTS);
         } else {
-            tooltipComponents.add(FiltersLang.FILTER_IGNORE_COMPONENTS);
+            tooltipComponents.accept(FiltersLang.FILTER_IGNORE_COMPONENTS);
         }
 
-        tooltipComponents.add(FiltersLang.DAMAGE_FILTER_MODE.copy().append(" - ").append(filter.damageFilterMode().getComponent()));
+        tooltipComponents.accept(FiltersLang.DAMAGE_FILTER_MODE.copy().append(" - ").append(filter.damageFilterMode().getComponent()));
     }
 }

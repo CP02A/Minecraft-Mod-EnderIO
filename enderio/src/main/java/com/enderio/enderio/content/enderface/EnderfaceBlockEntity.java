@@ -116,4 +116,12 @@ public class EnderfaceBlockEntity extends EIOBlockEntity {
         }
         return false;
     }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            TravelTargetApi.INSTANCE.removeAt(level, pos);
+        }
+    }
 }

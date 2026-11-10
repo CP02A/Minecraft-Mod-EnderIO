@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.util.Prediction;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.EnderIODataComponents;
@@ -70,7 +74,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -146,9 +150,9 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     // endregion
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         if (!(level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity blockEntity)) {
-            return super.getCloneItemStack(state, target, level, pos, player);
+            return super.getCloneItemStack(level, pos, state, includeData, player);
         }
 
         if (blockEntity.hasFacade() && FacadeUtil.areFacadesVisible(player)) {
@@ -192,17 +196,18 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
+            @Nullable Orientation orientation, boolean movedByPiston) {
 
         if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity conduit) {
             conduit.updateNeighborRedstone();
-            conduit.updateConnections(level, pos, neighborPos, true);
+            // The neighbor position is no longer provided, so check every side.
+            conduit.updateConnections(level, pos, null, true);
 
             // Invalidate caps in case of redstone update or something else.
             level.invalidateCapabilities(pos);
         }
 
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
     }
 
     // region Water-logging
@@ -219,17 +224,17 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-            BlockPos currentPos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos currentPos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
 
         if (level.getBlockEntity(currentPos) instanceof ConduitBundleBlockEntity conduit) {
             conduit.updateShape();
         }
 
-        return super.updateShape(state, direction, neighborState, level, currentPos, neighborPos);
+        return super.updateShape(state, level, ticks, currentPos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -363,14 +368,10 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        // Wipe out all conduits and facades before the block is removed - this sends the relevant notifications to neighboring conduits
-        // TODO: I think conduits would do well to interact over capabilities instead of relying on manual block entity manipulation. A topic for 26.1.
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity conduitBundle) {
-            conduitBundle.clearContent();
-        }
-
-        super.onRemove(state, level, pos, newState, movedByPiston);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        // Conduits and facades are wiped in ConduitBundleBlockEntity#preRemoveSideEffects, which runs while the block entity
+        // still exists and sends the relevant notifications to neighboring conduits.
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     // endregion
@@ -427,7 +428,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 stack.shrink(1);
             }
         } else {
-            if (!FMLLoader.isProduction()) {
+            if (!FMLEnvironment.isProduction()) {
                 throw new IllegalStateException(
                         "ConduitBundleAccessor#canAddConduit returned true, but addConduit returned BLOCKED");
             }
@@ -503,7 +504,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     // region Hardcoded Redstone Logic
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos,
+    protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos,
             @Nullable Direction direction) {
         if (direction == null) {
             return false;
@@ -670,7 +671,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
             @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
         Optional<Block> facade = getFacadeBlock(level, pos);
         return facade.map(Block::defaultBlockState).orElseGet(() -> super.getAppearance(state, level, pos, side, queryState, queryPos));

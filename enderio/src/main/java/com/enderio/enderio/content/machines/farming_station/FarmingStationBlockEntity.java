@@ -45,7 +45,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.common.SpecialPlantable;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -300,7 +300,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
         for (int i = 0; i < 2; i++) {
             ItemStack itemStack = BONEMEAL.get(i).getItemStack(this);
             if (!itemStack.isEmpty()) {
-                if (soulData == null || level.random.nextFloat() < soulData.bonemeal()) {
+                if (soulData == null || level.getRandom().nextFloat() < soulData.bonemeal()) {
                     itemStack.shrink(1);
                 }
                 consumed = true;
@@ -385,7 +385,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
     }
 
     @SubscribeEvent
-    static void onReload(RecipesUpdatedEvent event) {
+    static void onReload(RecipesReceivedEvent event) {
         reload = !reload;
     }
 

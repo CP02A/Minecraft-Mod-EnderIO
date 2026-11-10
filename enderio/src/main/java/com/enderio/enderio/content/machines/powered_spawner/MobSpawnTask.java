@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.List;
 import java.util.UUID;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber
 public class MobSpawnTask extends PoweredSpawnerTask {
 
     private float efficiency = 1;
@@ -72,7 +72,7 @@ public class MobSpawnTask extends PoweredSpawnerTask {
             return;
         }
 
-        if (this.efficiency < level.random.nextFloat()) {
+        if (this.efficiency < level.getRandom().nextFloat()) {
             setBlockedReason(PoweredSpawnerBlockEntity.SpawnerBlockedReason.TOO_MANY_SPAWNER);
             return;
         }
@@ -120,7 +120,7 @@ public class MobSpawnTask extends PoweredSpawnerTask {
                         mob.getPersistentData().putBoolean("enderio:movable", true);
                     }
                     FinalizeSpawnEvent event = EventHooks.finalizeMobSpawnSpawner(mob, level,
-                            level.getCurrentDifficultyAt(pos), MobSpawnType.SPAWNER, null, blockEntity, false);
+                            level.getCurrentDifficultyAt(pos), EntitySpawnReason.SPAWNER, null, blockEntity, false);
                     if (event.isSpawnCancelled()) {
                         setBlockedReason(PoweredSpawnerBlockEntity.SpawnerBlockedReason.OTHER_MOD);
                         continue;

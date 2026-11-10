@@ -6,12 +6,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.core.Holder;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.thread.EffectiveSide;
-import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
@@ -55,24 +56,24 @@ public class SlicerRecipeManager {
     }
 
     @SubscribeEvent
-    public static void registerReloadListener(AddReloadListenerEvent event) {
+    public static void registerReloadListener(AddServerReloadListenersEvent event) {
         // Fired on datapack reload
         clearCache = true;
     }
 
     @SubscribeEvent
-    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
-        rebuildCache(event.getRecipeManager());
+    public static void onRecipesUpdated(RecipesReceivedEvent event) {
+        rebuildCache(event.getRecipeMap());
     }
 
     private static void checkCacheRebuild() {
         if (clearCache && EffectiveSide.get().isServer()) {
-            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager());
+            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager().recipeMap());
             clearCache = false;
         }
     }
 
-    private static void rebuildCache(RecipeManager manager) {
+    private static void rebuildCache(RecipeMap recipes) {
 
         // Wipe the lookup table
         for (Set<Item> item : ITEMS) {
@@ -82,13 +83,12 @@ public class SlicerRecipeManager {
             nonoptimizableingredient.clear();
         }
 
-        for (RecipeHolder<SlicingRecipe> slicingRecipe : manager
-                .getAllRecipesFor(EIORecipes.SLICING.type().get())) {
+        for (RecipeHolder<SlicingRecipe> slicingRecipe : recipes.byType(EIORecipes.SLICING.type().get())) {
             for (int i = 0; i < 6; i++) {
                 Ingredient ingredient = slicingRecipe.value().inputs().get(i);
-                if (ingredient.isSimple()) {
+                if (!ingredient.isCustom()) {
                     Set<Item> itemset = ITEMS.get(i);
-                    Arrays.stream(ingredient.getItems()).map(ItemStack::getItem).forEach(itemset::add);
+                    ingredient.items().map(Holder::value).forEach(itemset::add);
                 } else {
                     NON_OPTIMIZABLE_INGREDIENTS.get(i).add(ingredient);
                 }

@@ -51,12 +51,12 @@ public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<WeatherChangeRecipe> getSerializer() {
         return EIORecipes.WEATHER_CHANGE.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<WeatherChangeRecipe> getType() {
         return EIORecipes.WEATHER_CHANGE.type().get();
     }
 
@@ -130,7 +130,7 @@ public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
         }
     }
 
-    public static class Serializer implements RecipeSerializer<WeatherChangeRecipe> {
+    public static final class Serializer {
         public static final MapCodec<WeatherChangeRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst
                 .group(FluidStack.CODEC.fieldOf("fluid").forGetter(WeatherChangeRecipe::fluid),
                         WeatherMode.CODEC.fieldOf("mode").forGetter(WeatherChangeRecipe::mode))
@@ -139,15 +139,5 @@ public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
         public static final StreamCodec<RegistryFriendlyByteBuf, WeatherChangeRecipe> STREAM_CODEC = StreamCodec
                 .composite(FluidStack.STREAM_CODEC, WeatherChangeRecipe::fluid, WeatherMode.STREAM_CODEC,
                         WeatherChangeRecipe::mode, WeatherChangeRecipe::new);
-
-        @Override
-        public MapCodec<WeatherChangeRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, WeatherChangeRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

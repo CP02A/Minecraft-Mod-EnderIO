@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.fire_crafting;
 
+import com.enderio.core.common.recipes.EnderRecipe;
 import com.enderio.enderio.init.EIORecipes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -29,13 +30,13 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 public record FireCraftingRecipe(List<Result> results, List<Block> bases, List<TagKey<Block>> baseTags,
-        List<ResourceKey<Level>> dimensions, Optional<Block> blockAfterBurning) implements Recipe<RecipeInput> {
+        List<ResourceKey<Level>> dimensions, Optional<Block> blockAfterBurning) implements EnderRecipe<RecipeInput> {
 
     // Get all base blocks
     public List<Block> getAllBaseBlocks() {
         List<Block> blocks = new ArrayList<>(bases);
         for (TagKey<Block> blockTagKey : baseTags) {
-            BuiltInRegistries.BLOCK.getTag(blockTagKey)
+            BuiltInRegistries.BLOCK.get(blockTagKey)
                     .map(HolderSet.ListBacked::stream)
                     .orElse(Stream.empty())
                     .map(Holder::value)
@@ -63,23 +64,13 @@ public record FireCraftingRecipe(List<Result> results, List<Block> bases, List<T
     }
 
     @Override
-    public ItemStack assemble(RecipeInput container, HolderLookup.Provider lookupProvider) {
+    public ItemStack assemble(RecipeInput container) {
         return ItemStack.EMPTY;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
+    
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean isSpecial() {
-        return true;
     }
 
     @Override
@@ -88,11 +79,11 @@ public record FireCraftingRecipe(List<Result> results, List<Block> bases, List<T
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<FireCraftingRecipe> getType() {
         return EIORecipes.FIRE_CRAFTING.type().get();
     }
 
-    public static class Serializer implements RecipeSerializer<FireCraftingRecipe> {
+    public static final class Serializer {
 
         public static final MapCodec<FireCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst
                 .group(Codec.list(Result.CODEC).fieldOf("results").forGetter(FireCraftingRecipe::results),
@@ -123,16 +114,6 @@ public record FireCraftingRecipe(List<Result> results, List<Block> bases, List<T
                         FireCraftingRecipe::dimensions,
                         ByteBufCodecs.optional(ByteBufCodecs.registry(Registries.BLOCK)),
                         FireCraftingRecipe::blockAfterBurning, FireCraftingRecipe::new);
-
-        @Override
-        public MapCodec<FireCraftingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, FireCraftingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 
     public record Result(ItemStack result, int minCount, int maxCount, float chance) {

@@ -291,7 +291,7 @@ public class EIOBlocks {
 
     // Note: Due to the unique nature of the conduit bundle, all block items are registered in EIOItems instead.
     public static final DeferredBlock<ConduitBundleBlock> CONDUIT_BUNDLE = BLOCKS.registerBlock("conduit",
-        ConduitBundleBlock::new, BlockBehaviour.Properties.of()
+        ConduitBundleBlock::new, () -> BlockBehaviour.Properties.of()
             .strength(1.5f, 10)
             .noLootTable()
             .noOcclusion()
@@ -313,7 +313,7 @@ public class EIOBlocks {
             BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).instrument(NoteBlockInstrument.SKELETON).strength(1.0F).pushReaction(PushReaction.DESTROY));
 
     public static final DeferredBlock<WallEnderSkullBlock> WALL_ENDERMAN_HEAD = BLOCKS.registerBlock("wall_enderman_head", WallEnderSkullBlock::new,
-        BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).strength(1.0F).lootFrom(ENDERMAN_HEAD).pushReaction(PushReaction.DESTROY));
+        () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).strength(1.0F).lootFrom(ENDERMAN_HEAD).pushReaction(PushReaction.DESTROY));
 
     public static final DeferredBlock<IndustrialInsulationBlock> INDUSTRIAL_INSULATION = registerWithItem("industrial_insulation",
         IndustrialInsulationBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.SPONGE));
@@ -325,14 +325,14 @@ public class EIOBlocks {
     // Fluid Tanks
     public static final DeferredBlock<FluidTankBlock> FLUID_TANK = BLOCKS.registerBlock("fluid_tank",
         props -> new FluidTankBlock(EIOBlockEntities.FLUID_TANK::get, props),
-        BlockBehaviour.Properties.of()
+        () -> BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
             .isViewBlocking((state, level, pos) -> false)
             .noOcclusion());
 
     public static final DeferredBlock<FluidTankBlock> PRESSURIZED_FLUID_TANK = BLOCKS.registerBlock("pressurized_fluid_tank",
         props -> new FluidTankBlock(EIOBlockEntities.PRESSURIZED_FLUID_TANK::get, props),
-        BlockBehaviour.Properties.of()
+        () -> BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
             .isViewBlocking((state, level, pos) -> false)
             .noOcclusion());
@@ -410,7 +410,7 @@ public class EIOBlocks {
     // Powered Spawner
     public static final DeferredBlock<ProgressMachineBlock<PoweredSpawnerBlockEntity>> POWERED_SPAWNER = BLOCKS.registerBlock("powered_spawner",
         properties -> new ProgressMachineBlock<>(EIOBlockEntities.POWERED_SPAWNER::get, properties),
-        BlockBehaviour.Properties.of().strength(2.5f, 8));
+        () -> BlockBehaviour.Properties.of().strength(2.5f, 8));
 
     // Mind Killer
     public static final DeferredBlock<MindKillerBlock> MIND_KILLER = registerWithItem("mind_killer", MindKillerBlock::new,
@@ -461,7 +461,7 @@ public class EIOBlocks {
     // Soul Engine
     public static final DeferredBlock<ProgressMachineBlock<SoulEngineBlockEntity>> SOUL_ENGINE = BLOCKS.registerBlock("soul_engine",
         p -> new ProgressMachineBlock<>(EIOBlockEntities.SOUL_ENGINE::get, p),
-        BlockBehaviour.Properties.of().strength(2.5f, 8).noOcclusion());
+        () -> BlockBehaviour.Properties.of().strength(2.5f, 8).noOcclusion());
 
     // Niard
     public static final DeferredBlock<NiardBlock> NIARD = registerWithItem("niard", NiardBlock::new,
@@ -564,14 +564,14 @@ public class EIOBlocks {
         Supplier<Supplier<BlockEntityType<? extends SolarPanelBlockEntity>>> regiliteBlockEntity, SolarPanelTier tier) {
         return BLOCKS.registerBlock(name,
             props -> new SolarPanelBlock(regiliteBlockEntity.get(), props, tier),
-            BlockBehaviour.Properties.of().strength(2.5f, 8));
+            () -> BlockBehaviour.Properties.of().strength(2.5f, 8));
     }
 
     private static DeferredBlock<CapacitorBankBlock> capacitorBank(String name,
         Supplier<Supplier<BlockEntityType<? extends CapacitorBankBlockEntity>>> regiliteBlockEntity, CapacitorTier tier) {
         return BLOCKS.registerBlock(name,
             props -> new CapacitorBankBlock(regiliteBlockEntity.get(), props, tier),
-            BlockBehaviour.Properties.of().strength(2.5f, 8));
+            () -> BlockBehaviour.Properties.of().strength(2.5f, 8));
     }
 
     // endregion
@@ -596,13 +596,13 @@ public class EIOBlocks {
     // endregion
 
     private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props) {
-        var blockHolder = BLOCKS.<B>registerBlock(name, func, props);
+        var blockHolder = BLOCKS.<B>registerBlock(name, func, () -> props);
         ITEMS.registerSimpleBlockItem(blockHolder);
         return blockHolder;
     }
 
     private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props, Function<Supplier<B>, Item> itemFactory) {
-        var blockHolder = BLOCKS.<B>registerBlock(name, func, props);
+        var blockHolder = BLOCKS.<B>registerBlock(name, func, () -> props);
         ITEMS.register(name, () -> itemFactory.apply(blockHolder));
         return blockHolder;
     }

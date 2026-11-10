@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.io.energy;
 
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
 import com.enderio.enderio.config.machines.MachinesConfig;
@@ -18,7 +19,7 @@ import java.util.function.Supplier;
  * Uses capacitor keys to determine maximum capacity and transfer rate.
  * Also provides sided access through capabilities.
  */
-public class MachineEnergyStorage implements IMachineEnergyStorage, INBTSerializable<CompoundTag> {
+public class MachineEnergyStorage implements IMachineEnergyStorage, INBTSerializable<CompoundTag>, StateSnapshotter<Integer> {
     private final IOConfigurable config;
     private final EnergyIOMode ioMode;
 
@@ -216,5 +217,15 @@ public class MachineEnergyStorage implements IMachineEnergyStorage, INBTSerializ
 
             return wrapped.canReceive();
         }
+    }
+
+    @Override
+    public Integer createSnapshot() {
+        return energyStored;
+    }
+
+    @Override
+    public void revertToSnapshot(Integer snapshot) {
+        setEnergyStored(snapshot);
     }
 }

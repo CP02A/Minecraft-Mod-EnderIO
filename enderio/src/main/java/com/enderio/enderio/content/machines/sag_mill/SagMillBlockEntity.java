@@ -145,7 +145,7 @@ public class SagMillBlockEntity extends PoweredMachineBlockEntity {
                 .slotAccess(INPUT)
                 .outputSlot(4)
                 .slotAccess(OUTPUT)
-                .inputSlot((slot, stack) -> stack.getItemHolder().getData(GrindingBallData.DATA_MAP_TYPE) != null)
+                .inputSlot((slot, stack) -> stack.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE) != null)
                 .slotAccess(GRINDING_BALL)
                 .capacitor()
                 .build();
@@ -188,7 +188,7 @@ public class SagMillBlockEntity extends PoweredMachineBlockEntity {
                 if (recipe.bonusType().useGrindingBall() && grindingBallData.isIdentity()) {
                     ItemStack ball = GRINDING_BALL.getItemStack(inv);
                     if (!ball.isEmpty()) {
-                        GrindingBallData data = ball.getItemHolder().getData(GrindingBallData.DATA_MAP_TYPE);
+                        GrindingBallData data = ball.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE);
                         if (data == null) {
                             data = GrindingBallData.IDENTITY;
                         }

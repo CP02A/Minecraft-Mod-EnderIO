@@ -8,7 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 @EventBusSubscriber
 public class EngineSoul {
@@ -45,7 +45,7 @@ public class EngineSoul {
     public static final SoulDataReloadListener<SoulData> ENGINE = new SoulDataReloadListener<>(NAME, CODEC);
 
     @SubscribeEvent
-    public static void addResource(AddReloadListenerEvent event) {
-        event.addListener(ENGINE);
+    public static void addResource(AddServerReloadListenersEvent event) {
+        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), ENGINE);
     }
 }

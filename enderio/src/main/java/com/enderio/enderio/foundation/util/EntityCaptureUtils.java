@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.util;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.enderio.enderio.content.tools.ToolsLang;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.google.common.collect.ImmutableList;
@@ -62,7 +63,7 @@ public class EntityCaptureUtils {
         }
 
         // Don't allow capturing of the ender dragon
-        if (type.equals(EntityType.ENDER_DRAGON)) {
+        if (type.equals(EntityTypes.ENDER_DRAGON)) {
             return CapturableStatus.BLACKLISTED;
         }
 

@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.stirling_generator;
 
+import com.enderio.enderio.foundation.util.FuelHelper;
+import net.minecraft.server.level.ServerLevel;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.FixedScalable;
@@ -75,8 +77,8 @@ public class StirlingGeneratorBlockEntity extends PoweredMachineBlockEntity {
     @Override
     public MachineInventoryLayout createInventoryLayout() {
         return MachineInventoryLayout.builder()
-                .inputSlot((slot, stack) -> stack.getBurnTime(RecipeType.SMELTING) > 0
-                        && stack.getCraftingRemainingItem().isEmpty())
+                .inputSlot((slot, stack) -> FuelHelper.isFuel(stack)
+                        && stack.getItem().getCraftingRemainder(stack) == null)
                 .slotAccess(FUEL)
                 .capacitor()
                 .build();
@@ -100,7 +102,7 @@ public class StirlingGeneratorBlockEntity extends PoweredMachineBlockEntity {
                 ItemStack fuel = FUEL.getItemStack(this);
                 if (!fuel.isEmpty()) {
                     // Get the burn time.
-                    int burningTime = fuel.getBurnTime(RecipeType.SMELTING);
+                    int burningTime = level instanceof ServerLevel serverLevel ? FuelHelper.getBurnTime(serverLevel, this, fuel) : 0;
 
                     if (burningTime > 0) {
                         float burnSpeed = MachinesConfig.COMMON.ENERGY.STIRLING_GENERATOR_BURN_SPEED.get().floatValue();

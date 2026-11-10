@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import com.enderio.enderio.EnderIO;
+import com.enderio.core.common.util.NbtSavedDataType;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import com.enderio.enderio.foundation.network.packets.ClientBoundRemoveCapacitorBankPacket;
 import com.google.common.base.Preconditions;
 import com.mojang.logging.LogUtils;
@@ -25,6 +28,8 @@ import java.util.Set;
 
 @EventBusSubscriber
 public class CapacitorBankSavedData extends SavedData {
+    public static final SavedDataType<CapacitorBankSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("capacitor_bank_network"), CapacitorBankSavedData::new,
+        CapacitorBankSavedData::load, (data, tag, registries) -> data.save(tag, registries));
 
     public static final Codec<CapacitorBankSavedData> CODEC = CapacitorBankNetwork.CODEC.listOf()
         .xmap(CapacitorBankSavedData::new, capacitorBankSavedData -> capacitorBankSavedData.getNetworks().stream().toList());
@@ -37,8 +42,7 @@ public class CapacitorBankSavedData extends SavedData {
     private final Map<BlockPos, CapacitorBankNode> unclaimedNodes = new HashMap<>();
 
     public static CapacitorBankSavedData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(CapacitorBankSavedData::new, CapacitorBankSavedData::load),
-            "enderio_capacitor_bank_network");
+        return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public CapacitorBankSavedData() {}
@@ -121,7 +125,7 @@ public class CapacitorBankSavedData extends SavedData {
         return result.getPartialOrThrow();
     }
 
-    @Override
+    
     public CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
         compoundTag.put(KEY_DATA, CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), this).getOrThrow());
         return compoundTag;

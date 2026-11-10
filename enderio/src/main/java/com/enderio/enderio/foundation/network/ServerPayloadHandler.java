@@ -52,18 +52,18 @@ public class ServerPayloadHandler {
 
             // These errors should only ever be triggered if there's some form of desync
             if (!canBlockTeleport && travelItemStack.isEmpty()) {
-                player.displayClientMessage(EIOCommonLang.ERROR_CANNOT_TELEPORT, true);
+                player.sendOverlayMessage(EIOCommonLang.ERROR_CANNOT_TELEPORT);
                 return;
             }
             if (target.isEmpty()) {
-                player.displayClientMessage(EIOCommonLang.ERROR_INVALID_DESTINATION, true);
+                player.sendOverlayMessage(EIOCommonLang.ERROR_INVALID_DESTINATION);
                 return;
             }
             // Eventually change the packet structure to include what teleport method was
             // used so this range can be selected correctly
             int range = Math.max(target.get().block2BlockRange(), target.get().item2BlockRange());
             if (packet.pos().distSqr(player.getOnPos()) > range * range) {
-                player.displayClientMessage(EIOCommonLang.ERROR_TOO_FAR, true);
+                player.sendOverlayMessage(EIOCommonLang.ERROR_TOO_FAR);
                 return;
             }
 
@@ -87,7 +87,7 @@ public class ServerPayloadHandler {
 
             // These errors should only ever be triggered if there's some form of desync
             if (travelItemStack.isEmpty()) {
-                player.displayClientMessage(EIOCommonLang.ERROR_CANNOT_TELEPORT, true);
+                player.sendOverlayMessage(EIOCommonLang.ERROR_CANNOT_TELEPORT);
                 return;
             }
 
@@ -128,10 +128,10 @@ public class ServerPayloadHandler {
         var magnetActive = stack.getComponents().get(EIODataComponents.TOGGLED);
         if(magnetActive != null && magnetActive){
             stack.set(EIODataComponents.TOGGLED, false);
-            player.displayClientMessage(EIOCommonLang.ELECTROMAGNET_OFF, true);
+            player.sendOverlayMessage(EIOCommonLang.ELECTROMAGNET_OFF);
         } else {
             stack.set(EIODataComponents.TOGGLED, true);
-            player.displayClientMessage(EIOCommonLang.ELECTROMAGNET_ON, true);
+            player.sendOverlayMessage(EIOCommonLang.ELECTROMAGNET_ON);
         }
     }
 

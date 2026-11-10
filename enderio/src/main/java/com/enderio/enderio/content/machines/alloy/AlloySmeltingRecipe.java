@@ -70,9 +70,8 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
         return energy;
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY,
+        public List<Ingredient> getIngredients() {
+        return List.of(
                 inputs.stream().map(SizedIngredient::ingredient).toArray(Ingredient[]::new));
     }
 
@@ -154,12 +153,12 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<AlloySmeltingRecipe> getSerializer() {
         return EIORecipes.ALLOY_SMELTING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<AlloySmeltingRecipe> getType() {
         return EIORecipes.ALLOY_SMELTING.type().get();
     }
 
@@ -184,10 +183,10 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
         }
     }
 
-    public static class Serializer implements RecipeSerializer<AlloySmeltingRecipe> {
+    public static final class Serializer {
         // Uses optional field for isSmelting to avoid polluting recipe generation.
         public static final MapCodec<AlloySmeltingRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst
-                .group(SizedIngredient.FLAT_CODEC.listOf().fieldOf("inputs").forGetter(AlloySmeltingRecipe::inputs),
+                .group(SizedIngredient.NESTED_CODEC.listOf().fieldOf("inputs").forGetter(AlloySmeltingRecipe::inputs),
                         ItemStack.CODEC.fieldOf("output").forGetter(AlloySmeltingRecipe::output),
                         Codec.INT.fieldOf("energy").forGetter(AlloySmeltingRecipe::energy),
                         Codec.FLOAT.fieldOf("experience").forGetter(AlloySmeltingRecipe::experience),
@@ -199,15 +198,5 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
                         ItemStack.STREAM_CODEC, AlloySmeltingRecipe::output, ByteBufCodecs.INT,
                         AlloySmeltingRecipe::energy, ByteBufCodecs.FLOAT, AlloySmeltingRecipe::experience,
                         ByteBufCodecs.BOOL, AlloySmeltingRecipe::isSmelting, AlloySmeltingRecipe::new);
-
-        @Override
-        public MapCodec<AlloySmeltingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, AlloySmeltingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

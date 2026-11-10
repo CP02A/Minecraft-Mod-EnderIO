@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.io.fluid;
 
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.CoreNBTKeys;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -22,7 +23,7 @@ import java.util.function.IntConsumer;
 /**
  * MachineFluidStorage takes a list of fluid tanks and handles IO for them all.
  */
-public class MachineFluidHandler implements IFluidHandler, INBTSerializable<CompoundTag> {
+public class MachineFluidHandler implements IFluidHandler, INBTSerializable<CompoundTag>, StateSnapshotter<List<FluidStack>> {
 
     public static final String TANK_INDEX = "Index";
     public static final String TANK_CONTENTS = "Contents";
@@ -329,6 +330,21 @@ public class MachineFluidHandler implements IFluidHandler, INBTSerializable<Comp
             }
 
             return FluidStack.EMPTY;
+        }
+    }
+
+    @Override
+    public List<FluidStack> createSnapshot() {
+        return stacks.stream().map(FluidStack::copy).toList();
+    }
+
+    @Override
+    public void revertToSnapshot(List<FluidStack> snapshot) {
+        for (int i = 0; i < snapshot.size(); i++) {
+            if (!FluidStack.matches(stacks.get(i), snapshot.get(i))) {
+                stacks.set(i, snapshot.get(i));
+                onContentsChanged(i);
+            }
         }
     }
 }

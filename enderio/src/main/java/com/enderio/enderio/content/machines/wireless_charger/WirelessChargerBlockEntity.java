@@ -121,9 +121,9 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
     }
 
     @Override
-    public void neighborChanged(Block neighborBlock, BlockPos neighborPos) {
+    public void neighborChanged(Block neighborBlock, @Nullable BlockPos neighborPos) {
         super.neighborChanged(neighborBlock, neighborPos);
-        if (level != null && !level.isClientSide() && getBlockPos().above().equals(neighborPos)) {
+        if (level != null && !level.isClientSide() && (neighborPos == null || getBlockPos().above().equals(neighborPos))) {
             calculateMaxRange();
             if (getRangeExtension() > 0 || actionRange.range() > maxRange) {
                 // Antenna placed or removed from the top so update range
@@ -223,7 +223,7 @@ public class WirelessChargerBlockEntity extends PoweredMachineBlockEntity implem
         if (level != null) {
             BlockState bs = level.getBlockState(getBlockPos().above());
             if (bs.is(EIOTags.Blocks.RANGE_EXTENDER)) {
-                Map<TagKey<Block>, Integer> map = bs.getBlockHolder().getData(RangeExtender.DATA_MAP);
+                Map<TagKey<Block>, Integer> map = bs.typeHolder().getData(RangeExtender.DATA_MAP);
                 if (map != null) {
                     rangeExtension = map.getOrDefault(EIOTags.Blocks.RANGE_EXTENDER, 0);
                 }

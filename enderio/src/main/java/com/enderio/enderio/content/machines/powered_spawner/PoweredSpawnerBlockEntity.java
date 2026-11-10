@@ -410,10 +410,10 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
     }
 
     @Override
-    public void neighborChanged(Block neighborBlock, BlockPos neighborPos) {
+    public void neighborChanged(Block neighborBlock, @Nullable BlockPos neighborPos) {
         super.neighborChanged(neighborBlock, neighborPos);
-        if (level != null && !level.isClientSide() && getBlockPos().above().equals(neighborPos)) {
-            mindKiller = level.getBlockState(neighborPos).is(EIOTags.Blocks.MIND_KILLER);
+        if (level != null && !level.isClientSide() && (neighborPos == null || getBlockPos().above().equals(neighborPos))) {
+            mindKiller = level.getBlockState(getBlockPos().above()).is(EIOTags.Blocks.MIND_KILLER);
         }
     }
 

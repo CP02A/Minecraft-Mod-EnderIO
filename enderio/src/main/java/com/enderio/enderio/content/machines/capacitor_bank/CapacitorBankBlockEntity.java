@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import com.enderio.core.common.transfer.TransferAdapters;
 import net.minecraft.util.Prediction;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -62,7 +64,8 @@ import java.util.UUID;
 
 public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProvider, Wrenchable, IOConfigurable {
 
-    public static final ICapabilityProvider<CapacitorBankBlockEntity, Direction, IEnergyStorage> ENERGY_STORAGE_PROVIDER = CapacitorBankEnergyStorage::getSided;
+    public static final ICapabilityProvider<CapacitorBankBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (be, side) ->
+        TransferAdapters.exposeEnergy(CapacitorBankEnergyStorage.getSided(be, side), be.getNetwork());
     public static final int MAX_SIZE = 4_096;
     public static final String NODE_ID = "NODE_ID";
 
@@ -74,7 +77,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     private int legacyEnergy = 0;
     private UUID uuid = UUID.randomUUID();
 
-    private final Map<Direction, BlockCapabilityCache<IEnergyStorage, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockCapabilityCache<EnergyHandler, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
     private final Set<SidedEnergy> validPushTargetCache = new HashSet<>();
     private boolean isValidPushTargetCacheDirty = true;
 
@@ -135,6 +138,12 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         }
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        removeNode();
+    }
+
     public void removeNode() {
         if (this.node.isValid()) {
             this.oldNetwork = node.getNetwork(); //Network is still needed for the picked up block
@@ -171,7 +180,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     @Override
-    public void neighborChanged(Block neighborBlock, BlockPos neighborPos) {
+    public void neighborChanged(Block neighborBlock, @Nullable BlockPos neighborPos) {
         super.neighborChanged(neighborBlock, neighborPos);
 
         if (!level.isClientSide()) {
@@ -187,9 +196,10 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                     continue;
                 }
 
-                BlockCapabilityCache<IEnergyStorage, Direction> cache = energyStorageCaches.get(side);
-                var energyStorage = cache.getCapability();
-                if (energyStorage != null && !(energyStorage instanceof CapacitorBankEnergyStorage) && energyStorage.canReceive() &&
+                BlockCapabilityCache<EnergyHandler, Direction> cache = energyStorageCaches.get(side);
+                var energyHandler = cache.getCapability();
+                var energyStorage = TransferAdapters.wrapEnergy(energyHandler);
+                if (energyStorage != null && !(TransferAdapters.unwrapEnergy(energyHandler) instanceof CapacitorBankEnergyStorage) && energyStorage.canReceive() &&
                     getIOMode(side).canPush()) {
                     validPushTargetCache.add(new SidedEnergy(energyStorage, new CapacitorBankNetwork.SidedPos(getBlockPos(), side)));
                 }
@@ -443,7 +453,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
 
     public void loadDisplayModes(CompoundTag nbt) {
         displayModes.clear();
-        for (String key : nbt.getAllKeys()) {
+        for (String key : nbt.keySet()) {
             @Nullable
             Direction dir = Direction.byName(key);
             if (dir != null) {

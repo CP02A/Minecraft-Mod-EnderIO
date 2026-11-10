@@ -90,7 +90,7 @@ public class TravelHandler {
         var curios = CuriosCompat.getActiveCurios(player, TravelHandler::isTravelItem);
         if(curios.isPresent()){
             for(ItemStack stack : curios.get()){
-                if(!player.getCooldowns().isOnCooldown(stack.getItem())
+                if(!player.getCooldowns().isOnCooldown(stack)
                     && (player.isCreative() || TravelHandler.hasResources(stack))){
                     return stack;
                 }
@@ -99,7 +99,7 @@ public class TravelHandler {
 
         for(int i = 0; i < player.getInventory().getContainerSize(); i++){
             ItemStack stack = player.getInventory().getItem(i);
-            if(isTravelItem(stack)&& !player.getCooldowns().isOnCooldown(stack.getItem())
+            if(isTravelItem(stack)&& !player.getCooldowns().isOnCooldown(stack)
                 && (player.isCreative() || TravelHandler.hasResources(stack))) {
                 return stack;
             }
@@ -128,7 +128,7 @@ public class TravelHandler {
                         player.setPose(Pose.SWIMMING);
                     }
 
-                    player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1F, 1F);
+                    player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1F, 1F);
 
                 }else if(sendToServer){
                     ClientPacketDistributor.sendToServer(new ServerboundRequestShortTravelPacket());
@@ -136,7 +136,7 @@ public class TravelHandler {
                     return false;
                 }
             } else {
-                player.playNotifySound(SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1F, 1F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1F, 1F);
             }
             return true;
         } else {
@@ -182,7 +182,7 @@ public class TravelHandler {
                 player.teleportTo(teleportPosition.x(), teleportPosition.y(), teleportPosition.z());
                 // Stop "moved too quickly" warnings
                 serverPlayer.connection.resetPosition();
-                player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.75F, 1F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.75F, 1F);
             } else if (sendToServer) {
                 ClientPacketDistributor.sendToServer(new ServerboundRequestTravelPacket(target.pos()));
             }

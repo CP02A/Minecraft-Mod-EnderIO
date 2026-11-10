@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import com.enderio.core.common.transfer.TransferAdapters;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.network.NetworkDataSlot;
@@ -47,8 +49,10 @@ import java.util.function.Supplier;
 @Deprecated(forRemoval = true, since = "7.1")
 public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlockEntity implements MachineInstallable {
 
-    public static final ICapabilityProvider<LegacyPoweredMachineBlockEntity, Direction, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
-            be, side) -> be.exposedEnergyStorage != null ? be.exposedEnergyStorage.getForSide(side) : null;
+    public static final ICapabilityProvider<LegacyPoweredMachineBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
+            be, side) -> be.exposedEnergyStorage != null
+                ? TransferAdapters.exposeEnergy(be.exposedEnergyStorage.getForSide(side), be.exposedEnergyStorage)
+                : null;
 
     /**
      * The energy storage medium for the block entity.

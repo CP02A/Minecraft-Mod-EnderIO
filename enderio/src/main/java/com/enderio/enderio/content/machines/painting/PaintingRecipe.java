@@ -26,9 +26,8 @@ import java.util.List;
 
 public record PaintingRecipe(Ingredient input, ItemStack output) implements MachineRecipe<PaintingRecipe.Input> {
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY, input);
+        public List<Ingredient> getIngredients() {
+        return List.of( input);
     }
 
     @Override
@@ -64,22 +63,22 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
     }
 
     @Override
-    public ItemStack assemble(Input recipeInput, HolderLookup.Provider lookupProvider) {
+    public ItemStack assemble(Input recipeInput) {
         return null;
     }
 
-    @Override
+    
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
         return output.copy();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<PaintingRecipe> getSerializer() {
         return EIORecipes.PAINTING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<PaintingRecipe> getType() {
         return EIORecipes.PAINTING.type().get();
     }
 
@@ -100,7 +99,7 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
         }
     }
 
-    public static class Serializer implements RecipeSerializer<PaintingRecipe> {
+    public static final class Serializer {
 
         public static final MapCodec<PaintingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(Ingredient.CODEC.fieldOf("input").forGetter(PaintingRecipe::input),
@@ -110,15 +109,5 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
         public static final StreamCodec<RegistryFriendlyByteBuf, PaintingRecipe> STREAM_CODEC = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC, PaintingRecipe::input, ItemStack.STREAM_CODEC, PaintingRecipe::output,
                 PaintingRecipe::new);
-
-        @Override
-        public MapCodec<PaintingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, PaintingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

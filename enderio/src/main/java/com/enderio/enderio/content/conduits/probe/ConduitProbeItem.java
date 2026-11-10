@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.conduits.probe;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
@@ -147,16 +149,16 @@ public class ConduitProbeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
 
-        tooltipComponents.add(TooltipUtil.styledWithArgs(ConduitLang.CONDUIT_PROBE_MODE_TOOLTIP, getState(stack).getStateText()));
+        tooltipComponents.accept(TooltipUtil.styledWithArgs(ConduitLang.CONDUIT_PROBE_MODE_TOOLTIP, getState(stack).getStateText()));
         ProbeConfigData configData = stack.get(EIODataComponents.PROBE_CONFIG);
         if (configData != null && !configData.conduitData().isEmpty()) {
             
-            tooltipComponents.add(ConduitLang.CONDUIT_PROBE_CONTAINS_COPIED.withStyle(ChatFormatting.GRAY));
+            tooltipComponents.accept(ConduitLang.CONDUIT_PROBE_CONTAINS_COPIED.withStyle(ChatFormatting.GRAY));
             configData.conduitData().keySet().forEach(conduitKey -> {
-                tooltipComponents.add(Component.literal("- " + conduitKeyToDisplayName(conduitKey)).withStyle(ChatFormatting.DARK_GRAY));
+                tooltipComponents.accept(Component.literal("- " + conduitKeyToDisplayName(conduitKey)).withStyle(ChatFormatting.DARK_GRAY));
             });
         }
     }
@@ -186,7 +188,7 @@ public class ConduitProbeItem extends Item {
         State newState = State.values()[(currentState.ordinal() + 1) % State.values().length];
 
         setState(player, stack, newState);
-        player.displayClientMessage(TooltipUtil.withArgs(ConduitLang.CONDUIT_PROBE_MESSAGE_SWITCHED_MODE, newState.getStateText()), true);
+        player.sendOverlayMessage(TooltipUtil.withArgs(ConduitLang.CONDUIT_PROBE_MESSAGE_SWITCHED_MODE, newState.getStateText()));
     }
 
     private String conduitKeyToDisplayName(Identifier conduitKey) {

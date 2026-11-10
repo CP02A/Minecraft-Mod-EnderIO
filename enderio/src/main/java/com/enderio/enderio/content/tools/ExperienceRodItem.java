@@ -60,7 +60,7 @@ public class ExperienceRodItem extends Item {
                 new EmitParticlePacket(particle, pos, 0.2, 0.8, 0.2));
 
             level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.1f,
-                0.5F * ((level.random.nextFloat() - level.random.nextFloat()) * 0.7F + 1.8F));
+                0.5F * ((level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.7F + 1.8F));
             return InteractionResult.SUCCESS;
         }
 
@@ -90,7 +90,7 @@ public class ExperienceRodItem extends Item {
                 return false;
             }
         } catch (ArithmeticException ex) {
-            player.displayClientMessage(EIOCommonLang.TOO_MANY_LEVELS, true);
+            player.sendOverlayMessage(EIOCommonLang.TOO_MANY_LEVELS);
         }
 
         return false;
@@ -116,7 +116,7 @@ public class ExperienceRodItem extends Item {
                 return false;
             }
         } catch (ArithmeticException ex) {
-            player.displayClientMessage(EIOCommonLang.TOO_MANY_LEVELS, true);
+            player.sendOverlayMessage(EIOCommonLang.TOO_MANY_LEVELS);
         }
 
         return false;

@@ -1,11 +1,13 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.foundation.block.EIOEntityBlock;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -58,10 +60,6 @@ public class SolarPanelBlock extends EIOEntityBlock<SolarPanelBlockEntity> imple
         this.tier = tier;
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        throw new NotImplementedException("Block codecs are a later problem...");
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -80,8 +78,8 @@ public class SolarPanelBlock extends EIOEntityBlock<SolarPanelBlockEntity> imple
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos currentPos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos currentPos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (direction.getAxis().getPlane() == Direction.Plane.HORIZONTAL) {
             if (direction == Direction.NORTH) {
                 state = state.setValue(NORTH, neighborState.getBlock() != this);
@@ -113,7 +111,7 @@ public class SolarPanelBlock extends EIOEntityBlock<SolarPanelBlockEntity> imple
                                     .getBlock() != this);
             return state;
         }
-        return super.updateShape(state, direction, neighborState, level, currentPos, neighborPos);
+        return super.updateShape(state, level, ticks, currentPos, direction, neighborPos, neighborState, random);
     }
 
     @Override

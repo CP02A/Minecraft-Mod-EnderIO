@@ -42,7 +42,7 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
 
     // Fire logic copied from LavaFluid.
     private void spreadFire(Level level, BlockPos pos, RandomSource random) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel && serverLevel.canSpreadFireAround(pos))) {
             return;
         }
 

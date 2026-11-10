@@ -360,6 +360,14 @@ public final class TransferAdapters {
     }
 
     /**
+     * @return the Ender IO energy storage behind {@code handler} if it was exposed through {@link #toEnergyHandler}, otherwise null.
+     */
+    @Nullable
+    public static IEnergyStorage unwrapEnergy(@Nullable EnergyHandler handler) {
+        return handler instanceof EnergyStorageEnergyHandler<?> adapter ? adapter.view() : null;
+    }
+
+    /**
      * Opens a transaction nested inside the thread's current transaction, or a root transaction if there is none.
      * Simulations are performed by closing the transaction without committing it.
      */

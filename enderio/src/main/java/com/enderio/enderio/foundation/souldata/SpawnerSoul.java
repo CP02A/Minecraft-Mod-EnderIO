@@ -9,7 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * Class that holds all information related to the mob soul in a spawner
@@ -47,7 +47,7 @@ public class SpawnerSoul {
     public static final SoulDataReloadListener<SoulData> SPAWNER = new SoulDataReloadListener<>(NAME, CODEC);
 
     @SubscribeEvent
-    static void addResource(AddReloadListenerEvent event) {
-        event.addListener(SPAWNER);
+    static void addResource(AddServerReloadListenersEvent event) {
+        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SPAWNER);
     }
 }

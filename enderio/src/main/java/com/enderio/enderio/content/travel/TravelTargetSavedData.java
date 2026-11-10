@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.travel;
 
+import com.enderio.enderio.EnderIO;
+import com.enderio.core.common.util.NbtSavedDataType;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import com.enderio.enderio.api.travel.TravelTarget;
 import com.enderio.enderio.foundation.network.packets.ClientboundSyncTravelDataPacket;
 import com.enderio.enderio.foundation.network.packets.ClientboundTravelTargetRemovedPacket;
@@ -30,6 +33,8 @@ import java.util.stream.Stream;
 
 @EventBusSubscriber
 public class TravelTargetSavedData extends SavedData {
+    public static final SavedDataType<TravelTargetSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("traveldata"), TravelTargetSavedData::new,
+        TravelTargetSavedData::new, (data, tag, registries) -> data.save(tag, registries));
 
     // Even though the client doesn't need to know the data in the old dimensions,
     // I am more comfortable with each dimension having its own data on the client.
@@ -48,8 +53,7 @@ public class TravelTargetSavedData extends SavedData {
     public static TravelTargetSavedData getTravelData(Level level) {
         if (level instanceof ServerLevel serverLevel) {
             return serverLevel.getDataStorage()
-                    .computeIfAbsent(new Factory<>(TravelTargetSavedData::new, TravelTargetSavedData::new),
-                            "enderio_traveldata");
+                    .computeIfAbsent(TYPE);
         } else {
             return CLIENT_DATA.computeIfAbsent(level.dimension(), l -> new TravelTargetSavedData());
         }
@@ -89,7 +93,7 @@ public class TravelTargetSavedData extends SavedData {
         travelTargets.remove(pos);
     }
 
-    @Override
+    
     public CompoundTag save(CompoundTag nbt, HolderLookup.Provider lookupProvider) {
         ListTag tag = new ListTag();
         tag.addAll(travelTargets.values().stream().map(target -> saveTarget(lookupProvider, target)).toList());

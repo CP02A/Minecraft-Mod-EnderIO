@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.conduits;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -115,8 +117,7 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-            TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         Holder<Conduit<?, ?>> conduit = stack.get(EnderIODataComponents.CONDUIT);
         if (conduit != null) {
             conduit.value().addToTooltip(context, tooltipComponents::add, tooltipFlag);
@@ -126,17 +127,17 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
 
             if (conduit.value().showDebugTooltip() && tooltipFlag.hasShiftDown()) {
                 if (conduit.value().type().ticker() != null) {
-                    tooltipComponents.add(TooltipUtil.styledWithArgs(ConduitLang.GRAPH_TICK_RATE_TOOLTIP,
+                    tooltipComponents.accept(TooltipUtil.styledWithArgs(ConduitLang.GRAPH_TICK_RATE_TOOLTIP,
                         20 / conduit.value().type().getTickRate(conduit)));
                 }
             }
 
             if (showDetailTooltip) {
-                tooltipComponents.add(EIOCommonLang.SHOW_DETAIL_TOOLTIP);
+                tooltipComponents.accept(EIOCommonLang.SHOW_DETAIL_TOOLTIP);
             }
         }
 
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
     }
 
     @Override

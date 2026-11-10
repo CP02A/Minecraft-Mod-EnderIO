@@ -156,7 +156,7 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
         GrindingBallData data = recipeSlotsView.getSlotViews()
                 .get(1)
                 .getDisplayedItemStack()
-                .map(i -> i.getItemHolder().getData(GrindingBallData.DATA_MAP_TYPE))
+                .map(i -> i.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE))
                 .orElse(GrindingBallData.IDENTITY);
 
         if (data == null) {

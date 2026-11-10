@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.core.common.graph.Network;
 import com.enderio.enderio.api.io.RedstoneControl;
 import com.enderio.enderio.foundation.network.packets.ClientBoundRemoveCapacitorBankPacket;
@@ -24,7 +25,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public class CapacitorBankNetwork extends Network<CapacitorBankNetwork, CapacitorBankNode> {
+public class CapacitorBankNetwork extends Network<CapacitorBankNetwork, CapacitorBankNode>
+        implements StateSnapshotter<CapacitorBankNetwork.EnergySnapshot> {
 
     public static final int AVERAGE_IO_OVER_X_TICKS = 10;
 
@@ -360,4 +362,18 @@ public class CapacitorBankNetwork extends Network<CapacitorBankNetwork, Capacito
     }
 
     public record SidedPos(BlockPos pos, @Nullable Direction side) {}
+
+    public record EnergySnapshot(long totalEnergyStored, Map<SidedPos, Long> energyIO) {}
+
+    @Override
+    public EnergySnapshot createSnapshot() {
+        return new EnergySnapshot(totalEnergyStored, Map.copyOf(energyIO));
+    }
+
+    @Override
+    public void revertToSnapshot(EnergySnapshot snapshot) {
+        totalEnergyStored = snapshot.totalEnergyStored();
+        energyIO.clear();
+        energyIO.putAll(snapshot.energyIO());
+    }
 }

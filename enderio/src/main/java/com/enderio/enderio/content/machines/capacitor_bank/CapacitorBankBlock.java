@@ -6,7 +6,6 @@ import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.foundation.block.EIOEntityBlock;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -50,10 +49,6 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
         return tier;
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        throw new NotImplementedException("Block codecs are a later problem...");
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -114,11 +109,4 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
         }
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.getBlockEntity(pos) instanceof CapacitorBankBlockEntity capBank) {
-            capBank.removeNode();
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
-    }
 }

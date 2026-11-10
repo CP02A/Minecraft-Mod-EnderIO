@@ -4,7 +4,6 @@ import com.enderio.core.common.recipes.WrappedShapedRecipe;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.SoulBoundUtils;
 import com.enderio.enderio.init.EIORecipes;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -24,8 +23,8 @@ public class ShapedEntityStorageRecipe extends WrappedShapedRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput container, HolderLookup.Provider lookupProvider) {
-        ItemStack result = getWrapped().assemble(container, lookupProvider);
+    public ItemStack assemble(CraftingInput container) {
+        ItemStack result = getWrapped().assemble(container);
 
         getItemStoringEntity(container).ifPresent(itemStack -> {
             var inputSoulStorage = Objects.requireNonNull(itemStack.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM));
@@ -54,7 +53,7 @@ public class ShapedEntityStorageRecipe extends WrappedShapedRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<ShapedEntityStorageRecipe> getSerializer() {
         return EIORecipes.SHAPED_ENTITY_STORAGE.get();
     }
 }

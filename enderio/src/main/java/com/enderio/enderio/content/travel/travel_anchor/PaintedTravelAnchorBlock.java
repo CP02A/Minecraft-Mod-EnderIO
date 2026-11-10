@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.travel.travel_anchor;
 
+import net.minecraft.world.level.BlockAndLightGetter;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
 import com.enderio.enderio.init.EIOBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,7 @@ public class PaintedTravelAnchorBlock extends TravelAnchorBlock<PaintedTravelAnc
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
             @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
 
         if (level.getBlockEntity(pos) instanceof PaintedTravelAnchorBlockEntity painted) {

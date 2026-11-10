@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.glass;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import net.minecraft.core.BlockPos;
@@ -40,24 +42,24 @@ public class FusedQuartzBlock extends TransparentBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
 
         if (glassIdentifier.explosionResistance()) {
-            tooltip.add(EIOCommonLang.BLOCK_BLAST_RESISTANT);
+            tooltip.accept(EIOCommonLang.BLOCK_BLAST_RESISTANT);
         }
 
         if (glassIdentifier.lighting() == GlassLighting.EMITTING) {
-            tooltip.add(GlassLang.EMITS_LIGHT);
+            tooltip.accept(GlassLang.EMITS_LIGHT);
         }
 
         if (glassIdentifier.lighting() == GlassLighting.BLOCKING) {
-            tooltip.add(GlassLang.BLOCKS_LIGHT);
+            tooltip.accept(GlassLang.BLOCKS_LIGHT);
         }
 
         Component collisionTooltip = glassIdentifier.collisionPredicate().getComponent();
         if (collisionTooltip != null) {
-            tooltip.add(collisionTooltip);
+            tooltip.accept(collisionTooltip);
         }
     }
 

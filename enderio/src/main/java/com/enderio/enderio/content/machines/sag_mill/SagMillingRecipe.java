@@ -113,9 +113,8 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
         return guaranteedOutputs;
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY, input);
+        public List<Ingredient> getIngredients() {
+        return List.of( input);
     }
 
     @Override
@@ -124,12 +123,12 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<SagMillingRecipe> getSerializer() {
         return EIORecipes.SAG_MILLING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<SagMillingRecipe> getType() {
         return EIORecipes.SAG_MILLING.type().get();
     }
 
@@ -236,11 +235,11 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
         }
     }
 
-    public static class Serializer implements RecipeSerializer<SagMillingRecipe> {
+    public static final class Serializer {
 
         public static final MapCodec<SagMillingRecipe> CODEC = RecordCodecBuilder
                 .mapCodec(instance -> instance
-                        .group(Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(SagMillingRecipe::input),
+                        .group(Ingredient.CODEC.fieldOf("input").forGetter(SagMillingRecipe::input),
                                 OutputItem.CODEC.listOf().fieldOf("outputs").forGetter(SagMillingRecipe::outputs),
                                 Codec.INT.fieldOf("energy").forGetter(SagMillingRecipe::energy),
                                 BonusType.CODEC.optionalFieldOf("bonus", BonusType.MULTIPLY_OUTPUT)
@@ -251,15 +250,5 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
                 Ingredient.CONTENTS_STREAM_CODEC, SagMillingRecipe::input,
                 OutputItem.STREAM_CODEC.apply(ByteBufCodecs.list()), SagMillingRecipe::outputs, ByteBufCodecs.INT,
                 SagMillingRecipe::energy, BonusType.STREAM_CODEC, SagMillingRecipe::bonusType, SagMillingRecipe::new);
-
-        @Override
-        public MapCodec<SagMillingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, SagMillingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

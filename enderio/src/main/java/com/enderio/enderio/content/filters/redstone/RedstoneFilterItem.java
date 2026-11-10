@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.filters.redstone;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.InteractionResult;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.filter.RedstoneFilter;
@@ -90,8 +92,8 @@ public class RedstoneFilterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
         
         // Create a filter instance to check if it's configured
         RedstoneFilter filter = stack.getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER, null);
@@ -101,9 +103,9 @@ public class RedstoneFilterItem extends Item {
 
         if (filter != null) {
             if (filter.isConfigured()) {
-                tooltipComponents.add(FiltersLang.CONFIGURED);
+                tooltipComponents.accept(FiltersLang.CONFIGURED);
             } else if (type.menu() != null) {
-                tooltipComponents.add(FiltersLang.UNCONFIGURED_HINT);
+                tooltipComponents.accept(FiltersLang.UNCONFIGURED_HINT);
             }
         }
     }

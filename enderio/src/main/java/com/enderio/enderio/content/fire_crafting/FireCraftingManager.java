@@ -12,7 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -40,7 +40,7 @@ public class FireCraftingManager {
 
     private final ConcurrentMap<BlockPos, Long> fireTracker = new ConcurrentHashMap<>();
 
-    private WeakReference<RecipeManager> cachedRecipeManager = new WeakReference<>(null);
+    private WeakReference<RecipeMap> cachedRecipeManager = new WeakReference<>(null);
     private static List<RecipeHolder<FireCraftingRecipe>> cachedRecipes = List.of();
 
     public FireCraftingManager() {
@@ -73,8 +73,8 @@ public class FireCraftingManager {
     }
 
     public List<RecipeHolder<FireCraftingRecipe>> getRecipes(Level level) {
-        if (RecipeLookup.of(level) != cachedRecipeManager.get()) {
-            cachedRecipeManager = new WeakReference<>(RecipeLookup.of(level));
+        if (RecipeLookup.of(level).recipeMap() != cachedRecipeManager.get()) {
+            cachedRecipeManager = new WeakReference<>(RecipeLookup.of(level).recipeMap());
             cachedRecipes = RecipeLookup.of(level).getAllRecipesFor(EIORecipes.FIRE_CRAFTING.type().get());
         }
 
@@ -179,7 +179,8 @@ public class FireCraftingManager {
 
     private void onWorldTick(ServerLevel level) {
         // Only run if fire tick is disabled.
-        if (level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
+        // A spread radius of 0 disables fire spread entirely.
+        if (level.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER) != 0) {
             return;
         }
 

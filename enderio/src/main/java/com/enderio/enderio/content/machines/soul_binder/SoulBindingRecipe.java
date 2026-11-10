@@ -72,9 +72,8 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
         return List.of(OutputStack.of(output.copy()), OutputStack.of(EIOItems.SOUL_VIAL.get().getDefaultInstance()));
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY, FilledSoulStorageIngredient.of(EIOItems.SOUL_VIAL), input);
+        public List<Ingredient> getIngredients() {
+        return List.of( FilledSoulStorageIngredient.of(EIOItems.SOUL_VIAL), input);
     }
 
     @Override
@@ -126,12 +125,12 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<SoulBindingRecipe> getSerializer() {
         return EIORecipes.SOUL_BINDING.serializer().get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<SoulBindingRecipe> getType() {
         return EIORecipes.SOUL_BINDING.type().get();
     }
 
@@ -162,11 +161,11 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
         }
     }
 
-    public static class Serializer implements RecipeSerializer<SoulBindingRecipe> {
+    public static final class Serializer {
 
-        private static final MapCodec<SoulBindingRecipe> CODEC = RecordCodecBuilder.<SoulBindingRecipe>mapCodec(instance -> instance
+        public static final MapCodec<SoulBindingRecipe> CODEC = RecordCodecBuilder.<SoulBindingRecipe>mapCodec(instance -> instance
                 .group(ItemStack.CODEC.fieldOf("output").forGetter(SoulBindingRecipe::output),
-                        Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(SoulBindingRecipe::input),
+                        Ingredient.CODEC.fieldOf("input").forGetter(SoulBindingRecipe::input),
                         Codec.INT.fieldOf("energy").forGetter(SoulBindingRecipe::energy),
                         Codec.INT.fieldOf("experience").forGetter(SoulBindingRecipe::experience),
                         Identifier.CODEC.optionalFieldOf("entity_type").forGetter(SoulBindingRecipe::entityType),
@@ -197,15 +196,5 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
                         SoulBindingRecipe::mobCategory, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs::optional),
                         SoulBindingRecipe::soulData, ByteBufCodecs.BOOL, SoulBindingRecipe::copyInputComponents,
                         SoulBindingRecipe::new);
-
-        @Override
-        public MapCodec<SoulBindingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, SoulBindingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

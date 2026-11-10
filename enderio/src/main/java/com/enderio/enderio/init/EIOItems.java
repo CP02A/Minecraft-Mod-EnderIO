@@ -85,7 +85,7 @@ public class EIOItems {
     public static final DeferredItem<Item> END_STEEL_BALL = grindingBall("end_steel_grinding_ball");
 
     private static DeferredItem<Item> grindingBall(String name) {
-        return ITEMS.registerItem(name, Item::new, new Item.Properties());
+        return ITEMS.registerItem(name, Item::new, () -> new Item.Properties());
     }
 
     // endregion
@@ -117,16 +117,16 @@ public class EIOItems {
     // region Capacitors
 
     public static final DeferredItem<CapacitorItem> BASIC_CAPACITOR = ITEMS.registerItem("basic_capacitor",
-        CapacitorItem::new, new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(1)));
+        CapacitorItem::new, () -> new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(1)));
 
     public static final DeferredItem<CapacitorItem> DOUBLE_LAYER_CAPACITOR = ITEMS.registerItem("double_layer_capacitor",
-        CapacitorItem::new, new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(2)));
+        CapacitorItem::new, () -> new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(2)));
 
     public static final DeferredItem<CapacitorItem> OCTADIC_CAPACITOR = ITEMS.registerItem("octadic_capacitor",
-        CapacitorItem::new, new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(3)));
+        CapacitorItem::new, () -> new Item.Properties().component(EIODataComponents.CAPACITOR_DATA, CapacitorData.simple(3)));
 
     public static final DeferredItem<LootCapacitorItem> LOOT_CAPACITOR = ITEMS.registerItem("loot_capacitor",
-        LootCapacitorItem::new, new Item.Properties().stacksTo(1));
+        LootCapacitorItem::new, () -> new Item.Properties().stacksTo(1));
 
     // endregion
 
@@ -203,7 +203,7 @@ public class EIOItems {
     // region Fun
 
     public static final DeferredItem<EnderiosItem> ENDERIOS = ITEMS.registerItem("enderios", EnderiosItem::new,
-        new Item.Properties().stacksTo(1));
+        () -> new Item.Properties().stacksTo(1));
 
     // endregion
 
@@ -221,8 +221,7 @@ public class EIOItems {
     public static final DeferredItem<ColdFireIgniter> COLD_FIRE_IGNITER = ITEMS.registerItem("cold_fire_igniter", ColdFireIgniter::new);
     public static final DeferredItem<ConduitProbeItem> CONDUIT_PROBE = ITEMS.registerItem("conduit_probe", ConduitProbeItem::new);
 
-    public static final DeferredItem<DarkSteelSwordItem> DARK_STEEL_SWORD = ITEMS.registerItem("dark_steel_sword", DarkSteelSwordItem::new,
-        new Item.Properties().durability(2000));
+    public static final DeferredItem<DarkSteelSwordItem> DARK_STEEL_SWORD = ITEMS.registerItem("dark_steel_sword", DarkSteelSwordItem::new);
 
     // endregion
 
@@ -234,16 +233,16 @@ public class EIOItems {
 
     // TODO: Why is facade type being stored as a component... it could just be part of the block item
     public static final DeferredItem<ConduitFacadeItem> CONDUIT_FACADE = ITEMS.registerItem("conduit_facade", ConduitFacadeItem::new,
-        new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.BASIC));
+        () -> new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.BASIC));
 
     public static final DeferredItem<ConduitFacadeItem> TRANSPARENT_CONDUIT_FACADE = ITEMS.registerItem("transparent_conduit_facade", ConduitFacadeItem::new,
-        new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.TRANSPARENT));
+        () -> new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.TRANSPARENT));
 
     public static final DeferredItem<ConduitFacadeItem> HARDENED_CONDUIT_FACADE = ITEMS.registerItem("hardened_conduit_facade", ConduitFacadeItem::new,
-        new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.HARDENED));
+        () -> new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.HARDENED));
 
     public static final DeferredItem<ConduitFacadeItem> TRANSPARENT_HARDENED_CONDUIT_FACADE = ITEMS.registerItem("transparent_hardened_conduit_facade",
-        ConduitFacadeItem::new, new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.TRANSPARENT_HARDENED));
+        ConduitFacadeItem::new, () -> new Item.Properties().component(EIODataComponents.FACADE_TYPE, FacadeType.TRANSPARENT_HARDENED));
 
     // endregion
 
@@ -280,7 +279,7 @@ public class EIOItems {
     // region Creative Tab Icon
 
     public static final DeferredItem<CreativeTabIconItem> CREATIVE_ICON = ITEMS.registerItem("creative_tab_icon",
-        CreativeTabIconItem::new, new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+        CreativeTabIconItem::new, () -> new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
     // endregion
 
@@ -289,11 +288,11 @@ public class EIOItems {
     }
 
     private static DeferredItem<Item> basicGlinted(String name) {
-        return ITEMS.registerItem(name, Item::new, new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+        return ITEMS.registerItem(name, Item::new, () -> new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
     }
 
     private static DeferredItem<Item> lore(String name, Component lore) {
-        return ITEMS.registerItem(name, Item::new, new Item.Properties()
+        return ITEMS.registerItem(name, Item::new, () -> new Item.Properties()
             .rarity(Rarity.RARE)
             .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
             .component(DataComponents.LORE, new ItemLore(List.of(lore))));

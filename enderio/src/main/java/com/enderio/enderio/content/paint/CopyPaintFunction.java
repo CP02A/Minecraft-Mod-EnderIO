@@ -1,8 +1,8 @@
 package com.enderio.enderio.content.paint;
 
+import net.minecraft.core.Holder;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.init.EIODataComponents;
-import com.enderio.enderio.init.EIOLootModifiers;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
@@ -28,19 +27,19 @@ public class CopyPaintFunction extends LootItemConditionalFunction {
 
     private final boolean shouldCopyPrimary;
 
-    CopyPaintFunction(List<LootItemCondition> conditions, boolean shouldCopyPrimary) {
+    CopyPaintFunction(Optional<Holder<LootItemCondition>> conditions, boolean shouldCopyPrimary) {
         super(conditions);
         this.shouldCopyPrimary = shouldCopyPrimary;
     }
 
     @Override
-    public LootItemFunctionType<? extends LootItemConditionalFunction> getType() {
-        return EIOLootModifiers.COPY_PAINT.get();
+    public MapCodec<CopyPaintFunction> codec() {
+        return CODEC;
     }
 
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
-        BlockEntity blockEntity = context.getParamOrNull(LootContextParams.BLOCK_ENTITY);
+        BlockEntity blockEntity = context.getOptional(LootContextParams.BLOCK_ENTITY);
 
         if (blockEntity instanceof PaintedBlockEntity paintedBlockEntity) {
             Optional<Block> currentPaint = shouldCopyPrimary

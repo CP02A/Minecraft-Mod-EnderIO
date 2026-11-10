@@ -31,34 +31,34 @@ public class EIORecipes {
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister
             .create(Registries.RECIPE_SERIALIZER, EnderIO.MOD_ID);
 
-    public static final RecipeTypeSerializerPair<FireCraftingRecipe, FireCraftingRecipe.Serializer> FIRE_CRAFTING = register(
-        "fire_crafting", FireCraftingRecipe.Serializer::new);
+    public static final RecipeTypeSerializerPair<FireCraftingRecipe> FIRE_CRAFTING = register(
+        "fire_crafting", () -> new RecipeSerializer<>(FireCraftingRecipe.Serializer.CODEC, FireCraftingRecipe.Serializer.STREAM_CODEC));
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ShapedEntityStorageRecipe>> SHAPED_ENTITY_STORAGE = RECIPE_SERIALIZERS
         .register("shaped_entity_storage",
-            () -> new WrappedShapedRecipe.Serializer<>(ShapedEntityStorageRecipe::new));
+            () -> WrappedShapedRecipe.serializer(ShapedEntityStorageRecipe::new));
 
-    public static final RecipeTypeSerializerPair<EnchanterRecipe, EnchanterRecipe.Serializer> ENCHANTING = register(
-            "enchanting", EnchanterRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<AlloySmeltingRecipe, AlloySmeltingRecipe.Serializer> ALLOY_SMELTING = register(
-            "alloy_smelting", AlloySmeltingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<SagMillingRecipe, SagMillingRecipe.Serializer> SAG_MILLING = register(
-            "sag_milling", SagMillingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<SlicingRecipe, SlicingRecipe.Serializer> SLICING = register("slicing",
-            SlicingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<SoulBindingRecipe, SoulBindingRecipe.Serializer> SOUL_BINDING = register(
-            "soul_binding", SoulBindingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<TankRecipe, TankRecipe.Serializer> TANK = register("tank",
-            TankRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<PaintingRecipe, PaintingRecipe.Serializer> PAINTING = register(
-            "painting", PaintingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<FermentingRecipe, FermentingRecipe.Serializer> VAT_FERMENTING = register(
-            "vat_fermenting", FermentingRecipe.Serializer::new);
-    public static final RecipeTypeSerializerPair<WeatherChangeRecipe, WeatherChangeRecipe.Serializer> WEATHER_CHANGE = register(
-            "weather_change", WeatherChangeRecipe.Serializer::new);
+    public static final RecipeTypeSerializerPair<EnchanterRecipe> ENCHANTING = register(
+            "enchanting", () -> new RecipeSerializer<>(EnchanterRecipe.Serializer.CODEC, EnchanterRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<AlloySmeltingRecipe> ALLOY_SMELTING = register(
+            "alloy_smelting", () -> new RecipeSerializer<>(AlloySmeltingRecipe.Serializer.CODEC, AlloySmeltingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<SagMillingRecipe> SAG_MILLING = register(
+            "sag_milling", () -> new RecipeSerializer<>(SagMillingRecipe.Serializer.CODEC, SagMillingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<SlicingRecipe> SLICING = register("slicing",
+            () -> new RecipeSerializer<>(SlicingRecipe.Serializer.CODEC, SlicingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<SoulBindingRecipe> SOUL_BINDING = register(
+            "soul_binding", () -> new RecipeSerializer<>(SoulBindingRecipe.Serializer.CODEC, SoulBindingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<TankRecipe> TANK = register("tank",
+            () -> new RecipeSerializer<>(TankRecipe.Serializer.CODEC, TankRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<PaintingRecipe> PAINTING = register(
+            "painting", () -> new RecipeSerializer<>(PaintingRecipe.Serializer.CODEC, PaintingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<FermentingRecipe> VAT_FERMENTING = register(
+            "vat_fermenting", () -> new RecipeSerializer<>(FermentingRecipe.Serializer.CODEC, FermentingRecipe.Serializer.STREAM_CODEC));
+    public static final RecipeTypeSerializerPair<WeatherChangeRecipe> WEATHER_CHANGE = register(
+            "weather_change", () -> new RecipeSerializer<>(WeatherChangeRecipe.Serializer.CODEC, WeatherChangeRecipe.Serializer.STREAM_CODEC));
 
-    private static <R extends Recipe<?>, S extends RecipeSerializer<? extends R>> RecipeTypeSerializerPair<R, S> register(
-            String name, Supplier<S> serializerFactory) {
+    private static <R extends Recipe<?>> RecipeTypeSerializerPair<R> register(String name,
+            Supplier<RecipeSerializer<R>> serializerFactory) {
         var type = RECIPE_TYPES.<RecipeType<R>>register(name, () -> RecipeType.simple(EnderIO.rl(name)));
         var serializer = RECIPE_SERIALIZERS.register(name, serializerFactory);
         return new RecipeTypeSerializerPair<>(type, serializer);

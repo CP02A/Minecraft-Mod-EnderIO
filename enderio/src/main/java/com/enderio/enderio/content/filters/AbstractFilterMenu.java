@@ -114,14 +114,14 @@ public abstract class AbstractFilterMenu<T> extends BaseEnderMenu {
     @UseOnly(LogicalSide.SERVER)
     private int getPlayerInventorySlot() {
         if (filterAccess instanceof HandFilterAccess) {
-            return getPlayerInventory().selected;
+            return getPlayerInventory().getSelectedSlot();
         }
 
         return -1;
     }
 
     @Override
-    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && slotId < slots.size() && getSlot(slotId) instanceof FilterSlot<?> filterSlot) {
             // Only allow PICKUP (click) or QUICK_MOVE (shift + click) events.
             if (clickType != ContainerInput.PICKUP && clickType != ContainerInput.QUICK_MOVE) {
@@ -135,7 +135,7 @@ public abstract class AbstractFilterMenu<T> extends BaseEnderMenu {
             }
         }
 
-        super.doClick(slotId, button, clickType, player);
+        super.clicked(slotId, button, clickType, player);
     }
 
     public sealed interface FilterAccess {

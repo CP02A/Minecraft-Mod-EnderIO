@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import com.enderio.core.common.transfer.TransferAdapters;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -35,8 +37,8 @@ import com.enderio.core.common.transfer.IEnergyStorage;
 
 public abstract class PoweredMachineBlockEntity extends MachineBlockEntity implements MachineInstallable {
 
-    public static final ICapabilityProvider<PoweredMachineBlockEntity, Direction, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
-            be, side) -> side == null ? be.energyStorage : be.energyStorage.getSided(side);
+    public static final ICapabilityProvider<PoweredMachineBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
+            be, side) -> TransferAdapters.exposeEnergy(side == null ? be.energyStorage : be.energyStorage.getSided(side), be.energyStorage);
 
     private final CapacitorSupport capacitorSupport;
     private CapacitorData capacitorData = CapacitorData.NONE;

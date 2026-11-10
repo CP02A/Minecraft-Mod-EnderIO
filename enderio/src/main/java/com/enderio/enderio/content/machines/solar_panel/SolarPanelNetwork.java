@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.core.common.graph.Network;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankNetwork;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankNode;
@@ -9,7 +12,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public final class SolarPanelNetwork extends Network<SolarPanelNetwork, SolarPanelNode> {
+public final class SolarPanelNetwork extends Network<SolarPanelNetwork, SolarPanelNode>
+        implements StateSnapshotter<Map<SolarPanelNode, Integer>> {
 
     public SolarPanelNetwork(SolarPanelNode initialNode) {
         super(initialNode);
@@ -58,5 +62,20 @@ public final class SolarPanelNetwork extends Network<SolarPanelNetwork, SolarPan
         newGraphs.forEach(n -> {
             n.nodes().stream().findFirst().ifPresent(SolarPanelNode::makePrimaryNode);
         });
+    }
+
+    @Override
+    public Map<SolarPanelNode, Integer> createSnapshot() {
+        Map<SolarPanelNode, Integer> snapshot = new IdentityHashMap<>();
+        for (SolarPanelNode node : nodes()) {
+            snapshot.put(node, node.getEnergyStored());
+        }
+
+        return snapshot;
+    }
+
+    @Override
+    public void revertToSnapshot(Map<SolarPanelNode, Integer> snapshot) {
+        snapshot.forEach(SolarPanelNode::setEnergyStored);
     }
 }

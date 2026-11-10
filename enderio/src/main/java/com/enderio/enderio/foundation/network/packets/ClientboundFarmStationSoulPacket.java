@@ -21,8 +21,8 @@ public record ClientboundFarmStationSoulPacket(Map<Identifier, FarmSoul.SoulData
             ClientboundFarmStationSoulPacket::map, ClientboundFarmStationSoulPacket::new);
 
     public ClientboundFarmStationSoulPacket(FriendlyByteBuf buf) {
-        this(buf.readMap(FriendlyByteBuf::readResourceLocation,
-                buff -> new FarmSoul.SoulData(buff.readResourceLocation(), buff.readFloat(), buff.readInt(),
+        this(buf.readMap(FriendlyByteBuf::readIdentifier,
+                buff -> new FarmSoul.SoulData(buff.readIdentifier(), buff.readFloat(), buff.readInt(),
                         buff.readFloat())));
     }
 

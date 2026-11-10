@@ -1,18 +1,17 @@
 package com.enderio.enderio.content.capacitors;
 
+import net.minecraft.core.Holder;
 import com.enderio.enderio.api.capacitor.CapacitorData;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.init.EIODataComponents;
-import com.enderio.enderio.init.EIOLootModifiers;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
-import net.minecraft.world.level.storage.loot.providers.number.NumberProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -23,19 +22,19 @@ public class SetLootCapacitorFunction extends LootItemConditionalFunction {
 
     public static final MapCodec<SetLootCapacitorFunction> CODEC =
         RecordCodecBuilder.mapCodec(inst -> commonFields(inst)
-            .and(NumberProviders.CODEC.fieldOf("range").forGetter(m -> m.range))
+            .and(ContextFloatProviders.DIRECT_CODEC.fieldOf("range").forGetter(m -> m.range))
             .apply(inst, SetLootCapacitorFunction::new));
 
-    private final NumberProvider range;
+    private final ContextFloatProvider range;
 
-    SetLootCapacitorFunction(List<LootItemCondition> conditions, NumberProvider range) {
+    SetLootCapacitorFunction(Optional<Holder<LootItemCondition>> conditions, ContextFloatProvider range) {
         super(conditions);
         this.range = range;
     }
 
     @Override
-    public LootItemFunctionType<SetLootCapacitorFunction> getType() {
-        return EIOLootModifiers.SET_LOOT_CAPACITOR.get();
+    public MapCodec<SetLootCapacitorFunction> codec() {
+        return CODEC;
     }
 
     @Override
@@ -62,7 +61,7 @@ public class SetLootCapacitorFunction extends LootItemConditionalFunction {
         return stack;
     }
 
-    public static Builder<?> setLootCapacitor(NumberProvider range) {
+    public static Builder<?> setLootCapacitor(ContextFloatProvider range) {
         return simpleBuilder((conditions) -> new SetLootCapacitorFunction(conditions, range));
     }
 }

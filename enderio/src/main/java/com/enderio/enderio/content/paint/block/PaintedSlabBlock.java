@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint.block;
 
+import net.minecraft.world.level.BlockAndLightGetter;
 import com.enderio.enderio.content.paint.BlockPaintData;
 import com.enderio.enderio.content.paint.block.entity.DoublePaintedBlockEntity;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
@@ -48,7 +49,7 @@ public class PaintedSlabBlock extends SlabBlock implements EntityBlock, PaintedB
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof DoublePaintedBlockEntity paintedBlockEntity) {
             Optional<Block> paint;
@@ -65,7 +66,7 @@ public class PaintedSlabBlock extends SlabBlock implements EntityBlock, PaintedB
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState,
         @Nullable BlockPos queryPos) {
         if (level.getBlockEntity(pos) instanceof DoublePaintedBlockEntity painted) {
             var paint1 = painted.getPrimaryPaint();

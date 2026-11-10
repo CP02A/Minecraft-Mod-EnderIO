@@ -1,5 +1,8 @@
 package com.enderio.enderio.api.conduits;
 
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Item;
 import com.enderio.enderio.api.EnderIODataComponents;
 import com.enderio.enderio.content.conduits.ConduitBlockItem;
 import com.enderio.enderio.init.EIOBlocks;
@@ -55,9 +58,24 @@ public class ConduitIngredient implements ICustomIngredient {
         return this.conduit.is(conduit);
     }
 
-    @Override
+    /**
+     * @return the example stacks shown for this ingredient.
+     */
     public Stream<ItemStack> getItems() {
         return Stream.of(ConduitBlockItem.getStackFor(conduit, 1));
+    }
+
+    @Override
+    public Stream<Holder<Item>> items() {
+        return getItems().map(ItemStack::typeHolder).distinct();
+    }
+
+    @Override
+    public SlotDisplay display() {
+        return new SlotDisplay.Composite(getItems()
+            .filter(stack -> !stack.isEmpty())
+            .map(stack -> (SlotDisplay) new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack)))
+            .toList());
     }
 
     @Override

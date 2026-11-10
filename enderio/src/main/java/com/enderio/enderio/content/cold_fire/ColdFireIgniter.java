@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.cold_fire;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -96,19 +98,19 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> components, TooltipFlag flag) {
-        super.appendHoverText(stack, tooltipContext, components, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, TooltipDisplay display, Consumer<Component> components, TooltipFlag flag) {
+        super.appendHoverText(stack, tooltipContext, display, components, flag);
 
         var tankCap = ItemTransfer.fluid(stack);
         if (tankCap != null) {
             boolean isOneTank = tankCap.getTanks() == 1;
             if (!isOneTank) {
-                components.add(Component.literal("Fluids:"));
+                components.accept(Component.literal("Fluids:"));
             }
             for (int i = 0; i < tankCap.getTanks(); i++) {
                 String prefix = isOneTank ? "" : i + ": ";
                 Component postFix = tankCap.getFluidInTank(i).isEmpty() ? Component.literal("") : tankCap.getFluidInTank(i).getHoverName();
-                components.add(Component.literal(prefix + tankCap.getFluidInTank(i).getAmount() + " / " + tankCap.getTankCapacity(i) + " ").append(postFix));
+                components.accept(Component.literal(prefix + tankCap.getFluidInTank(i).getAmount() + " / " + tankCap.getTankCapacity(i) + " ").append(postFix));
             }
         }
     }

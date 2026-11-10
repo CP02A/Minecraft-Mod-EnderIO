@@ -234,7 +234,7 @@ public abstract class LegacyMachineMenu<T extends LegacyMachineBlockEntity> exte
 
     // Overrides the swapping behaviour. Required for ghost slots to prevent duping
     @Override
-    public void doClick(int slotId, int button, ContainerInput clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId >= 0 && this.slots.get(slotId) instanceof GhostMachineSlot ghostSlot) {
             if (clickType == ContainerInput.PICKUP) {
                 ItemStack slotItem = ghostSlot.getItem();
@@ -251,6 +251,6 @@ public abstract class LegacyMachineMenu<T extends LegacyMachineBlockEntity> exte
                 return;
             }
         }
-        super.doClick(slotId, button, clickType, player);
+        super.clicked(slotId, button, clickType, player);
     }
 }

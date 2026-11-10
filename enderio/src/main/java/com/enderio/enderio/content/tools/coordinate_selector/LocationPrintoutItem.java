@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.tools.coordinate_selector;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.enderio.api.attachment.CoordinateSelection;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.ChatFormatting;
@@ -85,13 +87,13 @@ public class LocationPrintoutItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> toolTip, TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, tooltipContext, toolTip, isAdvanced);
+    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, TooltipDisplay display, Consumer<Component> toolTip, TooltipFlag isAdvanced) {
+        super.appendHoverText(stack, tooltipContext, display, toolTip, isAdvanced);
         getSelection(stack).ifPresent(selection -> {
-                toolTip.add(writeCoordinate('x', selection.pos().getX())
+                toolTip.accept(writeCoordinate('x', selection.pos().getX())
                     .append(writeCoordinate('y', selection.pos().getY()))
                     .append(writeCoordinate('z', selection.pos().getZ())));
-                toolTip.add(Component.literal(selection.getLevelName()));
+                toolTip.accept(Component.literal(selection.getLevelName()));
         });
     }
 

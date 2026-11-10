@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.conduits.facades;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.content.conduits.ConduitLang;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
@@ -68,9 +70,8 @@ public class ConduitFacadeItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-            TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
 
         var facade = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
         boolean hasFacadeTooltip = facade != null
@@ -79,14 +80,14 @@ public class ConduitFacadeItem extends BlockItem {
         if (hasFacadeTooltip) {
             if (tooltipFlag.hasShiftDown()) {
                 if (facade.type().doesHideConduits()) {
-                    tooltipComponents.add(ConduitLang.TRANSPARENT_FACADE_TOOLTIP);
+                    tooltipComponents.accept(ConduitLang.TRANSPARENT_FACADE_TOOLTIP);
                 }
 
                 if (facade.type().isBlastResistant()) {
-                    tooltipComponents.add(ConduitLang.BLAST_RESIST_FACADE_TOOLTIP);
+                    tooltipComponents.accept(ConduitLang.BLAST_RESIST_FACADE_TOOLTIP);
                 }
             } else {
-                tooltipComponents.add(EIOCommonLang.SHOW_DETAIL_TOOLTIP);
+                tooltipComponents.accept(EIOCommonLang.SHOW_DETAIL_TOOLTIP);
             }
         }
     }

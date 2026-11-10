@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 import java.util.Optional;
 
@@ -50,7 +50,7 @@ public class SolarSoul {
     public static final SoulDataReloadListener<SoulData> SOLAR = new SoulDataReloadListener<>(NAME, CODEC);
 
     @SubscribeEvent
-    public static void addResource(AddReloadListenerEvent event) {
-        event.addListener(SOLAR);
+    public static void addResource(AddServerReloadListenersEvent event) {
+        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SOLAR);
     }
 }

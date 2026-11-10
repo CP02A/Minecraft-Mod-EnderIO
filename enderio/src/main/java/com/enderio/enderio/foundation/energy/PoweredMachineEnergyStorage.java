@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.energy;
 
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.enderio.api.io.IOConfigurable;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
 import com.enderio.enderio.config.machines.MachinesConfig;
@@ -13,7 +14,7 @@ import com.enderio.core.common.util.INBTSerializable;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
-public class PoweredMachineEnergyStorage implements IEnergyStorage, INBTSerializable<IntTag>, IMachineEnergyStorage {
+public class PoweredMachineEnergyStorage implements IEnergyStorage, INBTSerializable<IntTag>, IMachineEnergyStorage, StateSnapshotter<Integer> {
 
     private final PoweredMachineBlockEntity machine;
 
@@ -216,5 +217,15 @@ public class PoweredMachineEnergyStorage implements IEnergyStorage, INBTSerializ
 
             return wrapped.canReceive();
         }
+    }
+
+    @Override
+    public Integer createSnapshot() {
+        return energyStored;
+    }
+
+    @Override
+    public void revertToSnapshot(Integer snapshot) {
+        setEnergyStored(snapshot);
     }
 }

@@ -1,5 +1,8 @@
 package com.enderio.enderio.api.soul.binding.ingredients;
 
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.core.Holder;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.SoulBoundUtils;
@@ -61,9 +64,24 @@ public class EmptySoulBindableIngredient implements ICustomIngredient {
         return itemStack.is(item) && !SoulBoundUtils.isBound(itemStack);
     }
 
-    @Override
+    /**
+     * @return the example stacks shown for this ingredient.
+     */
     public Stream<ItemStack> getItems() {
         return Stream.of(itemStack);
+    }
+
+    @Override
+    public Stream<Holder<Item>> items() {
+        return getItems().map(ItemStack::typeHolder).distinct();
+    }
+
+    @Override
+    public SlotDisplay display() {
+        return new SlotDisplay.Composite(getItems()
+            .filter(stack -> !stack.isEmpty())
+            .map(stack -> (SlotDisplay) new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack)))
+            .toList());
     }
 
     @Override

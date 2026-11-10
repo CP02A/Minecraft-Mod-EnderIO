@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.minecraft.util.Prediction;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -72,8 +74,8 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     public static final ICapabilityProvider<MachineBlockEntity, Direction, SideConfig> SIDE_CONFIG_PROVIDER = (be,
                                                                                                                 side) -> side != null && be.isIOConfigMutable() ? new SidedIOConfigurable(be, side) : null;
 
-    public static final ICapabilityProvider<MachineBlockEntity, Direction, IItemHandler> ITEM_HANDLER_PROVIDER = (be,
-            side) -> be.inventory != null ? be.inventory.getForSide(side) : null;
+    public static final ICapabilityProvider<MachineBlockEntity, Direction, ResourceHandler<ItemResource>> ITEM_HANDLER_PROVIDER = (be,
+            side) -> be.inventory != null ? TransferAdapters.exposeItems(be.inventory.getForSide(side), be.inventory) : null;
 
     public static final ICapabilityProvider<BlockEntity, Void, SoulBindable> SOUL_BINDABLE = (be, ctx)
         -> be instanceof SoulBindable bindable ? bindable : null;

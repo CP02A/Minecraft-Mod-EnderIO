@@ -2,13 +2,14 @@ package com.enderio.enderio.foundation.recipe;
 
 import com.enderio.enderio.foundation.inventory.MachineInventory;
 import com.enderio.enderio.foundation.inventory.MultiSlotAccess;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
+import com.enderio.enderio.foundation.MachineRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.fml.util.thread.EffectiveSide;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -23,7 +24,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-public class RecipeInputCache<T extends RecipeInput, R extends Recipe<T>> {
+public class RecipeInputCache<T extends RecipeInput, R extends MachineRecipe<T>> {
     private final Supplier<RecipeType<R>> recipeType;
     private final Predicate<R> filter;
 
@@ -124,23 +125,23 @@ public class RecipeInputCache<T extends RecipeInput, R extends Recipe<T>> {
 
     private void checkCacheRebuild() {
         if (isDirty && EffectiveSide.get().isServer()) {
-            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager());
+            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager().recipeMap());
             isDirty = false;
         }
     }
 
-    public void rebuildCache(RecipeManager recipeManager) {
+    public void rebuildCache(RecipeMap recipes) {
         itemToRecipesCache.clear();
         recipeToIngredientCache.clear();
-        recipeManager.getAllRecipesFor(recipeType.get())
+        recipes.byType(recipeType.get())
                 .stream()
                 .filter(recipeHolder -> filter.test(recipeHolder.value()))
                 .forEach(recipe -> {
                     var items = recipe.value()
                             .getIngredients()
                             .stream()
-                            .flatMap(ingredient -> Arrays.stream(ingredient.getItems()))
-                            .map(ItemStack::getItem)
+                            .flatMap(Ingredient::items)
+                            .map(Holder::value)
                             .toList();
 
                     recipeToIngredientCache.put(recipe, recipe.value().getIngredients());
