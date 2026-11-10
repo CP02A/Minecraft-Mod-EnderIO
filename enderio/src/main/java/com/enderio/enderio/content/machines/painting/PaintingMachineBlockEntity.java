@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.painting;
 
+import net.minecraft.world.phys.Vec3;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.QuadraticScalable;
@@ -56,7 +57,7 @@ public class PaintingMachineBlockEntity extends PoweredMachineBlockEntity {
         super(EIOBlockEntities.PAINTING_MACHINE.get(), worldPosition, blockState, true, CapacitorSupport.REQUIRED,
                 EnergyIOMode.Input, CAPACITY, USAGE);
 
-        area = AABB.ofSize(worldPosition.getCenter(), 10, 10, 10);
+        area = AABB.ofSize(Vec3.atCenterOf(worldPosition), 10, 10, 10);
 
         craftingTaskHost = new CraftingMachineTaskHost<>(this, this::hasEnergy, EIORecipes.PAINTING.type().get(),
                 this::createTask, this::createRecipeInput);

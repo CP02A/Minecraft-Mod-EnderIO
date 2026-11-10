@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import net.minecraft.world.phys.Vec3;
 import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -762,7 +763,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
     private void dropItem(ItemStack stack) {
         if (level != null) {
-            var center = getBlockPos().getCenter();
+            var center = Vec3.atCenterOf(getBlockPos());
             level.addFreshEntity(new ItemEntity(level, center.x, center.y, center.z, stack.copy()));
         }
     }

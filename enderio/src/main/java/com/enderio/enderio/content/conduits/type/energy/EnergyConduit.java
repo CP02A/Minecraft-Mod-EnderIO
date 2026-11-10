@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -29,7 +30,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.EmptyEnergyStorage;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -126,7 +126,7 @@ public record EnergyConduit(Identifier texture, Component description, int trans
 
     @Override
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder,
-            TooltipFlag tooltipFlag) {
+            TooltipFlag tooltipFlag, DataComponentGetter components) {
         String transferLimitFormatted = String.format("%,d", transferRatePerTick());
         tooltipAdder.accept(TooltipUtil.styledWithArgs(ConduitLang.ENERGY_RATE_TOOLTIP, transferLimitFormatted));
     }

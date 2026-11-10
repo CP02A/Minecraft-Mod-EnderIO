@@ -20,11 +20,6 @@ public record ClientboundFarmStationSoulPacket(Map<Identifier, FarmSoul.SoulData
             ByteBufCodecs.map(HashMap::new, Identifier.STREAM_CODEC, FarmSoul.STREAM_CODEC),
             ClientboundFarmStationSoulPacket::map, ClientboundFarmStationSoulPacket::new);
 
-    public ClientboundFarmStationSoulPacket(FriendlyByteBuf buf) {
-        this(buf.readMap(FriendlyByteBuf::readIdentifier,
-                buff -> new FarmSoul.SoulData(buff.readIdentifier(), buff.readFloat(), buff.readInt(),
-                        buff.readFloat())));
-    }
 
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;

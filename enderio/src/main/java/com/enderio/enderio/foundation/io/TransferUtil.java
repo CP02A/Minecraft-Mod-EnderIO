@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.io;
 
+import com.enderio.core.common.transfer.TransferHelpers;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.io.IOMode;
 import net.minecraft.core.BlockPos;
@@ -71,7 +72,7 @@ public class TransferUtil {
         if (canPush) {
             int filled = 0;
             for (int i = 0; i < selfItemHandler.getTanks(); i++) {
-                filled += FluidUtil.tryFluidTransfer(otherItemHandler, selfItemHandler, selfItemHandler.getFluidInTank(i).copyWithAmount(Integer.MAX_VALUE), true).getAmount();
+                filled += TransferHelpers.tryFluidTransfer(otherItemHandler, selfItemHandler, selfItemHandler.getFluidInTank(i).copyWithAmount(Integer.MAX_VALUE), true).getAmount();
             }
             if (filled > 0) {
                 return;
@@ -81,9 +82,9 @@ public class TransferUtil {
         if (canPull) {
             for (int i = 0; i < selfItemHandler.getTanks(); i++) {
                 if (selfItemHandler.getFluidInTank(i).isEmpty()) {
-                    FluidUtil.tryFluidTransfer(selfItemHandler, otherItemHandler, Integer.MAX_VALUE, true);
+                    TransferHelpers.tryFluidTransfer(selfItemHandler, otherItemHandler, Integer.MAX_VALUE, true);
                 } else {
-                    FluidUtil.tryFluidTransfer(selfItemHandler, otherItemHandler, selfItemHandler.getFluidInTank(i).copyWithAmount(Integer.MAX_VALUE), true);
+                    TransferHelpers.tryFluidTransfer(selfItemHandler, otherItemHandler, selfItemHandler.getFluidInTank(i).copyWithAmount(Integer.MAX_VALUE), true);
                 }
             }
         }

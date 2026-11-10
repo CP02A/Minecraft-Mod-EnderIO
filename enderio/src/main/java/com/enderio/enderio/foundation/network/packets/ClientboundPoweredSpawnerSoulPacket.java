@@ -21,11 +21,6 @@ public record ClientboundPoweredSpawnerSoulPacket(Map<Identifier, SpawnerSoul.So
             ByteBufCodecs.map(HashMap::new, Identifier.STREAM_CODEC, SpawnerSoul.STREAM_CODEC),
             ClientboundPoweredSpawnerSoulPacket::map, ClientboundPoweredSpawnerSoulPacket::new);
 
-    public ClientboundPoweredSpawnerSoulPacket(FriendlyByteBuf buf) {
-        this(buf.readMap(FriendlyByteBuf::readIdentifier,
-                buff -> new SpawnerSoul.SoulData(buff.readIdentifier(), buff.readInt(),
-                        buff.readEnum(MobSpawnMode.class))));
-    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

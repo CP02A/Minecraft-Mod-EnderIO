@@ -5,6 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 public class ServerboundEnderfaceInteractPacket implements CustomPacketPayload {
     public static final Type<ServerboundEnderfaceInteractPacket> TYPE = new Type<>(EnderIO.rl("enderface_interact"));
@@ -18,11 +21,19 @@ public class ServerboundEnderfaceInteractPacket implements CustomPacketPayload {
     }
 
     private ServerboundEnderfaceInteractPacket(FriendlyByteBuf buffer) {
-        this.blockHit = buffer.readBlockHitResult();
+        BlockPos pos = buffer.readBlockPos();
+        Direction direction = buffer.readEnum(Direction.class);
+        Vec3 location = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+        this.blockHit = new BlockHitResult(location, direction, pos, buffer.readBoolean());
     }
 
     private void write(FriendlyByteBuf buffer) {
-        buffer.writeBlockHitResult(blockHit);
+        buffer.writeBlockPos(blockHit.getBlockPos());
+        buffer.writeEnum(blockHit.getDirection());
+        buffer.writeDouble(blockHit.getLocation().x);
+        buffer.writeDouble(blockHit.getLocation().y);
+        buffer.writeDouble(blockHit.getLocation().z);
+        buffer.writeBoolean(blockHit.isInside());
     }
 
     public BlockHitResult getHitResult() {

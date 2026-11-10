@@ -22,7 +22,7 @@ public class ConduitApiImpl implements ConduitApi {
 
     @Override
     public String makeDescriptionId(ResourceKey<Conduit<?, ?>> key) {
-        return Util.makeDescriptionId(EnderIORegistries.Keys.CONDUIT.location().getPath(), key.location());
+        return Util.makeDescriptionId(EnderIORegistries.Keys.CONDUIT.identifier().getPath(), key.identifier());
     }
 
     @Override

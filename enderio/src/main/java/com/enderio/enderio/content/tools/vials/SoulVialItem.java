@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.tools.vials;
 
+import net.minecraft.util.Prediction;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
@@ -119,7 +120,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
         }
 
         Optional<ItemStack> itemStack = catchEntity(stack, interactionTarget,
-                component -> player.displayClientMessage(component, true));
+                component -> player.sendOverlayMessage(component));
         if (itemStack.isPresent()) {
             ItemStack filledVial = itemStack.get();
             ItemStack hand = player.getItemInHand(usedHand);
@@ -129,7 +130,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
                 player.setItemInHand(usedHand, filledVial);
             } else {
                 if (!player.addItem(filledVial)) {
-                    player.drop(filledVial, false);
+                    player.placeItemBackInInventory(filledVial, Prediction.SERVER_ONLY);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -154,7 +155,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
             context.getItemInHand().shrink(1);
             var emptyVial = EIOItems.SOUL_VIAL.get().getDefaultInstance();
             if (!player.addItem(emptyVial)) {
-                player.drop(emptyVial, false);
+                player.placeItemBackInInventory(emptyVial, Prediction.SERVER_ONLY);
             }
         };
 
@@ -211,7 +212,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
 
         // Create a filled vial and put the entity's NBT inside.
         if (entity instanceof Mob mob && mob.getLeashHolder() != null) {
-            mob.dropLeash(true, true);
+            mob.dropLeash();
         }
 
         // Create the filled vial

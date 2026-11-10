@@ -52,12 +52,6 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
         return conduit.value().description();
     }
 
-    // Do not use block description, as that is Conduit Bundle.
-    // This will ensure missing conduits use the missing conduit string.
-    @Override
-    public String getDescriptionId() {
-        return getOrCreateDescriptionId();
-    }
 
     @Override
     public InteractionResult place(BlockPlaceContext context) {
@@ -72,8 +66,7 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
             // noinspection DataFlowIssue
             return blockState
                     .useItemOn(context.getItemInHand(), level, player, context.getHand(),
-                            context.getHitResult().withPosition(blockpos))
-                    .result();
+                            context.getHitResult().withPosition(blockpos));
         }
 
         return super.place(context);
@@ -120,7 +113,7 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         Holder<Conduit<?, ?>> conduit = stack.get(EnderIODataComponents.CONDUIT);
         if (conduit != null) {
-            conduit.value().addToTooltip(context, tooltipComponents::add, tooltipFlag);
+            conduit.value().addToTooltip(context, tooltipComponents, tooltipFlag, stack);
 
             boolean showDetailTooltip = !tooltipFlag.hasShiftDown()
                     && (conduit.value().hasAdvancedTooltip() || conduit.value().showDebugTooltip());

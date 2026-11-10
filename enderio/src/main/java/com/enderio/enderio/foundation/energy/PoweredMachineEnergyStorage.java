@@ -156,7 +156,7 @@ public class PoweredMachineEnergyStorage implements IEnergyStorage, INBTSerializ
 
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, IntTag intTag) {
-        energyStored = intTag.getAsInt();
+        energyStored = intTag.intValue();
     }
 
     // endregion

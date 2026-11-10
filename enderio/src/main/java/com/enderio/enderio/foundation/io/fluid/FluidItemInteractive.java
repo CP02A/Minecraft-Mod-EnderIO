@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.io.fluid;
 
+import com.enderio.core.common.transfer.ItemTransfer;
+import net.minecraft.util.Prediction;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +22,7 @@ public interface FluidItemInteractive {
     // Requires direct tank access which is undesirable. MachineFluidHandler would be better to for multi-tank block.
     default boolean handleFluidItemInteraction(Player player, InteractionHand hand, ItemStack itemStack, FluidTankUser machine, TankAccess tankAccess) {
         ItemStack copyStack = itemStack.copyWithCount(1);
-        Optional<IFluidHandlerItem> fluidHandlerItem = FluidUtil.getFluidHandler(copyStack);
+        Optional<IFluidHandlerItem> fluidHandlerItem = Optional.ofNullable(ItemTransfer.fluid(copyStack));
         if (fluidHandlerItem.isPresent()) {
             IFluidHandlerItem handler = fluidHandlerItem.get();
             FluidStack fluidInItem;
@@ -44,16 +46,16 @@ public interface FluidItemInteractive {
                         } else if (itemStack.getCount() > 1 && player.getInventory().add(container)) {
                             itemStack.shrink(1);
                         } else {
-                            player.drop(container, false, true);
+                            player.drop(container, false, Prediction.SERVER_ONLY);
                             itemStack.shrink(1);
                         }
                         if (player.isCreative()) {
                             ItemStack copy = itemStack.copyWithCount(1);
-                            Optional<IFluidHandlerItem> newHandler = FluidUtil.getFluidHandler(copy);
+                            Optional<IFluidHandlerItem> newHandler = Optional.ofNullable(ItemTransfer.fluid(copy));
                             newHandler.get().fill(tankAccess.getFluid(machine), IFluidHandler.FluidAction.EXECUTE);
                             container = newHandler.get().getContainer();
                             if (!player.getInventory().add(container)) {
-                                player.drop(container, false, true);
+                                player.drop(container, false, Prediction.SERVER_ONLY);
                             }
                         }
                         tankAccess.drain(machine, filled, IFluidHandler.FluidAction.EXECUTE);

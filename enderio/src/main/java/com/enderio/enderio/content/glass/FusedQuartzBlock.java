@@ -24,27 +24,24 @@ import java.util.List;
 public class FusedQuartzBlock extends TransparentBlock {
     // TODO: Connected textures
     private final GlassIdentifier glassIdentifier;
-    private final String descriptionId;
 
     public FusedQuartzBlock(Properties props, GlassIdentifier glassIdentifier, @Nullable DyeColor color) {
-        super(props);
+        // All colors of a glass share one translation.
+        super(props.overrideDescription(descriptionId(glassIdentifier, color)));
         this.glassIdentifier = glassIdentifier;
+    }
 
+    private static String descriptionId(GlassIdentifier glassIdentifier, @Nullable DyeColor color) {
         String baseName = glassIdentifier.explosionResistance() ? "fused_quartz" : "clear_glass";
         String lightingName = glassIdentifier.lighting() != GlassLighting.NONE ? "_" + glassIdentifier.lighting().shortName() : "";
         String colorName = color != null ? "_" + color.getName() : "";
-        descriptionId = "block.enderio." + baseName + lightingName + colorName;
+        return "block.enderio." + baseName + lightingName + colorName;
     }
 
-    @Override
-    public String getDescriptionId() {
-        return descriptionId;
-    }
-
-    @Override
+    /**
+     * Called by {@link FusedQuartzBlockItem}, as blocks no longer provide item tooltips.
+     */
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
-
         if (glassIdentifier.explosionResistance()) {
             tooltip.accept(EIOCommonLang.BLOCK_BLAST_RESISTANT);
         }
@@ -69,8 +66,8 @@ public class FusedQuartzBlock extends TransparentBlock {
     }
 
     @Override
-    public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        return glassIdentifier.lighting() == GlassLighting.BLOCKING ? level.getMaxLightLevel() : 0;
+    protected int getLightDampening(BlockState state) {
+        return glassIdentifier.lighting() == GlassLighting.BLOCKING ? 15 : 0;
     }
 
     @Override

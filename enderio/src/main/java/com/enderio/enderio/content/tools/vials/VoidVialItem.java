@@ -26,7 +26,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -95,8 +95,8 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.DRINK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.DRINK;
     }
 
     @Override
@@ -176,7 +176,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
                 cap.fill(new FluidStack(EIOFluids.XP_JUICE.source(), amountToFill), IFluidHandler.FluidAction.EXECUTE);
 
                 int newOrbVolume = (orbFluidVolume - amountToFill);
-                event.getOrb().value = newOrbVolume / ExperienceUtil.EXP_TO_FLUID;
+                event.getOrb().setValue(newOrbVolume / ExperienceUtil.EXP_TO_FLUID);
             }
         }
     }

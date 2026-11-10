@@ -60,7 +60,7 @@ public class GlassBlocks {
         var block = blockRegistry
             .registerBlock(name,
                 p -> new FusedQuartzBlock(p, glassIdentifier, null),
-                BlockBehaviour.Properties.of()
+                () -> BlockBehaviour.Properties.of()
                     .noOcclusion()
                     .strength(0.3F)
                     .sound(SoundType.GLASS)
@@ -68,9 +68,9 @@ public class GlassBlocks {
                     .isValidSpawn(GlassBlocks::never)
                     .isRedstoneConductor(GlassBlocks::never)
                     .isSuffocating(GlassBlocks::never)
-                    .isViewBlocking(GlassBlocks::never));
+                    .isViewBlocking((state, level, pos, box) -> false));
 
-        itemRegistry.registerSimpleBlockItem(block);
+        itemRegistry.registerItem(name, p -> new FusedQuartzBlockItem(block.get(), p), p -> p.useBlockDescriptionPrefix());
         return block;
     }
 
@@ -81,7 +81,7 @@ public class GlassBlocks {
         var block = blockRegistry
             .registerBlock(name,
                 p -> new FusedQuartzBlock(p, glassIdentifier, color),
-                BlockBehaviour.Properties.of()
+                () -> BlockBehaviour.Properties.of()
                     .noOcclusion()
                     .strength(0.3F)
                     .sound(SoundType.GLASS)
@@ -89,10 +89,10 @@ public class GlassBlocks {
                     .isValidSpawn(GlassBlocks::never)
                     .isRedstoneConductor(GlassBlocks::never)
                     .isSuffocating(GlassBlocks::never)
-                    .isViewBlocking(GlassBlocks::never)
+                    .isViewBlocking((state, level, pos, box) -> false)
                     .mapColor(color));
 
-        itemRegistry.registerSimpleBlockItem(block);
+        itemRegistry.registerItem(name, p -> new FusedQuartzBlockItem(block.get(), p), p -> p.useBlockDescriptionPrefix());
         return block;
     }
 

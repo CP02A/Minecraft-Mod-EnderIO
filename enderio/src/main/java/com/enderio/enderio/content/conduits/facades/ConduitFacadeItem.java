@@ -41,8 +41,7 @@ public class ConduitFacadeItem extends BlockItem {
             // noinspection DataFlowIssue
             return blockState
                     .useItemOn(context.getItemInHand(), level, player, context.getHand(),
-                            context.getHitResult().withPosition(blockpos))
-                    .result();
+                            context.getHitResult().withPosition(blockpos));
         }
 
         return super.place(context);
@@ -64,10 +63,6 @@ public class ConduitFacadeItem extends BlockItem {
         // Do not register
     }
 
-    @Override
-    public String getDescriptionId() {
-        return this.getOrCreateDescriptionId();
-    }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {

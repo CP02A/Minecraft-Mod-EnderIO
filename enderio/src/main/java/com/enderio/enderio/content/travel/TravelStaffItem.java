@@ -94,7 +94,7 @@ public class TravelStaffItem extends Item implements AdvancedTooltipProvider, IC
                 player.getCooldowns().addCooldown(item, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
                 return true;
             } else if (TravelHandler.interact(level, player)) {
-                player.getCooldowns().addCooldown(this, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
+                player.getCooldowns().addCooldown(getDefaultInstance(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
                 return true;
             }
         }

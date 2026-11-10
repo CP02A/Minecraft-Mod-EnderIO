@@ -233,8 +233,7 @@ public class SoulEngineBlockEntity extends PoweredMachineBlockEntity implements 
                 TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.parse(fluid.substring(1)));
                 return fluidStack.is(tag);
             } else {
-                Optional<Holder.Reference<Fluid>> delegate = BuiltInRegistries.FLUID
-                        .getHolder(ResourceKey.create(Registries.FLUID, Identifier.parse(fluid)));
+                Optional<Holder.Reference<Fluid>> delegate = BuiltInRegistries.FLUID.get(ResourceKey.create(Registries.FLUID, Identifier.parse(fluid)));
                 if (delegate.isPresent()) {
                     return fluidStack.getFluid().isSame(delegate.get().value());
                 }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
+import com.enderio.core.common.transfer.TransferHelpers;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -122,7 +123,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
             }
 
             // Attempt to transfer fluid.
-            FluidStack transferredFluid = FluidUtil.tryFluidTransfer(insertHandler, extractHandler, fluidToInsert,
+            FluidStack transferredFluid = TransferHelpers.tryFluidTransfer(insertHandler, extractHandler, fluidToInsert,
                 true);
 
             // Deduct the transferred fluid from our maximum transfer.

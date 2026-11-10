@@ -23,13 +23,6 @@ public record ClientboundSoulEngineSoulPacket(Map<Identifier, EngineSoul.SoulDat
         ClientboundSoulEngineSoulPacket::new
     );
 
-    public ClientboundSoulEngineSoulPacket(FriendlyByteBuf buf) {
-        this(
-            buf.readMap(FriendlyByteBuf::readIdentifier, buff ->
-                new EngineSoul.SoulData(buff.readIdentifier(), buff.readUtf(), buff.readInt(), buff.readInt())
-            )
-        );
-    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

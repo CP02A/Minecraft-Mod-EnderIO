@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
+import com.enderio.core.common.transfer.TransferHelpers;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -18,7 +19,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -148,7 +148,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         }
                     }
 
-                    ItemStack notInserted = ItemHandlerHelper.insertItem(insertHandler, itemToInsert, false);
+                    ItemStack notInserted = TransferHelpers.insertItem(insertHandler, itemToInsert, false);
                     int successfullyInserted = itemToInsert.getCount() - notInserted.getCount();
 
                     if (successfullyInserted > 0) {

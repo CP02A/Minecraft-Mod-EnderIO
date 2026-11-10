@@ -537,7 +537,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
             return false;
         }
 
-        return player.canInteractWithBlock(this.worldPosition, 1.5);
+        return player.isWithinBlockInteractionRange(this.worldPosition, 1.5);
     }
 
     // TODO: should be enabled once the client side call in WrenchableBlockHandler

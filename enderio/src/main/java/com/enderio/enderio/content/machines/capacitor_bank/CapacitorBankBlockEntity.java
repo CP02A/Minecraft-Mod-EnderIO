@@ -358,8 +358,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     public DisplayMode getDisplayMode(Direction direction) {
-        if (getLevel() == null || !Block.shouldRenderFace(getBlockState(), getLevel(), worldPosition, direction,
-            worldPosition.relative(direction))) {
+        if (getLevel() == null || !Block.shouldRenderFace(getBlockState(), getLevel().getBlockState(worldPosition.relative(direction)), direction)) {
             return DisplayMode.NONE;
         }
 
@@ -425,9 +424,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
 
         // Old serialization format
         if (tag.contains(MachineNBTKeys.ENERGY)) {
-            var energyStorage = tag.getCompound(MachineNBTKeys.ENERGY);
+            var energyStorage = tag.getCompoundOrEmpty(MachineNBTKeys.ENERGY);
             if (energyStorage.contains(MachineNBTKeys.ENERGY_STORED)) {
-                this.legacyEnergy = energyStorage.getInt(MachineNBTKeys.ENERGY_STORED);
+                this.legacyEnergy = energyStorage.getIntOr(MachineNBTKeys.ENERGY_STORED, 0);
             }
         } else if (tag.contains(MachineNBTKeys.ENERGY_STORED)) {
             this.legacyEnergy = tag.getIntOr(MachineNBTKeys.ENERGY_STORED, 0);

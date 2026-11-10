@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint;
 
+import net.minecraft.server.level.ServerLevel;
 import com.enderio.enderio.foundation.EIONBTKeys;
 import com.enderio.enderio.init.EIODataComponents;
 import com.enderio.enderio.init.EIOEntities;
@@ -69,11 +70,11 @@ public class PaintedSandEntity extends FallingBlockEntity implements IEntityWith
 
     @Nullable
     @Override
-    public ItemEntity spawnAtLocation(ItemStack stack, float offsetY) {
+    public ItemEntity spawnAtLocation(ServerLevel level, ItemStack stack, float offsetY) {
         if (!stack.isEmpty() && blockData != null) {
             stack.set(EIODataComponents.BLOCK_PAINT, BlockPaintData.of(getPaint()));
         }
 
-        return super.spawnAtLocation(stack, offsetY);
+        return super.spawnAtLocation(level, stack, offsetY);
     }
 }

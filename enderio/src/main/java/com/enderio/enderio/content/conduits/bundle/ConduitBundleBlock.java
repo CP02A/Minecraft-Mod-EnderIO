@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
@@ -163,6 +164,9 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             return ItemStack.EMPTY;
         }
 
+        // The hit result is no longer passed in, so trace the player's view.
+        HitResult target = player.pick(player.blockInteractionRange(), 1.0F, false);
+
         // If we're waterlogged, re-raycast without fluid hits to see which conduit we landed on (or if we are looking through at another block entirely)
         if (state.getValue(BlockStateProperties.WATERLOGGED) && level instanceof Level realLevel) {
             var newTarget = Item.getPlayerPOVHitResult(realLevel, player, ClipContext.Fluid.NONE);
@@ -170,8 +174,8 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 target = newTarget;
             } else {
                 // Pass through to the block that the player is actually looking at.
-                return level.getBlockState(newTarget.getBlockPos())
-                    .getCloneItemStack(newTarget, level, newTarget.getBlockPos(), player);
+                var targetState = level.getBlockState(newTarget.getBlockPos());
+                return targetState.getBlock().getCloneItemStack(level, newTarget.getBlockPos(), targetState, includeData, player);
             }
         }
 
@@ -186,7 +190,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
 
     @Override
     public @Nullable PushReaction getPistonPushReaction(BlockState state) {
-        return PushReaction.BLOCK;
+        return PushReaction.IMMOVEABLE;
     }
 
     @Override
@@ -274,7 +278,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void handleCancelledBlockBreak(BlockEvent.BreakEvent event) {
+    public static void handleCancelledBlockBreak(BreakBlockEvent event) {
         // If a conduit bundle block break was cancelled, we'll need to send the block entity data back to the clients to correct the visuals.
         if (event.getState().is(EIOBlocks.CONDUIT_BUNDLE) && event.isCanceled()) {
             event.getPlayer().level().sendBlockUpdated(event.getPos(), event.getState(), event.getState(), Block.UPDATE_CLIENTS);
@@ -282,7 +286,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     }
 
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest, FluidState fluid) {
         if (!(level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity conduitBundle)) {
             // TODO: Should we allow it to break?
             return false;
@@ -316,7 +320,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             }
 
             // When the block entity is removed, it will drop all necessary resources.
-            return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+            return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
         }
 
         // Remove facade, if visible
@@ -360,7 +364,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         // Ensure we've not left the conduit 'empty' - the short-circuit clause above this should have caught this case
-        if (!FMLEnvironment.production && conduitBundle.isEmpty()) {
+        if (!FMLEnvironment.isProduction() && conduitBundle.isEmpty()) {
             throw new IllegalStateException("Bundle became empty - should not have reached non-empty break logic.");
         }
 
@@ -615,7 +619,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 d0 = (double)pos.getX() + (double)0.5F + d3 / d6 * (double)0.5F;
                 d2 = (double)pos.getZ() + (double)0.5F + d5 / d6 * (double)0.5F;
             }
-            level.sendParticles((new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState())).setPos(pos), d0, d1, d2,
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState(), pos), d0, d1, d2,
                 numberOfParticles, 0.0F, 0.0F, 0.0F, 0.15F);
             return true;
         }
@@ -646,7 +650,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         if (conduitBundle.hasFacade()) {
-            level.addParticle((new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState())).setPos(blockpos), d0,
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState(), blockpos), d0,
                 entity.getY() + 0.1, d1, vec3.x * (double)-4.0F, 1.5F, vec3.z * (double)-4.0F);
         } else {
             ConduitBreakParticle.spawnParticle(blockpos, conduitBundle.getConduits().getFirst().value(), d0, entity.getY() + 0.1, d1,

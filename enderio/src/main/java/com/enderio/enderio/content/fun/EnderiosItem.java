@@ -22,11 +22,10 @@ public class EnderiosItem extends Item {
     private static final FoodProperties PROPERTIES = new FoodProperties.Builder()
         .nutrition(10)
         .saturationModifier(0.8f)
-        .usingConvertsTo(Items.BOWL)
         .build();
 
     public EnderiosItem(Properties properties) {
-        super(properties.food(PROPERTIES));
+        super(properties.food(PROPERTIES).usingConvertsTo(Items.BOWL));
     }
 
     @Override
@@ -39,8 +38,9 @@ public class EnderiosItem extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack stack, Level level, Player player) {
-        super.onCraftedBy(stack, level, player);
+    public void onCraftedBy(ItemStack stack, Player player) {
+        super.onCraftedBy(stack, player);
+        Level level = player.level();
         if (player.getUUID().hashCode() == -1435081874 || isSpecialDay()) {
             stack.set(DataComponents.CUSTOM_NAME, Component.literal("SOIREDNE"));
         }

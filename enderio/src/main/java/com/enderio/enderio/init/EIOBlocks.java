@@ -96,6 +96,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -191,7 +192,7 @@ public class EIOBlocks {
     public static final DeferredBlock<PaintedWallBlock> PAINTED_WALL = registerPainted("painted_wall", PaintedWallBlock::new, Blocks.COBBLESTONE_WALL);
 
     private static <B extends Block> DeferredBlock<B> registerPainted(String name, Function<BlockBehaviour.Properties, B> factory, Block reference) {
-        var blockHolder = registerWithItem(name, factory, BlockBehaviour.Properties.ofFullCopy(reference).noOcclusion(), b -> new PaintedBlockItem(b.get(), new Item.Properties()));
+        var blockHolder = registerWithItem(name, factory, BlockBehaviour.Properties.ofFullCopy(reference).noOcclusion(), (b, props) -> new PaintedBlockItem(b.get(), props));
         PAINTED_BLOCKS.add(Pair.of(blockHolder, reference));
         return blockHolder;
     }
@@ -307,13 +308,13 @@ public class EIOBlocks {
             .mapColor(MapColor.NONE));
 
     public static final DeferredBlock<ColdFireBlock> COLD_FIRE = BLOCKS
-        .registerBlock("cold_fire", ColdFireBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.FIRE).noLootTable());
+        .registerBlock("cold_fire", ColdFireBlock::new, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.FIRE).noLootTable());
 
     public static final DeferredBlock<EnderSkullBlock> ENDERMAN_HEAD = registerWithItem("enderman_head", EnderSkullBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).instrument(NoteBlockInstrument.SKELETON).strength(1.0F).pushReaction(PushReaction.DESTROY));
+            BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).instrument(NoteBlockInstrument.SKELETON).strength(1.0F).pushReaction(PushReaction.POPPED));
 
     public static final DeferredBlock<WallEnderSkullBlock> WALL_ENDERMAN_HEAD = BLOCKS.registerBlock("wall_enderman_head", WallEnderSkullBlock::new,
-        () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).strength(1.0F).lootFrom(ENDERMAN_HEAD).pushReaction(PushReaction.DESTROY));
+        () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SKELETON_SKULL).strength(1.0F).overrideLootTable(ENDERMAN_HEAD.get().getLootTable()).pushReaction(PushReaction.POPPED));
 
     public static final DeferredBlock<IndustrialInsulationBlock> INDUSTRIAL_INSULATION = registerWithItem("industrial_insulation",
         IndustrialInsulationBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.SPONGE));
@@ -327,14 +328,14 @@ public class EIOBlocks {
         props -> new FluidTankBlock(EIOBlockEntities.FLUID_TANK::get, props),
         () -> BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion());
 
     public static final DeferredBlock<FluidTankBlock> PRESSURIZED_FLUID_TANK = BLOCKS.registerBlock("pressurized_fluid_tank",
         props -> new FluidTankBlock(EIOBlockEntities.PRESSURIZED_FLUID_TANK::get, props),
         () -> BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion());
 
     // Enchanter
@@ -342,14 +343,14 @@ public class EIOBlocks {
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
             .noOcclusion()
-            .isViewBlocking((state, level, pos) -> false));
+            .isViewBlocking((state, level, pos, box) -> false));
 
     // Enderface
     public static final DeferredBlock<EnderfaceBlock> ENDERFACE = registerWithItem("enderface", EnderfaceBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
             .noOcclusion()
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .requiredFeatures(EIOFeatureFlags.ENDERFACE));
 
     // Progress Machines
@@ -392,14 +393,14 @@ public class EIOBlocks {
         WirelessAntennaBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion());
 
     public static final DeferredBlock<WirelessAntennaBlock> WIRELESS_CHARGER_ANTENNA_ADVANCED = registerWithItem("wireless_charger_antenna_advanced",
         WirelessAntennaBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion());
 
     // Creative Power
@@ -416,7 +417,7 @@ public class EIOBlocks {
     public static final DeferredBlock<MindKillerBlock> MIND_KILLER = registerWithItem("mind_killer", MindKillerBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion());
 
     // Vacuum Machines
@@ -436,7 +437,7 @@ public class EIOBlocks {
     public static final DeferredBlock<PaintedTravelAnchorBlock> PAINTED_TRAVEL_ANCHOR = registerWithItem("painted_travel_anchor",
         PaintedTravelAnchorBlock::new,
         BlockBehaviour.Properties.of().strength(2.5f, 8).noOcclusion(),
-        block -> new PaintedBlockItem(block.get(), new Item.Properties()));
+        (block, props) -> new PaintedBlockItem(block.get(), props));
 
     // Solar Panels
     public static final Map<SolarPanelTier, DeferredBlock<SolarPanelBlock>> SOLAR_PANELS = Util.make(() -> {
@@ -467,7 +468,7 @@ public class EIOBlocks {
     public static final DeferredBlock<NiardBlock> NIARD = registerWithItem("niard", NiardBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5f, 8)
-            .isViewBlocking((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, box) -> false)
             .noOcclusion()
             .requiredFeatures(EIOFeatureFlags.NIARD));
 
@@ -506,22 +507,22 @@ public class EIOBlocks {
         obelisk("weather_obelisk", () -> EIOBlockEntities.WEATHER_OBELISK::get);
 
     // Items that need capabilities (exposed as DeferredItems)
-    public static final DeferredItem<FluidTankBlockItem> FLUID_TANK_ITEM = ITEMS.register("fluid_tank",
-        () -> new FluidTankBlockItem(FLUID_TANK.get(), new Item.Properties(), 16000));
-    public static final DeferredItem<FluidTankBlockItem> PRESSURIZED_FLUID_TANK_ITEM = ITEMS.register("pressurized_fluid_tank",
-        () -> new FluidTankBlockItem(PRESSURIZED_FLUID_TANK.get(), new Item.Properties(), 32000));
+    public static final DeferredItem<FluidTankBlockItem> FLUID_TANK_ITEM = ITEMS.registerItem("fluid_tank",
+        props -> new FluidTankBlockItem(FLUID_TANK.get(), props.useBlockDescriptionPrefix(), 16000));
+    public static final DeferredItem<FluidTankBlockItem> PRESSURIZED_FLUID_TANK_ITEM = ITEMS.registerItem("pressurized_fluid_tank",
+        props -> new FluidTankBlockItem(PRESSURIZED_FLUID_TANK.get(), props.useBlockDescriptionPrefix(), 32000));
 
-    public static final DeferredItem<BlockItem> POWERED_SPAWNER_ITEM = ITEMS.register("powered_spawner",
-        () -> new BlockItem(POWERED_SPAWNER.get(), new Item.Properties().component(EIODataComponents.SOUL, Soul.EMPTY)));
+    public static final DeferredItem<BlockItem> POWERED_SPAWNER_ITEM = ITEMS.registerItem("powered_spawner",
+        props -> new BlockItem(POWERED_SPAWNER.get(), props.useBlockDescriptionPrefix().component(EIODataComponents.SOUL, Soul.EMPTY)));
 
-    public static final DeferredItem<BlockItem> SOUL_ENGINE_ITEM = ITEMS.register("soul_engine",
-        () -> new BlockItem(SOUL_ENGINE.get(), new Item.Properties().component(EIODataComponents.SOUL, Soul.EMPTY)));
+    public static final DeferredItem<BlockItem> SOUL_ENGINE_ITEM = ITEMS.registerItem("soul_engine",
+        props -> new BlockItem(SOUL_ENGINE.get(), props.useBlockDescriptionPrefix().component(EIODataComponents.SOUL, Soul.EMPTY)));
 
     public static final Map<SolarPanelTier, DeferredItem<BlockItem>> SOLAR_PANEL_ITEMS = Util.make(() -> {
         Map<SolarPanelTier, DeferredItem<BlockItem>> items = new HashMap<>();
         for (var entry : SOLAR_PANELS.entrySet()) {
-            items.put(entry.getKey(), ITEMS.register(entry.getValue().getId().getPath(),
-                () -> new BlockItem(entry.getValue().get(), new Item.Properties().component(EIODataComponents.SOUL, Soul.EMPTY))));
+            items.put(entry.getKey(), ITEMS.registerItem(entry.getValue().getId().getPath(),
+        props -> new BlockItem(entry.getValue().get(), props.useBlockDescriptionPrefix().component(EIODataComponents.SOUL, Soul.EMPTY))));
         }
         return ImmutableMap.copyOf(items);
     });
@@ -529,8 +530,8 @@ public class EIOBlocks {
     public static final Map<CapacitorTier, DeferredItem<CapacitorBankItem>> CAPACITOR_BANK_ITEMS = Util.make(() -> {
         Map<CapacitorTier, DeferredItem<CapacitorBankItem>> items = new HashMap<>();
         for (var entry : CAPACITOR_BANKS.entrySet()) {
-            items.put(entry.getKey(), ITEMS.register(entry.getValue().getId().getPath(),
-                () -> new CapacitorBankItem(entry.getValue().get(), new Item.Properties())));
+            items.put(entry.getKey(), ITEMS.registerItem(entry.getValue().getId().getPath(),
+        props -> new CapacitorBankItem(entry.getValue().get(), props.useBlockDescriptionPrefix())));
         }
         return ImmutableMap.copyOf(items);
     });
@@ -556,7 +557,7 @@ public class EIOBlocks {
             props -> new MachineBlock<T>(blockEntityType.get()::get, props),
             BlockBehaviour.Properties.of()
                 .strength(2.5f, 8)
-                .isViewBlocking((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos, box) -> false)
                 .noOcclusion());
     }
 
@@ -601,9 +602,9 @@ public class EIOBlocks {
         return blockHolder;
     }
 
-    private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props, Function<Supplier<B>, Item> itemFactory) {
+    private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props, BiFunction<Supplier<B>, Item.Properties, Item> itemFactory) {
         var blockHolder = BLOCKS.<B>registerBlock(name, func, () -> props);
-        ITEMS.register(name, () -> itemFactory.apply(blockHolder));
+        ITEMS.registerItem(name, itemProps -> itemFactory.apply(blockHolder, itemProps), Item.Properties::useBlockDescriptionPrefix);
         return blockHolder;
     }
 

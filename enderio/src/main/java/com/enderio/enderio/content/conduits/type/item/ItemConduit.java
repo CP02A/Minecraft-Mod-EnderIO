@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -89,7 +90,7 @@ public record ItemConduit(Identifier texture, Component description, int transfe
 
     @Override
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder,
-            TooltipFlag tooltipFlag) {
+            TooltipFlag tooltipFlag, DataComponentGetter components) {
         String calculatedTransferLimitFormatted = String.format("%,d",
                 (int) Math.floor(transferRatePerCycle() * (20.0 / networkTickRate())));
         tooltipAdder.accept(

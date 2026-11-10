@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.misc_blocks;
 
+import net.minecraft.tags.BlockTags;
 import com.enderio.enderio.content.fire_crafting.FireCraftingManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,7 +63,7 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
                         level.setBlockAndUpdate(blockpos, EventHooks.fireFluidPlaceBlockEvent(level, blockpos, pos, BaseFireBlock.getState(level, blockpos)));
                         return;
                     }
-                } else if (blockstate.blocksMotion()) {
+                } else if (blockstate.is(BlockTags.BLOCKS_LAVA_FIRE_SPREAD)) {
                     return;
                 }
             }

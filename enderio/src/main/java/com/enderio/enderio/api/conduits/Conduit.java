@@ -1,5 +1,6 @@
 package com.enderio.enderio.api.conduits;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.api.conduits.bundle.SlotType;
@@ -280,7 +281,7 @@ public interface Conduit<TConduit extends Conduit<TConduit, TConnectionConfig>, 
 
     @Override
     default void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder,
-            TooltipFlag tooltipFlag) {
+            TooltipFlag tooltipFlag, DataComponentGetter components) {
     }
 
     /**

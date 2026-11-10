@@ -71,7 +71,7 @@ public class TravelAnchorRenderer implements TravelRenderer<AnchorTravelTarget> 
 
         Camera camera = minecraft.gameRenderer.getMainCamera();
         Vec3 cameraPos = camera.getPosition();
-        Vec3 offsetToCamera = travelData.pos().getCenter().vectorTo(cameraPos);
+        Vec3 offsetToCamera = Vec3.atCenterOf(travelData.pos()).vectorTo(cameraPos);
         Vec3 towardsCamera = offsetToCamera.normalize();
         double distanceToCamera = offsetToCamera.length();
 

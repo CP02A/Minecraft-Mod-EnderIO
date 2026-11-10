@@ -337,9 +337,9 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
 
         // Old serialization format
         if (tag.contains(MachineNBTKeys.ENERGY)) {
-            var energyStorage = tag.getCompound(MachineNBTKeys.ENERGY);
+            var energyStorage = tag.getCompoundOrEmpty(MachineNBTKeys.ENERGY);
             if (energyStorage.contains(MachineNBTKeys.ENERGY_STORED)) {
-                this.node.setEnergyStored(energyStorage.getInt(MachineNBTKeys.ENERGY_STORED));
+                this.node.setEnergyStored(energyStorage.getIntOr(MachineNBTKeys.ENERGY_STORED, 0));
             }
         } else if (tag.contains(MachineNBTKeys.ENERGY_STORED)) {
             this.node.setEnergyStored(tag.getIntOr(MachineNBTKeys.ENERGY_STORED, 0));

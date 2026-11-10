@@ -58,7 +58,7 @@ public class ConduitSorter {
 
     private static <T extends Conduit<T, ?>> List<Holder<Conduit<?, ?>>> gatherConduitsForType(
             Registry<Conduit<?, ?>> registry, ConduitType<T, ?> conduitType) {
-        return registry.holders()
+        return registry.listElements().map(h -> (Holder<Conduit<?, ?>>) h)
                 .filter(i -> i.value().type() == conduitType)
                 // Group by tier, then by name
                 .sorted(new Comparator<Holder<Conduit<?, ?>>>() {

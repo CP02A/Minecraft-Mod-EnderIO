@@ -53,6 +53,8 @@ public class PaintedSlabBlock extends SlabBlock implements EntityBlock, PaintedB
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof DoublePaintedBlockEntity paintedBlockEntity) {
             Optional<Block> paint;
+            // The hit result is no longer passed in, so re-trace the player's view.
+            var target = player.pick(player.blockInteractionRange(), 1.0F, false);
             if (target.getLocation().y - pos.getY() > 0.5) {
                 paint = paintedBlockEntity.getSecondaryPaint();
             } else {
