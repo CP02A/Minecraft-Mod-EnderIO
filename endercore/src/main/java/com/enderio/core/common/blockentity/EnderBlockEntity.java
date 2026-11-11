@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -335,8 +334,10 @@ public class EnderBlockEntity extends BlockEntity {
     }
 
     // Keys at the root of a block entity tag that belong to vanilla/NeoForge, not to us.
+    // "neoforge:attachments" is NeoForge's AttachmentHolder.ATTACHMENTS_NBT_KEY, spelled out so shared code does not
+    // reference NeoForge (checkSharedSources). On other loaders the key is simply absent.
     private static final Set<String> VANILLA_ROOT_KEYS = Set.of("id", "x", "y", "z", "components",
-        AttachmentHolder.ATTACHMENTS_NBT_KEY);
+        "neoforge:attachments");
 
     /**
      * Vanilla's DataFixer does not know Ender IO block entities, so item stacks in our NBT (inventories, filters,
