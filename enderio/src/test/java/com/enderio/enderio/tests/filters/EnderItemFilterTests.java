@@ -1,5 +1,7 @@
 package com.enderio.enderio.tests.filters;
 
+import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.enderio.enderio.content.filters.item.general.DamageFilterMode;
 import com.enderio.enderio.content.filters.item.general.EnderItemFilter;
 import net.minecraft.core.NonNullList;
@@ -10,6 +12,8 @@ import net.minecraft.world.item.Rarity;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+// Item and fluid stacks need bound data components (bound when a server loads its data).
+@ExtendWith(EphemeralTestServerProvider.class)
 public class EnderItemFilterTests {
     @Test
     public void testBasicAllowFilter() {

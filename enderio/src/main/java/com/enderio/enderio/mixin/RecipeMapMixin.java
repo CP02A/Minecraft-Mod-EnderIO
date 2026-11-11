@@ -12,7 +12,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
@@ -58,9 +59,10 @@ public abstract class RecipeMapMixin {
     @Unique
     private static Optional<RecipeHolder<AlloySmeltingRecipe>> enderio$convertSmeltingRecipe(Identifier originalId,
             SmeltingRecipe smeltingRecipe) {
-        ItemStack result = ((SingleItemRecipeAccessor) smeltingRecipe).enderio$getResult().create();
+        // The recipe map is built before item components are bound: keep the result as a template.
+        ItemStackTemplate result = ((SingleItemRecipeAccessor) smeltingRecipe).enderio$getResult();
 
-        if (result.isEmpty()) {
+        if (result == null || result.count() <= 0 || result.item().value() == Items.AIR) {
             ENDERIO$LOGGER.warn(
                     "[EnderIO] Unable to inherit the cooking recipe with ID: {}. Reason: The result item is empty.",
                     originalId);

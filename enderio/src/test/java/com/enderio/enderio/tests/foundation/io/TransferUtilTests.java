@@ -1,5 +1,7 @@
 package com.enderio.enderio.tests.foundation.io;
 
+import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.enderio.enderio.foundation.io.TransferUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -7,6 +9,8 @@ import com.enderio.core.common.transfer.ItemStackHandler;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+// Item and fluid stacks need bound data components (bound when a server loads its data).
+@ExtendWith(EphemeralTestServerProvider.class)
 public class TransferUtilTests {
 
     // region Items

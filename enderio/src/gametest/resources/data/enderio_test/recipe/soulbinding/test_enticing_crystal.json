@@ -3,12 +3,9 @@
   "energy": 10,
   "entity_type": "minecraft:villager",
   "experience": 1,
-  "input": {
-    "item": "minecraft:cobblestone"
-  },
+  "input": "minecraft:cobblestone",
   "output": {
     "count": 1,
     "id": "enderio:enticing_crystal"
   }
 }
-

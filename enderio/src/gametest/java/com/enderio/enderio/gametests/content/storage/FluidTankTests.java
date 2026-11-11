@@ -19,13 +19,16 @@ public class FluidTankTests {
         test.registerGameTestTemplate(() -> StructureTemplateBuilder.withSize(1, 1, 1)
             .set(0, 0, 0, EIOBlocks.FLUID_TANK.get().defaultBlockState()));
 
-        var fluidToInsert = new FluidStack(Fluids.WATER, 1000);
-        fluidToInsert.set(EnderIOTests.TEST_NUMBER, 2);
-
         // Ensure that after insertion, we could still extract the same fluid with components in tact.
-        test.onGameTest(EnderGameTestHelper.class, helper -> helper.startSequence()
-            .thenExecute(() -> helper.fillContainer(0, 1, 0, fluidToInsert))
-            .thenExecute(() -> helper.assertContainerHasExactly(0, 1, 0, fluidToInsert))
-            .thenSucceed());
+        test.onGameTest(EnderGameTestHelper.class, helper -> {
+            // Created in the test: stacks cannot be built while tests register (components are not bound yet).
+            var fluidToInsert = new FluidStack(Fluids.WATER, 1000);
+            fluidToInsert.set(EnderIOTests.TEST_NUMBER, 2);
+
+            helper.startSequence()
+                .thenExecute(() -> helper.fillContainer(0, 1, 0, fluidToInsert))
+                .thenExecute(() -> helper.assertContainerHasExactly(0, 1, 0, fluidToInsert))
+                .thenSucceed();
+        });
     }
 }

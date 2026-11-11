@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class BrokenSpawnerLootModifierTests {
 
-    private static final BrokenSpawnerLootModifier MODIFIER = new BrokenSpawnerLootModifier(new LootItemCondition[]{});
+    private static final BrokenSpawnerLootModifier MODIFIER = new BrokenSpawnerLootModifier(Optional.empty(), 0);
 
     private static final SingleThreadedRandomSource RANDOM = new SingleThreadedRandomSource(1337L);
 
@@ -55,7 +56,7 @@ public class BrokenSpawnerLootModifierTests {
         ObjectArrayList<ItemStack> results = new ObjectArrayList<>();
 
         var spawner = new SpawnerBlockEntity(new BlockPos(0, 0, 0), Blocks.SPAWNER.defaultBlockState());
-        spawner.setEntityId(EntityType.ALLAY, RANDOM);
+        spawner.setEntityId(EntityTypes.ALLAY, RANDOM);
 
         LootParams lootparams = new LootParams.Builder(level)
             .withParameter(LootContextParams.BLOCK_STATE, Blocks.SPAWNER.defaultBlockState())
@@ -73,7 +74,7 @@ public class BrokenSpawnerLootModifierTests {
         ItemStack result = results.getFirst();
         Assertions.assertNotNull(result);
         Assertions.assertEquals(EIOItems.BROKEN_SPAWNER.get(), result.getItem());
-        Assertions.assertEquals(EntityType.ALLAY, result.getOrDefault(EIODataComponents.SOUL, Soul.EMPTY).entityType());
+        Assertions.assertEquals(EntityTypes.ALLAY, result.getOrDefault(EIODataComponents.SOUL, Soul.EMPTY).entityType());
     }
 
     @Test

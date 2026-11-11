@@ -28,11 +28,9 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
         return true;
     }
 
-    public void randomTick(Level level, BlockPos pos, FluidState state, RandomSource random) {
-        if (level instanceof ServerLevel serverLevel) {
-            performFireCrafting(serverLevel, pos);
-        }
-
+    @Override
+    protected void randomTick(ServerLevel level, BlockPos pos, FluidState state, RandomSource random) {
+        performFireCrafting(level, pos);
         spreadFire(level, pos, random);
     }
 

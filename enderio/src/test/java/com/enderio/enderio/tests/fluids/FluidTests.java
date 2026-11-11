@@ -19,8 +19,9 @@ public class FluidTests {
                 continue;
             }
 
-            var craftingRemainder = bucket.getDefaultInstance().getCraftingRemainingItem();
-            Assertions.assertEquals(Items.BUCKET, craftingRemainder.getItem());
+            var craftingRemainder = bucket.getCraftingRemainder(bucket.getDefaultInstance());
+            Assertions.assertNotNull(craftingRemainder);
+            Assertions.assertEquals(Items.BUCKET, craftingRemainder.item().value());
         }
     }
 }
