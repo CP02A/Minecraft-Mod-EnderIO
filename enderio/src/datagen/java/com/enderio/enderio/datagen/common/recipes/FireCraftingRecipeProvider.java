@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public class FireCraftingRecipeProvider extends SubRecipeProvider {
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         recipeOutput.accept(EnderIO.rl("fire_crafting/bedrock_infinity"),
                 new FireCraftingRecipe(List.of(
                         new FireCraftingRecipe.Result(EIOItems.GRAINS_OF_INFINITY.get().getDefaultInstance(), 1, 3,

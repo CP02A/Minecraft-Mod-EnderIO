@@ -20,39 +20,39 @@ import java.util.List;
 public class SlicingRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         // TODO: Tormented enderman head
 
         build(EIOItems.ZOMBIE_ELECTRODE.get(),
-                List.of(Ingredient.of(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), Ingredient.of(Items.ZOMBIE_HEAD),
-                        Ingredient.of(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), Ingredient.of(EIOTags.Items.SILICON),
-                        Ingredient.of(EIOItems.BASIC_CAPACITOR.get()), Ingredient.of(EIOTags.Items.SILICON)),
+                List.of(tag(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), Ingredient.of(Items.ZOMBIE_HEAD),
+                        tag(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), tag(EIOTags.Items.SILICON),
+                        Ingredient.of(EIOItems.BASIC_CAPACITOR.get()), tag(EIOTags.Items.SILICON)),
                 20000, recipeOutput);
 
         build(EIOItems.Z_LOGIC_CONTROLLER.get(),
-                List.of(Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.ZOMBIE_HEAD),
-                        Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(EIOTags.Items.SILICON),
-                        Ingredient.of(Items.REDSTONE), Ingredient.of(EIOTags.Items.SILICON)),
+                List.of(tag(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.ZOMBIE_HEAD),
+                        tag(EIOTags.Items.INGOTS_SOULARIUM), tag(EIOTags.Items.SILICON),
+                        Ingredient.of(Items.REDSTONE), tag(EIOTags.Items.SILICON)),
                 20000, recipeOutput);
 
         build(EIOItems.SKELETAL_CONTRACTOR.get(),
-                List.of(Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.SKELETON_SKULL),
-                        Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.ROTTEN_FLESH),
+                List.of(tag(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.SKELETON_SKULL),
+                        tag(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(Items.ROTTEN_FLESH),
                         Ingredient.of(EIOItems.BASIC_CAPACITOR.get()), Ingredient.of(Items.ROTTEN_FLESH)),
                 20000, recipeOutput);
 
         build(EIOItems.GUARDIAN_DIODE.get(),
-                List.of(Ingredient.of(EIOTags.Items.INGOTS_ENERGETIC_ALLOY),
-                        Ingredient.of(EIOTags.Items.DUSTS_PRISMARINE),
-                        Ingredient.of(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), Ingredient.of(Tags.Items.GEMS_PRISMARINE),
-                        Ingredient.of(EIOItems.BASIC_CAPACITOR.get()), Ingredient.of(Tags.Items.GEMS_PRISMARINE)),
+                List.of(tag(EIOTags.Items.INGOTS_ENERGETIC_ALLOY),
+                        tag(EIOTags.Items.DUSTS_PRISMARINE),
+                        tag(EIOTags.Items.INGOTS_ENERGETIC_ALLOY), tag(Tags.Items.GEMS_PRISMARINE),
+                        Ingredient.of(EIOItems.BASIC_CAPACITOR.get()), tag(Tags.Items.GEMS_PRISMARINE)),
                 20000, recipeOutput);
 
         build(EIOItems.ENDER_RESONATOR.get(),
-                List.of(Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(EIOBlocks.ENDERMAN_HEAD),
-                        Ingredient.of(EIOTags.Items.INGOTS_SOULARIUM), // TODO EnderSkull
-                        Ingredient.of(EIOTags.Items.SILICON), Ingredient.of(EIOItems.VIBRANT_ALLOY_INGOT.get()),
-                        Ingredient.of(EIOTags.Items.SILICON)),
+                List.of(tag(EIOTags.Items.INGOTS_SOULARIUM), Ingredient.of(EIOBlocks.ENDERMAN_HEAD),
+                        tag(EIOTags.Items.INGOTS_SOULARIUM), // TODO EnderSkull
+                        tag(EIOTags.Items.SILICON), Ingredient.of(EIOItems.VIBRANT_ALLOY_INGOT.get()),
+                        tag(EIOTags.Items.SILICON)),
                 20000, recipeOutput);
 
     }

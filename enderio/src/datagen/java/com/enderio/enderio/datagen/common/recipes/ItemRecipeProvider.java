@@ -16,14 +16,14 @@ import net.neoforged.neoforge.common.Tags;
 public class ItemRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         addTools(recipeOutput);
         addGliders(recipeOutput);
         eraseFilterRecipes(recipeOutput);
     }
 
     private void addGliders(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.GLIDER_WING.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.GLIDER_WING.get())
                 .pattern("  D")
                 .pattern(" DL")
                 .pattern("DLL")
@@ -33,7 +33,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.GLIDER.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.GLIDER.get())
                 .pattern(" D ")
                 .pattern("WDW")
                 .define('D', EIOItems.DARK_STEEL_INGOT.get())
@@ -43,7 +43,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                 .save(recipeOutput);
 
 //        for (Map.Entry<DyeColor, ItemEntry<HangGliderItem>> dyeColorItemEntryEntry : EIOItems.COLORED_HANG_GLIDERS.entrySet()) {
-//            ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, dyeColorItemEntryEntry.getValue().get())
+//            shapeless(RecipeCategory.TOOLS, dyeColorItemEntryEntry.getValue().get())
 //                .requires(EIOItems.GLIDER.get())
 //                .requires(dyeColorItemEntryEntry.getKey().getTag())
 //                .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.GLIDER.get()))
@@ -52,7 +52,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
     }
 
     private void addTools(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.YETA_WRENCH.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.YETA_WRENCH.get())
                 .define('I', Tags.Items.INGOTS_COPPER)
                 .define('G', EIOTags.Items.DUSTS_GRAINS_OF_INFINITY)
                 .pattern("I I")
@@ -62,14 +62,14 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.GRAINS_OF_INFINITY.get()))
                 .save(recipeOutput);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, EIOItems.COLD_FIRE_IGNITER.get())
+        shapeless(RecipeCategory.TOOLS, EIOItems.COLD_FIRE_IGNITER.get())
                 .requires(EIOTags.Items.INGOTS_DARK_STEEL)
                 .requires(Items.FLINT)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.COORDINATE_SELECTOR.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.COORDINATE_SELECTOR.get())
                 .define('I', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('C', Items.COMPASS)
                 .define('E', Tags.Items.ENDER_PEARLS)
@@ -80,7 +80,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUCTIVE_ALLOY_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.ELECTROMAGNET.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.ELECTROMAGNET.get())
                 .define('V', EIOTags.Items.GEMS_VIBRANT_CRYSTAL)
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
                 .define('C', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
@@ -91,7 +91,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.VIBRANT_CRYSTAL.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.VOID_VIAL.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.VOID_VIAL.get())
                 .pattern(" S ")
                 .pattern("QVQ")
                 .pattern("GQG")
@@ -103,7 +103,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                     InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SOULARIUM_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.EXPERIENCE_ROD.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.EXPERIENCE_ROD.get())
             .pattern("  S")
             .pattern("VE ")
             .pattern("SV ")
@@ -114,7 +114,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                 InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SOULARIUM_INGOT.get()))
             .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.LEVITATION_STAFF.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.LEVITATION_STAFF.get())
                 .define('C', EIOTags.Items.GEMS_PRESCIENT_CRYSTAL)
                 .define('R', EIOItems.INFINITY_ROD.get())
                 .pattern("  C")
@@ -124,7 +124,7 @@ public class ItemRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.PULSATING_CRYSTAL.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.TRAVEL_STAFF.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.TRAVEL_STAFF.get())
                 .define('C', EIOTags.Items.GEMS_ENDER_CRYSTAL)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .pattern("  C")
@@ -136,22 +136,22 @@ public class ItemRecipeProvider extends SubRecipeProvider {
     }
 
     private void eraseFilterRecipes(RecipeOutput recipeOutput) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.BASIC_ITEM_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.BASIC_ITEM_FILTER)
                 .requires(EIOItems.BASIC_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.BASIC_ITEM_FILTER))
                 .save(recipeOutput, EnderIO.rl("erase_basic_item_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.ADVANCED_ITEM_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.ADVANCED_ITEM_FILTER)
                 .requires(EIOItems.ADVANCED_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.ADVANCED_ITEM_FILTER))
                 .save(recipeOutput, EnderIO.rl("erase_advanced_item_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.LIMITED_ITEM_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.LIMITED_ITEM_FILTER)
                 .requires(EIOItems.LIMITED_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.LIMITED_ITEM_FILTER))
                 .save(recipeOutput, EnderIO.rl("erase_limited_item_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.BASIC_FLUID_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.BASIC_FLUID_FILTER)
                 .requires(EIOItems.BASIC_FLUID_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.BASIC_FLUID_FILTER))
                 .save(recipeOutput, EnderIO.rl("erase_basic_fluid_filter"));

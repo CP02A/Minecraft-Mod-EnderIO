@@ -21,68 +21,68 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 public class EnchanterRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         // We know that the registries are now available.
-        HolderGetter<Enchantment> enchantmentRegistry = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        HolderGetter<Enchantment> enchantmentRegistry = lookup(Registries.ENCHANTMENT);
 
         // vanilla
-        build(enchantmentRegistry, Enchantments.PROTECTION, SizedIngredient.of(EIOTags.Items.INGOTS_DARK_STEEL, 16), 1,
+        build(enchantmentRegistry, Enchantments.PROTECTION, sized(EIOTags.Items.INGOTS_DARK_STEEL, 16), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.FIRE_PROTECTION, SizedIngredient.of(Items.MAGMA_CREAM, 16), 1,
+        build(enchantmentRegistry, Enchantments.FIRE_PROTECTION, sized(Items.MAGMA_CREAM, 16), 1,
                 recipeOutput); // TODO
-        build(enchantmentRegistry, Enchantments.FEATHER_FALLING, SizedIngredient.of(Tags.Items.FEATHERS, 1), 1,
+        build(enchantmentRegistry, Enchantments.FEATHER_FALLING, sized(Tags.Items.FEATHERS, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.BLAST_PROTECTION, SizedIngredient.of(Items.GUNPOWDER, 16), 1,
+        build(enchantmentRegistry, Enchantments.BLAST_PROTECTION, sized(Items.GUNPOWDER, 16), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.PROJECTILE_PROTECTION, SizedIngredient.of(Tags.Items.LEATHERS, 16), 1,
+        build(enchantmentRegistry, Enchantments.PROJECTILE_PROTECTION, sized(Tags.Items.LEATHERS, 16), 1,
                 recipeOutput);// change arrow->leather?
-        build(enchantmentRegistry, Enchantments.RESPIRATION, SizedIngredient.of(Items.GLASS_BOTTLE, 1), 1,
+        build(enchantmentRegistry, Enchantments.RESPIRATION, sized(Items.GLASS_BOTTLE, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.AQUA_AFFINITY, SizedIngredient.of(Items.LILY_PAD, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.DEPTH_STRIDER, SizedIngredient.of(Items.PRISMARINE_SHARD, 1), 1,
+        build(enchantmentRegistry, Enchantments.AQUA_AFFINITY, sized(Items.LILY_PAD, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.DEPTH_STRIDER, sized(Items.PRISMARINE_SHARD, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.FROST_WALKER, SizedIngredient.of(Items.ICE, 16), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.THORNS, SizedIngredient.of(Items.ROSE_BUSH, 4), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.SHARPNESS, SizedIngredient.of(Tags.Items.GEMS_QUARTZ, 12), 1,
+        build(enchantmentRegistry, Enchantments.FROST_WALKER, sized(Items.ICE, 16), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.THORNS, sized(Items.ROSE_BUSH, 4), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.SHARPNESS, sized(Tags.Items.GEMS_QUARTZ, 12), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.SMITE, SizedIngredient.of(Items.ROTTEN_FLESH, 12), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.BANE_OF_ARTHROPODS, SizedIngredient.of(Items.SPIDER_EYE, 12), 1,
+        build(enchantmentRegistry, Enchantments.SMITE, sized(Items.ROTTEN_FLESH, 12), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.BANE_OF_ARTHROPODS, sized(Items.SPIDER_EYE, 12), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.KNOCKBACK, SizedIngredient.of(Items.PISTON, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.FIRE_ASPECT, SizedIngredient.of(Items.BLAZE_ROD, 8), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.LOOTING, SizedIngredient.of(Items.SKELETON_SKULL, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.EFFICIENCY, SizedIngredient.of(Tags.Items.DUSTS_REDSTONE, 12), 1,
+        build(enchantmentRegistry, Enchantments.KNOCKBACK, sized(Items.PISTON, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.FIRE_ASPECT, sized(Items.BLAZE_ROD, 8), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.LOOTING, sized(Items.SKELETON_SKULL, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.EFFICIENCY, sized(Tags.Items.DUSTS_REDSTONE, 12), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.SILK_TOUCH, SizedIngredient.of(Tags.Items.SLIMEBALLS, 1), 1,
+        build(enchantmentRegistry, Enchantments.SILK_TOUCH, sized(Tags.Items.SLIME_BALLS, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.UNBREAKING, SizedIngredient.of(Tags.Items.OBSIDIANS, 1), 1,
+        build(enchantmentRegistry, Enchantments.UNBREAKING, sized(Tags.Items.OBSIDIANS, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.MENDING, SizedIngredient.of(EIOItems.VOID_VIAL.get(), 1), 1,
+        build(enchantmentRegistry, Enchantments.MENDING, sized(EIOItems.VOID_VIAL.get(), 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.FORTUNE, SizedIngredient.of(Tags.Items.GEMS_EMERALD, 1), 1,
+        build(enchantmentRegistry, Enchantments.FORTUNE, sized(Tags.Items.GEMS_EMERALD, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.POWER, SizedIngredient.of(Items.FLINT, 12), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.PUNCH, SizedIngredient.of(Tags.Items.STRINGS, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.FLAME, SizedIngredient.of(Tags.Items.NETHERRACKS, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.INFINITY, SizedIngredient.of(EIOTags.Items.DUSTS_GRAINS_OF_INFINITY, 1),
+        build(enchantmentRegistry, Enchantments.POWER, sized(Items.FLINT, 12), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.PUNCH, sized(Tags.Items.STRINGS, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.FLAME, sized(Tags.Items.NETHERRACKS, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.INFINITY, sized(EIOTags.Items.DUSTS_GRAINS_OF_INFINITY, 1),
                 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.LUCK_OF_THE_SEA, SizedIngredient.of(Tags.Items.GEMS_LAPIS, 1), 1,
+        build(enchantmentRegistry, Enchantments.LUCK_OF_THE_SEA, sized(Tags.Items.GEMS_LAPIS, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.LURE, SizedIngredient.of(ItemTags.FISHES, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.SWEEPING_EDGE, SizedIngredient.of(Tags.Items.INGOTS_IRON, 8), 1,
+        build(enchantmentRegistry, Enchantments.LURE, sized(ItemTags.FISHES, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.SWEEPING_EDGE, sized(Tags.Items.INGOTS_IRON, 8), 1,
                 recipeOutput);
         // new
-        build(enchantmentRegistry, Enchantments.CHANNELING, SizedIngredient.of(Items.LIGHTNING_ROD, 1), 1,
+        build(enchantmentRegistry, Enchantments.CHANNELING, sized(Items.LIGHTNING_ROD, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.IMPALING, SizedIngredient.of(Tags.Items.STORAGE_BLOCKS_IRON, 1), 1,
+        build(enchantmentRegistry, Enchantments.IMPALING, sized(Tags.Items.STORAGE_BLOCKS_IRON, 1), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.LOYALTY, SizedIngredient.of(Items.LEAD, 1), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.MULTISHOT, SizedIngredient.of(ItemTags.ARROWS, 16), 1, recipeOutput);// TODO
-        build(enchantmentRegistry, Enchantments.PIERCING, SizedIngredient.of(Tags.Items.GEMS_PRISMARINE, 8), 1,
+        build(enchantmentRegistry, Enchantments.LOYALTY, sized(Items.LEAD, 1), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.MULTISHOT, sized(ItemTags.ARROWS, 16), 1, recipeOutput);// TODO
+        build(enchantmentRegistry, Enchantments.PIERCING, sized(Tags.Items.GEMS_PRISMARINE, 8), 1,
                 recipeOutput);
-        build(enchantmentRegistry, Enchantments.QUICK_CHARGE, SizedIngredient.of(Items.SUGAR, 16), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.RIPTIDE, SizedIngredient.of(Items.FIREWORK_ROCKET, 8), 1, recipeOutput);
-        build(enchantmentRegistry, Enchantments.SOUL_SPEED, SizedIngredient.of(Items.SOUL_SOIL, 16), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.QUICK_CHARGE, sized(Items.SUGAR, 16), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.RIPTIDE, sized(Items.FIREWORK_ROCKET, 8), 1, recipeOutput);
+        build(enchantmentRegistry, Enchantments.SOUL_SPEED, sized(Items.SOUL_SOIL, 16), 1, recipeOutput);
     }
 
     protected void build(HolderGetter<Enchantment> enchantmentRegistry, ResourceKey<Enchantment> enchantment,

@@ -27,10 +27,9 @@ import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 public class ConduitRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         // We know that the registries are now available.
-        HolderGetter<Conduit<?, ?>> conduitRegistry = registries
-                .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
+        HolderGetter<Conduit<?, ?>> conduitRegistry = lookup(EnderIORegistries.Keys.CONDUIT);
 
         var itemConduit = conduitRegistry.getOrThrow(EIOConduits.ITEM);
         var energeticItemConduit = conduitRegistry.getOrThrow(EIOConduits.ENERGETIC_ITEM);
@@ -52,7 +51,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
         buildFacadeCraftingRecipes(recipeOutput);
         buildFacadePaintingRecipes(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(itemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(itemConduit, 8))
                 .pattern("BBB")
                 .pattern("CIC")
                 .pattern("BBB")
@@ -84,7 +83,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, EnderIO.rl("energetic_item_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
             .pattern("BBB")
             .pattern("IAI")
             .pattern("BBB")
@@ -94,7 +93,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, EnderIO.rl("vibrant_item_conduit"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
             .pattern("BBB")
             .pattern("ICI")
             .pattern("BBB")
@@ -104,7 +103,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, EnderIO.rl("vibrant_item_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(fluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(fluidConduit, 8))
                 .pattern("BBB")
                 .pattern("CGC")
                 .pattern("BBB")
@@ -136,7 +135,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("pressurized_fluid_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("IGI")
                 .pattern("BBB")
@@ -146,7 +145,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("ender_fluid"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("ICI")
                 .pattern("BBB")
@@ -156,7 +155,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("ender_fluid_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energyConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -186,7 +185,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("enhanced_energy_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantEnergyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantEnergyConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -206,7 +205,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("ender_energy_conduit_upgrade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(redstoneConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(redstoneConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -215,7 +214,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("redstone_conduit"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.CONDUIT_PROBE)
+        shaped(RecipeCategory.MISC, EIOItems.CONDUIT_PROBE)
                 .pattern("ARA")
                 .pattern("PCP")
                 .pattern("RIR")
@@ -237,7 +236,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
         // Create erasure recipe for each filter
         for (ItemLike filter : filterItems) {
             String path = BuiltInRegistries.ITEM.getKey(filter.asItem()).getPath();
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, filter)
+            shapeless(RecipeCategory.MISC, filter)
                     .requires(filter)
                     .unlockedBy("has_ingredient", has(filter))
                     .save(recipeOutput, EnderIO.rl(path + "_erasure"));
@@ -245,7 +244,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
     }
 
     private void buildFilterRecipes(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.NOT_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.NOT_FILTER)
                 .define('T', Items.REDSTONE_TORCH)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
@@ -253,7 +252,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.OR_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.OR_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
                 .pattern(" I ")
@@ -262,7 +261,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.AND_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.AND_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('T', Items.REDSTONE_TORCH)
                 .pattern(" T ")
@@ -271,7 +270,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.XOR_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.XOR_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('T', Items.REDSTONE_TORCH)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
@@ -281,7 +280,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.TLATCH_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.TLATCH_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('L', Items.LEVER)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
@@ -289,7 +288,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.COUNT_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.COUNT_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
                 .pattern("I  ")
@@ -298,7 +297,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.SENSOR_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.SENSOR_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
                 .define('C', Items.COMPARATOR)
@@ -306,7 +305,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", has(EIOItems.REDSTONE_FILTER_BASE))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.TIMER_FILTER)
+        shaped(RecipeCategory.MISC, EIOItems.TIMER_FILTER)
                 .define('B', EIOItems.REDSTONE_FILTER_BASE)
                 .define('I', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
                 .define('C', Items.CLOCK)
@@ -316,37 +315,37 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
     }
 
     private void buildFilterConversionRecipes(RecipeOutput recipeOutput) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.OR_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.OR_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.NOR_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.NOR_FILTER))
                 .save(recipeOutput, EnderIO.rl("or_filter_from_nor_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.NOR_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.NOR_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.OR_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.OR_FILTER))
                 .save(recipeOutput, EnderIO.rl("nor_filter_from_or_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.AND_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.AND_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.NAND_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.NAND_FILTER))
                 .save(recipeOutput, EnderIO.rl("and_filter_from_nand_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.NAND_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.NAND_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.AND_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.AND_FILTER))
                 .save(recipeOutput, EnderIO.rl("nand_filter_from_and_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.XOR_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.XOR_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.XNOR_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.XNOR_FILTER))
                 .save(recipeOutput, EnderIO.rl("xor_filter_from_xnor_filter"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.XNOR_FILTER)
+        shapeless(RecipeCategory.MISC, EIOItems.XNOR_FILTER)
                 .requires(Items.REDSTONE_TORCH)
                 .requires(EIOItems.XOR_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.XOR_FILTER))
@@ -354,7 +353,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
     }
 
     private void buildFacadeCraftingRecipes(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.CONDUIT_FACADE)
+        shaped(RecipeCategory.MISC, EIOItems.CONDUIT_FACADE)
                 .pattern("BBB")
                 .pattern("B B")
                 .pattern("BBB")
@@ -362,7 +361,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.HARDENED_CONDUIT_FACADE)
+        shaped(RecipeCategory.MISC, EIOItems.HARDENED_CONDUIT_FACADE)
                 .pattern(" O ")
                 .pattern("OFO")
                 .pattern(" O ")
@@ -371,7 +370,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.TRANSPARENT_CONDUIT_FACADE)
+        shaped(RecipeCategory.MISC, EIOItems.TRANSPARENT_CONDUIT_FACADE)
                 .pattern("BBB")
                 .pattern("BGB")
                 .pattern("BBB")
@@ -380,13 +379,13 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.TRANSPARENT_CONDUIT_FACADE)
+        shapeless(RecipeCategory.MISC, EIOItems.TRANSPARENT_CONDUIT_FACADE)
                 .requires(EIOItems.CONDUIT_FACADE)
                 .requires(EIOTags.Items.CLEAR_GLASS)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, EnderIO.rl("transparent_conduit_facade_from_conduit_facade"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE)
+        shaped(RecipeCategory.MISC, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE)
                 .pattern(" O ")
                 .pattern("OFO")
                 .pattern(" O ")
@@ -395,7 +394,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE)
+        shapeless(RecipeCategory.MISC, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE)
                 .requires(EIOItems.HARDENED_CONDUIT_FACADE)
                 .requires(EIOTags.Items.CLEAR_GLASS)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
