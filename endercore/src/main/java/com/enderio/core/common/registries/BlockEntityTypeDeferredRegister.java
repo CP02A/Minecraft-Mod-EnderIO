@@ -42,7 +42,7 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
     public final <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> register(String name,
         BlockEntityType.BlockEntitySupplier<? extends T> factory, Supplier<Block>... validBlocks) {
         return register(name, () -> new BlockEntityType<T>(factory,
-            Arrays.stream(validBlocks).map(Supplier::get).toArray(Block[]::new)));
+            Set.of(Arrays.stream(validBlocks).map(Supplier::get).toArray(Block[]::new))));
     }
 
     // Builder for complex block entities with multiple valid blocks or capabilities.
@@ -135,7 +135,7 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
 
         public DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> build() {
             DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> holder = register(name,
-                () -> new BlockEntityType<T>(factory, validBlocks.stream().map(Supplier::get).toArray(Block[]::new)));
+                () -> new BlockEntityType<T>(factory, Set.of(validBlocks.stream().map(Supplier::get).toArray(Block[]::new))));
 
             for (var legacy : legacyCapabilities) {
                 legacy.register(holder);

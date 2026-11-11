@@ -316,7 +316,10 @@ public class EnderBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         HolderLookup.Provider registries = registriesForSaving();
         saveAdditional(tag, registries);
-        output.store(tag);
+        // Same as NeoForge's ValueOutput#store(CompoundTag), which other loaders lack.
+        for (var entry : tag.entrySet()) {
+            output.store(entry.getKey(), ExtraCodecs.NBT, entry.getValue());
+        }
     }
 
     @Override
