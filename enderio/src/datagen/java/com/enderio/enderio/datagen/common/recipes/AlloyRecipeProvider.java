@@ -204,7 +204,7 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
 
     protected void build(Identifier id, List<SizedIngredient> inputs, ItemStack output, int energy,
             float experience, RecipeOutput recipeOutput) {
-        recipeOutput.accept(id, new AlloySmeltingRecipe(inputs, output, energy, experience), null);
+        recipeOutput.accept(recipeKey(id), new AlloySmeltingRecipe(inputs, output, energy, experience), null);
     }
 
 }

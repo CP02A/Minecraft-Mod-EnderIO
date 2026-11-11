@@ -21,7 +21,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 | `endercore` | Compiles; 32/32 unit tests pass. |
 | `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
 | `enderio` client code | **~924 compile errors**, essentially untouched. |
-| `enderio` datagen (`src/datagen`) | Not ported. |
+| `enderio` datagen (`src/datagen`) | **Type-checks (0 errors)** against main; not run yet. See "Datagen". |
 | `enderio-modded-conduits` | Commented out in `settings.gradle.kts` (`TODO(26.3)`). |
 | Fabric | Not started. |
 
@@ -83,6 +83,73 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
 - Integrations stubbed/disabled: curios, almostunified, jade, laserio, ftb ultimine, cctweaked, jei (+ `jei_machines_to_merge`).
   `enderio/build.gradle.kts` excludes their source folders. Note: a CC: Tweaked 26.3 build exists in the Gradle cache.
 
+## Datagen
+
+State: the `enderio` datagen source set **type-checks with 0 errors** (from 1166) when compiled together with main.
+It has **not been run**: main (client code) does not compile yet, so nothing in `src/generated` was regenerated.
+`src/generated/resources` is still the 1.21.1 output and is stale (recipes, loot tables and models changed format).
+
+How to check: `bash porting/tools/compile_datagen.sh` compiles main + datagen in one javac run via the
+`-PeioDatagenInMain` porting flag in `enderio/build.gradle.kts` (adds `src/datagen/java` to main; remove with the
+`porting/` folder) and prints datagen vs main error counts. `python porting/tools/dg_errs.py [exclude]` lists datagen
+errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites that were applied.
+
+### Structure (26.x)
+
+- `EnderIODataGen` listens to three events:
+  - `GatherDataRegistryEntriesEvent`: datapack registry entries. Recipes, advancements and loot tables are registry
+    entries now: `.recipe(EnderIORecipeProvider::new)` (= `RecipeProvider.asBootstrap`), `.advancement(...)` with
+    `AdvancementSubProvider`s, `.lootTable(...)` with `LootTableSubProvider`s, and the conduit registry bootstrap.
+  - `GatherDataEvent.Server`: tags (`createBlockAndItemTags`), data maps, soul data, global loot modifiers.
+  - `GatherDataEvent.Client` -> `client.EnderIOClientDataGen.gather` (separate class so the server run never links
+    client classes): `EIOModelProvider`, language, sounds, Athena pack.
+- Run configs: the old `data` run is replaced by `clientData` (`--client`) and `serverData` (`--server`), both with
+  `--mod enderio --output src/generated/resources --existing src/main/resources`. Run both:
+  `./gradlew :enderio:runClientData :enderio:runServerData`. Unverified whether both runs rewrite the registry
+  entries; if they fight over `.cache`, drop registry gathering from one side.
+- Recipes: `EnderRecipeProvider` (endercore) is a `RecipeProvider`; `SubRecipeProvider` gained helpers because tag
+  ingredients and vanilla builders now need an item lookup: `tag(TagKey)`, `sized(...)`, `sizedFluid(...)`,
+  `fluidTag(...)`, `shaped(...)`, `shapeless(...)`, `lookup(registry)`, `recipeKey(Identifier)`.
+  Custom recipes go through `recipeOutput.accept(recipeKey(id), recipe, null)`. Sized ingredients serialize with
+  `NESTED_CODEC`, so **all recipe JSON changes on the next run**.
+- Tags: `TagAppender` only takes `ResourceKey`s; providers use `DeferredHolder.getKey()` / a local `key(...)` helper.
+  Item tags extend `BlockTagCopyingItemTagProvider` for `copy(...)`.
+- Loot: `ContextIntProviders.exactly/between` replace `ConstantValue`/`UniformGenerator` for counts and rolls,
+  `MatchBlock.blockMatches` replaces `LootItemBlockStatePropertyCondition`, loot modifiers take
+  `Optional<Holder<LootItemCondition>>` + priority.
+- Models: `EIOModelProvider` (vanilla `ModelProvider` + `BlockModelGenerators`/`ItemModelGenerators`, NeoForge
+  `ExtendedModelTemplateBuilder`/`CompositeModelBuilder`) replaces `EIOBlockStateProvider` + `EIOItemModelProvider`.
+  It also writes the 26.x client item definitions (`assets/enderio/items/*.json`). Render types are gone from model
+  JSON (derived from textures in 26.x). `getKnownBlocks` skips the hand-written `cold_fire` and `block_detector`
+  blockstates; every other enderio block/item must get a definition or the provider throws (that list is the first
+  thing to read after the first run).
+
+### Needs the client port (coordination points)
+
+- Custom model loader ids written by datagen: `enderio:painted_block` (`reference`, `item_texture_rotation`),
+  `enderio:conduit`, `enderio:facades_item` (`model.parent`). If the client port turns these into custom
+  `BlockStateModel`s / `ItemModel`s instead, change `PaintedBlockModelBuilder` / `ConduitModelBuilder` /
+  `FacadeItemModelBuilder` and the matching calls in `EIOModelProvider`.
+- Item properties became vanilla components where possible: soul vial = `has_component enderio:soul`, void vial =
+  `has_component enderio:item_fluid_content` (assumes the component is removed when emptied), conduit probe =
+  `select component enderio:probe_state`, Enderios = `select component minecraft:custom_name == "soiredne"`
+  (now case-sensitive). The `ItemProperties.register` calls in `EnderIOClient` can then simply be deleted.
+- BEWLR items: fluid tanks and the enderman head point at plain models (tank: hand-written `item/fluid_tank`,
+  head: `minecraft:item/template_skull`) and need special item models from the client port.
+- Conduit item still points at the hand-written `item/conduit.json` (`enderio:conduit_item` loader).
+- Machine models still use `neoforge:composite` with the `enderio:block/io_overlay` child.
+
+### Dropped / stubbed
+
+- `AthenaCapacitorBankBlockStateProvider` (NeoForge model generators are gone and Athena has no 26.x build).
+  `AthenaProvider` definitions are still generated.
+- JEI/Jade lang keys are spelled out in `EIOLanguageProvider` (`jeiKey(...)`) because those integrations are
+  excluded from compilation; switch back to `JEILang`/`EIOJadePlugin` once they compile.
+
+### Main-code changes needed by datagen
+
+None were made in `enderio/src/main`. Endercore datagen helpers (`SubRecipeProvider`) were extended.
+
 ## Next steps, in order
 
 1. ~~Finish `enderio` common errors~~ (done). Behaviour changes to verify in game:
@@ -101,7 +168,8 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
    - Untested at runtime: `RecipeMapMixin` (MixinExtras `@Local` on `RecipeMap.create`), `SingleItemRecipeAccessor`.
 2. **Client rewrite** (~924 errors): block/conduit/painted models (26.x `BlockStateModel`, `BakedQuad` record),
    block-entity renderers (render-state/submit system), GUI leftovers, particles, hang glider renderer.
-3. **Datagen**: vanilla `ModelProvider`, recipe bootstrap (`RecipeProvider.asBootstrap`), loot providers; regenerate.
+3. **Datagen**: ported (see "Datagen"). Once main compiles: run `runClientData` + `runServerData`, fix runtime
+   validation failures (missing blockstates/item definitions), review and commit the regenerated output.
 4. Re-enable and port **JEI**; reconsider CC: Tweaked.
 5. Run unit tests and gametests, then launch the client.
 6. Port `enderio-modded-conduits`.

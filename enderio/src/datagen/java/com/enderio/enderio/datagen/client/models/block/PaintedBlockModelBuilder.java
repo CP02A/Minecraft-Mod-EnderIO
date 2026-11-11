@@ -5,44 +5,49 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.client.model.generators.template.CustomLoaderBuilder;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
-public class PaintedBlockModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T> {
+/**
+ * Writes {@code "loader": "enderio:painted_block"} with the reference block and item texture rotation.
+ * TODO(26.3): Must match whatever the ported client registers for painted block models (owned by the client port).
+ */
+public class PaintedBlockModelBuilder extends CustomLoaderBuilder {
 
     @Nullable
     private Block referenceBlock = null;
     private Direction itemTextureRotation = Direction.NORTH;
 
-    public static <T extends ModelBuilder<T>> PaintedBlockModelBuilder<T> begin(T parent, ExistingFileHelper existingFileHelper) {
-        return new PaintedBlockModelBuilder<>(parent, existingFileHelper);
+    public PaintedBlockModelBuilder() {
+        super(EnderIO.rl("painted_block"), false);
     }
 
-    protected PaintedBlockModelBuilder(T parent, ExistingFileHelper existingFileHelper) {
-        super(EnderIO.rl("painted_block"), parent, existingFileHelper, false);
-    }
-
-    public PaintedBlockModelBuilder<T> reference(Block referenceBlock) {
+    public PaintedBlockModelBuilder reference(Block referenceBlock) {
         this.referenceBlock = referenceBlock;
         return this;
     }
 
-    public PaintedBlockModelBuilder<T> itemTextureRotation(Direction direction) {
-        this.itemTextureRotation = direction;
+    public PaintedBlockModelBuilder itemTextureRotation(@Nullable Direction direction) {
+        this.itemTextureRotation = direction == null ? Direction.NORTH : direction;
         return this;
+    }
+
+    @Override
+    protected CustomLoaderBuilder copyInternal() {
+        var copy = new PaintedBlockModelBuilder();
+        copy.referenceBlock = this.referenceBlock;
+        copy.itemTextureRotation = this.itemTextureRotation;
+        return copy;
     }
 
     @Override
     public JsonObject toJson(JsonObject json) {
         json = super.toJson(json);
-        json.addProperty("reference", Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(
-            Objects.requireNonNull(referenceBlock, "Reference block was null!")
-        ), "Reference block resource location was null!").toString());
-        if (itemTextureRotation != null && itemTextureRotation != Direction.NORTH) {
+        json.addProperty("reference", BuiltInRegistries.BLOCK.getKey(
+            Objects.requireNonNull(referenceBlock, "Reference block was null!")).toString());
+        if (itemTextureRotation != Direction.NORTH) {
             json.addProperty("item_texture_rotation", itemTextureRotation.toString());
         }
         return json;

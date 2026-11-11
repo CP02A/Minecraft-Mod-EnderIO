@@ -51,7 +51,7 @@ public class FermentingRecipeProvider extends SubRecipeProvider {
 
     protected void build(FluidStack output, SizedFluidIngredient input, TagKey<Item> firstReagent,
             TagKey<Item> secondReagent, int ticks, RecipeOutput recipeOutput) {
-        recipeOutput.accept(EnderIO.rl("fermenting/" + BuiltInRegistries.FLUID.getKey(output.getFluid()).getPath()),
+        recipeOutput.accept(recipeKey(EnderIO.rl("fermenting/" + BuiltInRegistries.FLUID.getKey(output.getFluid()).getPath())),
                 new FermentingRecipe(input, firstReagent, secondReagent, output, ticks), null);
     }
 }

@@ -1,5 +1,7 @@
 package com.enderio.enderio.datagen.common.recipes;
 
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.CookingBookCategory;
 import com.enderio.core.data.recipe.SubRecipeProvider;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.foundation.tag.EIOTags;
@@ -106,43 +108,37 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
     }
 
     private void addIngots(RecipeOutput recipeOutput) {
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, Items.IRON_INGOT, 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.IRON_INGOT, 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_IRON.get()))
-                .save(recipeOutput, EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, Items.IRON_INGOT, 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.IRON_INGOT, 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_IRON.get()))
-                .save(recipeOutput, EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_blasting")));
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, Items.GOLD_INGOT, 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.GOLD_INGOT, 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_GOLD.get()))
-                .save(recipeOutput, EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, Items.GOLD_INGOT, 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.GOLD_INGOT, 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_GOLD.get()))
-                .save(recipeOutput, EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_blasting")));
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, Items.COPPER_INGOT, 0,
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.COPPER_INGOT, 0,
                         200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_COPPER.get()))
-                .save(recipeOutput, EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, Items.COPPER_INGOT, 0,
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.COPPER_INGOT, 0,
                         100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_COPPER.get()))
-                .save(recipeOutput, EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_blasting")));
     }
 
     private void addCraftingComponents(RecipeOutput recipeOutput) {
@@ -158,19 +154,15 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient_clay", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CLAY_BALL))
                 .save(recipeOutput);
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC,
-                        new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2), 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
-                .save(recipeOutput, EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC,
-                        new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2), 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
-                .save(recipeOutput, EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_blasting")));
     }
 
     private void addCapacitors(RecipeOutput recipeOutput) {
@@ -295,7 +287,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                 .pattern("NNN")
                 .define('N', nugget)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ingot))
-                .save(recipeOutput, EnderIO.rl(nugget.getDescriptionId() + "_to_ingot"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(nugget.getDescriptionId() + "_to_ingot")));
     }
 
     private void upgradeGear(RecipeOutput recipeOutput, Item resultGear, ItemLike inputGear, ItemLike cross,

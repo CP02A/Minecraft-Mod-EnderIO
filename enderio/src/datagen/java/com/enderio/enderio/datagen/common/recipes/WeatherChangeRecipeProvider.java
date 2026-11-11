@@ -30,6 +30,6 @@ public class WeatherChangeRecipeProvider extends SubRecipeProvider {
 
     protected void build(Identifier id, FluidStack fluid, WeatherChangeRecipe.WeatherMode mode,
             RecipeOutput recipeOutput) {
-        recipeOutput.accept(id, new WeatherChangeRecipe(fluid, mode), null);
+        recipeOutput.accept(recipeKey(id), new WeatherChangeRecipe(fluid, mode), null);
     }
 }

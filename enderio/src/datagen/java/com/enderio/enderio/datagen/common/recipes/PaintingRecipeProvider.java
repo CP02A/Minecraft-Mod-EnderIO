@@ -54,7 +54,7 @@ public class PaintingRecipeProvider extends SubRecipeProvider {
 
     protected void build(ItemLike output, Ingredient input, String suffix, RecipeOutput recipeOutput) {
         recipeOutput.accept(
-                EnderIO.rl("painting/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath() + suffix),
+                recipeKey(EnderIO.rl("painting/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath() + suffix)),
                 new PaintingRecipe(input, new ItemStack(output)), null);
     }
 

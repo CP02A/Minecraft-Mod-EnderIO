@@ -16,7 +16,7 @@ public class GrindingBallDataMapProvider extends DataMapProvider {
     }
 
     @Override
-    protected void gather() {
+    protected void gather(HolderLookup.Provider provider) {
         builder(GrindingBallData.DATA_MAP_TYPE)
             .add(Items.FLINT.builtInRegistryHolder(), new GrindingBallData(1.2F, 1.25F, 0.85F, 24000), false)
             .add(EIOItems.ENERGETIC_ALLOY_BALL.getId(), new GrindingBallData(1.6F, 1.1F, 1.1F, 80000), false)

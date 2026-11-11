@@ -41,7 +41,7 @@ public class GlassRecipeProvider extends SubRecipeProvider {
             }
             builder.requires(color.getTag())
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(blocks.CLEAR.get()))
-                .save(recipeOutput, EnderIO.rl("recolor_" + BuiltInRegistries.BLOCK.getKey(blocks.COLORS.get(color).get()).getPath()));
+                .save(recipeOutput, recipeKey(EnderIO.rl("recolor_" + BuiltInRegistries.BLOCK.getKey(blocks.COLORS.get(color).get()).getPath())));
         }
     }
 
@@ -60,7 +60,7 @@ public class GlassRecipeProvider extends SubRecipeProvider {
             .pattern("GTG")
             .pattern("GGG")
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(token))
-            .save(recipeOutput, EnderIO.rl("collision_token_" + BuiltInRegistries.BLOCK.getKey(output).getPath()));
+            .save(recipeOutput, recipeKey(EnderIO.rl("collision_token_" + BuiltInRegistries.BLOCK.getKey(output).getPath())));
 
     }
     private void invert(GlassBlocks blocks, RecipeOutput recipeOutput) {
@@ -78,6 +78,6 @@ public class GlassRecipeProvider extends SubRecipeProvider {
             .pattern("GTG")
             .pattern("GGG")
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(blocks.CLEAR.get()))
-            .save(recipeOutput, EnderIO.rl("invert_" + BuiltInRegistries.BLOCK.getKey(output).getPath()));
+            .save(recipeOutput, recipeKey(EnderIO.rl("invert_" + BuiltInRegistries.BLOCK.getKey(output).getPath())));
     }
 }

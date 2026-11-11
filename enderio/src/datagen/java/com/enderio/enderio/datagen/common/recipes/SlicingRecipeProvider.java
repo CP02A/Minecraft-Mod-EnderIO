@@ -58,7 +58,7 @@ public class SlicingRecipeProvider extends SubRecipeProvider {
     }
 
     protected void build(Item output, List<Ingredient> inputs, int energy, RecipeOutput recipeOutput) {
-        recipeOutput.accept(EnderIO.rl("slicing/" + BuiltInRegistries.ITEM.getKey(output).getPath()),
+        recipeOutput.accept(recipeKey(EnderIO.rl("slicing/" + BuiltInRegistries.ITEM.getKey(output).getPath())),
                 new SlicingRecipe(new ItemStack(output), inputs, energy), null);
     }
 

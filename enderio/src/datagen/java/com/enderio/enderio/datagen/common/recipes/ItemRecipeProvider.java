@@ -139,21 +139,21 @@ public class ItemRecipeProvider extends SubRecipeProvider {
         shapeless(RecipeCategory.MISC, EIOItems.BASIC_ITEM_FILTER)
                 .requires(EIOItems.BASIC_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.BASIC_ITEM_FILTER))
-                .save(recipeOutput, EnderIO.rl("erase_basic_item_filter"));
+                .save(recipeOutput, recipeKey(EnderIO.rl("erase_basic_item_filter")));
 
         shapeless(RecipeCategory.MISC, EIOItems.ADVANCED_ITEM_FILTER)
                 .requires(EIOItems.ADVANCED_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.ADVANCED_ITEM_FILTER))
-                .save(recipeOutput, EnderIO.rl("erase_advanced_item_filter"));
+                .save(recipeOutput, recipeKey(EnderIO.rl("erase_advanced_item_filter")));
 
         shapeless(RecipeCategory.MISC, EIOItems.LIMITED_ITEM_FILTER)
                 .requires(EIOItems.LIMITED_ITEM_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.LIMITED_ITEM_FILTER))
-                .save(recipeOutput, EnderIO.rl("erase_limited_item_filter"));
+                .save(recipeOutput, recipeKey(EnderIO.rl("erase_limited_item_filter")));
 
         shapeless(RecipeCategory.MISC, EIOItems.BASIC_FLUID_FILTER)
                 .requires(EIOItems.BASIC_FLUID_FILTER)
                 .unlockedBy("has_ingredient", has(EIOItems.BASIC_FLUID_FILTER))
-                .save(recipeOutput, EnderIO.rl("erase_basic_fluid_filter"));
+                .save(recipeOutput, recipeKey(EnderIO.rl("erase_basic_fluid_filter")));
     }
 }

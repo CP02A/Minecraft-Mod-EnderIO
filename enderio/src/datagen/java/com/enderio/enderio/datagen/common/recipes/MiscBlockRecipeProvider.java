@@ -228,7 +228,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                 .requires(inverted.get())
                 .requires(Blocks.REDSTONE_TORCH)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                .save(recipeOutput, EnderIO.rl(baseName + "_from_inv"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(baseName + "_from_inv")));
 
         // Previous upgrade recipe
         if (previous != null) {
@@ -236,7 +236,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                     .requires(previous.get())
                     .requires(Tags.Items.DUSTS_REDSTONE)
                     .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                    .save(recipeOutput, EnderIO.rl(baseName + "_from_prev"));
+                    .save(recipeOutput, recipeKey(EnderIO.rl(baseName + "_from_prev")));
         }
 
         // Main inverted recipe.
@@ -252,7 +252,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                 .requires(base.get())
                 .requires(Blocks.REDSTONE_TORCH)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                .save(recipeOutput, EnderIO.rl(invertedName + "_from_base"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(invertedName + "_from_base")));
 
         // Previous upgrade recipe
         if (previousInverted != null) {
@@ -260,7 +260,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                     .requires(previousInverted.get())
                     .requires(tag(Tags.Items.DUSTS_REDSTONE))
                     .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                    .save(recipeOutput, EnderIO.rl(invertedName + "_from_prev"));
+                    .save(recipeOutput, recipeKey(EnderIO.rl(invertedName + "_from_prev")));
         }
     }
 

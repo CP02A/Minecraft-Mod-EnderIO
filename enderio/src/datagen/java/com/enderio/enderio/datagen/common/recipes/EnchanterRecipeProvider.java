@@ -72,7 +72,7 @@ public class EnchanterRecipeProvider extends SubRecipeProvider {
         build(enchantmentRegistry, Enchantments.SWEEPING_EDGE, sized(Tags.Items.INGOTS_IRON, 8), 1,
                 recipeOutput);
         // new
-        build(enchantmentRegistry, Enchantments.CHANNELING, sized(Items.LIGHTNING_ROD, 1), 1,
+        build(enchantmentRegistry, Enchantments.CHANNELING, sized(Items.LIGHTNING_ROD.weathering().unaffected(), 1), 1,
                 recipeOutput);
         build(enchantmentRegistry, Enchantments.IMPALING, sized(Tags.Items.STORAGE_BLOCKS_IRON, 1), 1,
                 recipeOutput);
@@ -92,7 +92,7 @@ public class EnchanterRecipeProvider extends SubRecipeProvider {
 
     protected void build(Holder<Enchantment> enchantment, SizedIngredient input, int levelModifier,
             RecipeOutput recipeOutput) {
-        recipeOutput.accept(EnderIO.rl("enchanting/" + enchantment.getKey().location().getPath()),
+        recipeOutput.accept(recipeKey(EnderIO.rl("enchanting/" + enchantment.getKey().identifier().getPath())),
                 new EnchanterRecipe(enchantment, levelModifier, input), null);
     }
 
