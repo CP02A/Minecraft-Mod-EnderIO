@@ -328,6 +328,8 @@ neoForge {
     unitTest {
         enable()
         testedMod = modEnderio
+        // Defaults to every mod in `mods`: keep the game test and screenshot test mods out of unit tests.
+        loadedMods = listOf(modEnderio)
     }
 }
 
