@@ -21,6 +21,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -64,7 +65,35 @@ public record BlockSceneRenderState(List<Element> elements, Quaternionf rotation
      */
     public static void extractBlock(List<Element> output, ClientLevel level, BlockPos pos, Vector3f offset, int ghostAlpha,
             float partialTick) {
+        extractBlock(output, level, pos, offset, ghostAlpha, partialTick, true);
+    }
+
+    /**
+     * Extract a world block (model, fluid and optionally its block entity) at {@code offset} relative to the scene
+     * origin. Scenes that cache the static part extract block entities each frame with
+     * {@link #extractBlockEntityAt}, so their animations keep running.
+     *
+     * @param ghostAlpha        if below 255, the block model is drawn translucent with this alpha (no fluid, no block
+     *                          entity).
+     * @param withBlockEntity   whether to include the block entity
+     */
+    public static void extractBlock(List<Element> output, ClientLevel level, BlockPos pos, Vector3f offset, int ghostAlpha,
+            float partialTick, boolean withBlockEntity) {
         BlockState state = level.getBlockState(pos);
+        FluidState fluidState = state.getFluidState();
+        if (!fluidState.isEmpty() && ghostAlpha >= 255) {
+            // Fluids have no block model (liquid blocks are invisible); tessellate them like chunk meshing does.
+            RecordedFluidGeometry fluid = RecordedFluidGeometry.tessellate(level, pos, state, fluidState);
+            if (fluid != null) {
+                output.add((poseStack, collector, camera) -> {
+                    poseStack.pushPose();
+                    poseStack.translate(offset.x(), offset.y(), offset.z());
+                    collector.submitCustomGeometry(poseStack, EIORenderTypes.blockTranslucent(), fluid::replay);
+                    poseStack.popPose();
+                });
+            }
+        }
+
         if (state.getRenderShape() == RenderShape.INVISIBLE) {
             return;
         }
@@ -82,7 +111,7 @@ public record BlockSceneRenderState(List<Element> elements, Quaternionf rotation
 
         Element blockEntity = null;
         BlockEntity be = level.getBlockEntity(pos);
-        if (be != null && ghostAlpha >= 255) {
+        if (be != null && ghostAlpha >= 255 && withBlockEntity) {
             blockEntity = extractBlockEntity(be, partialTick);
         }
 
@@ -100,6 +129,25 @@ public record BlockSceneRenderState(List<Element> elements, Quaternionf rotation
             }
             poseStack.popPose();
         });
+    }
+
+    /** Extract only the block entity at {@code pos} (if it has a renderer). */
+    public static void extractBlockEntityAt(List<Element> output, ClientLevel level, BlockPos pos, Vector3f offset,
+            float partialTick) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be == null) {
+            return;
+        }
+
+        Element element = extractBlockEntity(be, partialTick);
+        if (element != null) {
+            output.add((poseStack, collector, camera) -> {
+                poseStack.pushPose();
+                poseStack.translate(offset.x(), offset.y(), offset.z());
+                element.submit(poseStack, collector, camera);
+                poseStack.popPose();
+            });
+        }
     }
 
     private static int[] tintsFor(BlockState state, ClientLevel level, BlockPos pos) {

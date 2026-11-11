@@ -101,9 +101,18 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
             }
         }
 
-        void addUnculled(List<BakedQuad> quads, Quads.Transform transform) {
+        /**
+         * Adds quads for one cull face of the unrotated model ({@code null}: unculled), rotated like {@link #add}.
+         */
+        void addFace(@Nullable Direction side, List<BakedQuad> quads, Quads.Transform transform,
+                @Nullable Transformation rotation) {
             for (BakedQuad quad : quads) {
-                builder.addUnculledFace(transform.apply(quad));
+                if (side == null) {
+                    builder.addUnculledFace(transform.apply(quad));
+                } else {
+                    Direction target = rotation == null ? side : Direction.rotate(rotation.getMatrix(), side);
+                    builder.addCulledFace(target, transform.apply(quad));
+                }
                 empty = false;
             }
         }
@@ -185,8 +194,13 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
 
                 ConduitModelModifier conduitModelModifier = ConduitModelModifiers.getModifier(conduit.value().type());
                 if (conduitModelModifier != null) {
-                    sink.addUnculled(conduitModelModifier.createConnectionQuads(conduit, extraWorldData, null,
-                            direction, rand), rotationTranslation);
+                    // Like the 1.21 model: ask for every cull face of the unrotated connection (and unculled quads).
+                    sink.addFace(null, conduitModelModifier.createConnectionQuads(conduit, extraWorldData, null,
+                            direction, rand), rotationTranslation, rotationTransformation);
+                    for (Direction side : Direction.values()) {
+                        sink.addFace(side, conduitModelModifier.createConnectionQuads(conduit, extraWorldData, side,
+                                direction, rand), rotationTranslation, rotationTransformation);
+                    }
                 }
 
                 if (isEnd) {

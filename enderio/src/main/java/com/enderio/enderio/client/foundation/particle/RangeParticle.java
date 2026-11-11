@@ -5,6 +5,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
@@ -12,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -21,8 +23,8 @@ import org.joml.Vector3fc;
  * Translucent box showing the range of a machine. Each side of the box is one particle quad (the sides are squares),
  * added for both facings so it is visible from inside and outside.
  * <p>
- * Note: particles are culled by their centre point, so the box disappears when the machine is off screen.
- * TODO(26.3-client): consider rendering the range box as custom geometry instead to avoid that.
+ * Uses its own {@link RangeParticleGroup}, which culls by the range box instead of the centre point (vanilla quad
+ * particles disappear as soon as their centre is off screen).
  */
 public class RangeParticle extends SingleQuadParticle {
 
@@ -42,6 +44,14 @@ public class RangeParticle extends SingleQuadParticle {
         alpha = 0.11F;
         this.gravity = 0;
         this.hasPhysics = false;
+        double extent = range + 1 + OFFSET;
+        double cx = pos.x + 0.5, cy = pos.y + 0.5, cz = pos.z + 0.5;
+        setBoundingBox(new AABB(cx - extent, cy - extent, cz - extent, cx + extent, cy + extent, cz + extent));
+    }
+
+    @Override
+    public ParticleRenderType getGroup() {
+        return RangeParticleGroup.RENDER_TYPE;
     }
 
     @Override
