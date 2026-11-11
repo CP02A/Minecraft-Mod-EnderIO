@@ -4,9 +4,15 @@ import com.enderio.core.common.energy.ItemStackEnergy;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
+import com.enderio.core.platform.client.ItemDecorator;
 import net.neoforged.neoforge.client.IItemDecorator;
 
-public class EnergyBarDecorator implements IItemDecorator {
+/**
+ * Register with {@code ClientServices.CLIENT.registerItemDecorator(item, INSTANCE)}. It also implements NeoForge's
+ * {@link IItemDecorator} (deprecated use) for code that still registers decorators in {@code RegisterItemDecorationsEvent}
+ * directly; drop that interface once nothing does.
+ */
+public class EnergyBarDecorator implements ItemDecorator, IItemDecorator {
     public static final EnergyBarDecorator INSTANCE = new EnergyBarDecorator();
 
     public static final int BAR_COLOR = 0xFF5CDBD5;

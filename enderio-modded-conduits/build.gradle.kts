@@ -10,10 +10,20 @@ sourceSets {
         resources {
             srcDir("src/generated/resources")
         }
+        java {
+            // TODO(26.3): Integrations without 26.3 builds (Mekanism, Refined Storage; LaserIO is only used by Mekanism).
+            exclude("com/enderio/modded_conduits/common/modules/mekanism/**")
+            exclude("com/enderio/modded_conduits/client/modules/mekanism/**")
+            exclude("com/enderio/modded_conduits/common/modules/refinedstorage/**")
+        }
     }
 
     create("datagen") {
         compileClasspath += sourceSets.main.get().output
+        java {
+            // TODO(26.3): Only generated the Mekanism chemical filter model; port with the Mekanism module.
+            exclude("com/enderio/modded_conduits/datagen/client/ModdedConduitsItemModelProvider.java")
+        }
     }
 
     test {
@@ -83,27 +93,26 @@ dependencies {
     api(project(":enderio"))
     accessTransformers(project(":enderio"))
 
-    // AE2
-    compileOnly(variantOf(libs.ae2) {
-        classifier("api")
-    })
-
+    // AE2 (26.3 builds are only published on Modrinth, which has no separate API jar)
+    compileOnly(libs.ae2)
     runtimeOnly(libs.ae2)
+    runtimeOnly(libs.guideme)
 
-    // Mekanism
-    compileOnly(variantOf(libs.mekanism) {
-        classifier("api")
-    })
-
-    runtimeOnly(libs.mekanism)
-
-    // Refined Storage
-    compileOnly(libs.refinedStorage)
-    runtimeOnly(libs.refinedStorage)
-
-    //Laserio
-    compileOnly(libs.laserio)
-    runtimeOnly(libs.laserio)
+    // TODO(26.3): Mekanism, Refined Storage and LaserIO have no 26.3 builds yet. Their modules are excluded from
+    //  compilation (see sourceSets) and not registered in ModdedConduits/ModdedConduitsClient.
+    // // Mekanism
+    // compileOnly(variantOf(libs.mekanism) {
+    //     classifier("api")
+    // })
+    // runtimeOnly(libs.mekanism)
+    //
+    // // Refined Storage
+    // compileOnly(libs.refinedStorage)
+    // runtimeOnly(libs.refinedStorage)
+    //
+    // // LaserIO
+    // compileOnly(libs.laserio)
+    // runtimeOnly(libs.laserio)
 
     // Unit tests
     testImplementation(libs.junitJupiter)
@@ -142,16 +151,18 @@ neoForge {
             logLevel = org.slf4j.event.Level.INFO
         }
 
-        val data by creating {
-            data()
+        // 26.x splits data generation into client and server runs; like enderio, only clientData targets the output
+        // folder (each run purges files its providers did not write). Conduits and recipes come from
+        // GatherDataRegistryEntriesEvent (fired in both), the language provider from GatherDataEvent.Client.
+        // Run with `./gradlew :enderio-modded-conduits:runClientData`.
+        val clientData by creating {
+            clientData()
 
             programArguments.addAll(
                     "--mod", "enderio_modded_conduits",
-                    // TODO: Fix missing models...
-                    //"--all",
-                    "--server", "--client",
                     "--output", file("src/generated/resources").absolutePath,
                     "--existing", file("src/main/resources").absolutePath,
+                    "--client",
             )
 
             loadedMods.set(listOf(mods.getByName("enderio_modded_conduits")))
@@ -180,7 +191,7 @@ var generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
             "neoforge_version" to libs.versions.neoforge.get(),
             "loader_version_range" to "[4,)", // TODO
             "mekanism_version_range" to libs.versions.mekanismMod.get(),
-            "ae2_version_range" to libs.versions.ae2.get(),
+            "ae2_version_range" to "[${libs.versions.ae2.get()},)",
             "refinedstorage_version_range" to libs.versions.refinedStorage.get(),
     )
 

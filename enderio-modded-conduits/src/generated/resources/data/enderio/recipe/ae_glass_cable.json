@@ -8,12 +8,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "B": {
-      "item": "enderio:conduit_binder"
-    },
-    "I": {
-      "tag": "ae2:glass_cable"
-    }
+    "B": "enderio:conduit_binder",
+    "I": "#ae2:glass_cable"
   },
   "pattern": [
     "BBB",

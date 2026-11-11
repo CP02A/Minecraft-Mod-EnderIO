@@ -21,6 +21,46 @@ tasks.named<CheckJarPackagesTask>("checkJarPackages") {
     allowedPackages.set(listOf("com.enderio.core"))
 }
 
+// Guards endercore's shared sources (everything but com.enderio.core.platform.neoforge, which becomes the NeoForge
+// project in plan phase 4): fails on NeoForge references outside the shim allow-list, and on shared code importing
+// the NeoForge platform implementations, unless the reference is listed in shared-sources-baseline.txt.
+// Not part of `check` yet: wire it in (`tasks.check { dependsOn(checkSharedSources) }`) once the baseline is empty.
+val sharedSourcesBaseline = layout.projectDirectory.file("shared-sources-baseline.txt")
+
+val checkSharedNeoForgeReferences = tasks.register<RewriteShimImportsTask>("checkSharedNeoForgeReferences") {
+    group = "verification"
+    description = "Fails if endercore shared code gains NeoForge references the Fabric shim does not cover."
+    sourceDirs.from(layout.projectDirectory.dir("src/main/java"))
+    toPrefix.set(ShimAllowList.SHIM_PREFIX)
+    shimmed.set(ShimAllowList.SHIMMED)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
+    excludedPackages.add("com.enderio.core.platform.neoforge")
+    baselineFile.set(sharedSourcesBaseline)
+    writeSources.set(false)
+    outputDir.set(layout.buildDirectory.dir("tmp/checkSharedNeoForgeReferences"))
+    reportFile.set(layout.buildDirectory.file("reports/checkSharedSources/neoforge.txt"))
+}
+
+val checkSharedLoaderImports = tasks.register<RewriteShimImportsTask>("checkSharedLoaderImports") {
+    group = "verification"
+    description = "Fails if endercore shared code imports the NeoForge platform implementations."
+    sourceDirs.from(layout.projectDirectory.dir("src/main/java"))
+    fromPrefix.set("com.enderio.core.platform.neoforge")
+    toPrefix.set("com.enderio.core.platform.neoforge")
+    shimmed.set(emptyList())
+    excludedPackages.add("com.enderio.core.platform.neoforge")
+    baselineFile.set(sharedSourcesBaseline)
+    writeSources.set(false)
+    outputDir.set(layout.buildDirectory.dir("tmp/checkSharedLoaderImports"))
+    reportFile.set(layout.buildDirectory.file("reports/checkSharedSources/loader-imports.txt"))
+}
+
+val checkSharedSources = tasks.register("checkSharedSources") {
+    group = "verification"
+    description = "Checks that endercore shared code only uses shim-allow-listed NeoForge APIs and platform services."
+    dependsOn(checkSharedNeoForgeReferences, checkSharedLoaderImports)
+}
+
 neoForge {
     enable {
         version = libs.versions.neoforge.get()

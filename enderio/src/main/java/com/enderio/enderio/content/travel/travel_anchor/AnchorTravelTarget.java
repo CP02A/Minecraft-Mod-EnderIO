@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.travel.travel_anchor;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.enderio.api.travel.TravelTarget;
 import com.enderio.enderio.api.travel.TravelTargetSerializer;
@@ -75,7 +76,7 @@ public record AnchorTravelTarget(BlockPos pos, String name, Item icon, boolean i
         public static final MapCodec<AnchorTravelTarget> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(BlockPos.CODEC.fieldOf("pos").forGetter(AnchorTravelTarget::pos),
                         Codec.STRING.fieldOf("name").forGetter(AnchorTravelTarget::name),
-                        BuiltInRegistries.ITEM.byNameCodec().fieldOf("icon").forGetter(AnchorTravelTarget::icon),
+                        LegacyDataFixer.byNameWithLegacyFallback(BuiltInRegistries.ITEM, false).fieldOf("icon").forGetter(AnchorTravelTarget::icon),
                         Codec.BOOL.fieldOf("is_visible").forGetter(AnchorTravelTarget::isVisible))
                 .apply(instance, AnchorTravelTarget::new));
 

@@ -55,6 +55,27 @@ tasks.named("check") {
     dependsOn(checkJarPackages)
 }
 
+// Fabric port progress metric (docs/fabric-port-plan.md): counts net.neoforged references in src/main/java that the
+// shim allow-list does not cover, per package. Report only: writes no sources, never fails, and nothing depends on it.
+tasks.register<RewriteShimImportsTask>("shimReport") {
+    group = "porting"
+    description = "Prints the per-package count of NeoForge references the Fabric shim does not cover."
+    sourceDirs.from(layout.projectDirectory.dir("src/main/java"))
+    toPrefix.set(ShimAllowList.SHIM_PREFIX)
+    shimmed.set(ShimAllowList.SHIMMED)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
+    // NeoForge platform service implementations; they move to the NeoForge project in plan phase 4.
+    excludedPackages.add("com.enderio.core.platform.neoforge")
+    failOnViolation.set(false)
+    writeSources.set(false)
+    logSummary.set(true)
+    summaryDepth.set(providers.gradleProperty("shimReportDepth").map { it.toInt() }.orElse(5))
+    outputDir.set(layout.buildDirectory.dir("tmp/shimReport"))
+    reportFile.set(layout.buildDirectory.file("reports/shimReport/report.txt"))
+    // The summary is printed on every run, so never skip it as up to date.
+    outputs.upToDateWhen { false }
+}
+
 publishing {
     repositories {
         if (System.getenv("RVR_MAVEN_USER") != null) {

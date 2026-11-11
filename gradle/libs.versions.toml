@@ -4,19 +4,33 @@ neoforge = "26.3.0.102"
 almostUnified = "1.21.1-1.0.0"
 jeiVersion = "31.17.0.109"
 ccTweaked = "1.121.0"
-jade = "15.10.3+neoforge"
+jade = "26.3.5+neoforge"
 athena = "4.0.6"
-ae2 = { strictly = "[19.0.23-beta,)", prefer = "19.0.23-beta" }
+ae2 = "26.3.1-alpha"
+guideme = "26.3.7-alpha" # AE2 runtime dependency (Modrinth maven has no transitive deps)
 mekanism = { strictly = "[1.21.1-10.7.0,)", prefer = "1.21.1-10.7.16.82" }
 mekanismMod = { strictly = "[10.7.0,)", prefer = "10.7.16.82" } # workaround for Mek having MC version in the version specifier.
 refinedStorage = { strictly = "[2.0.0-beta.1,)", prefer = "2.0.0" }
 laserio = "5648871"
 graphlib = { strictly = "[3.0.4, 3.1)", prefer = "3.0.5" }
 ftbUltimine = { strictly = "[2101.1.7,2102)", prefer = "2101.1.7" }
-curios = "9.5.1+1.21.1"
+curios = "17.0.1+26.3"
 sodium = "mc1.21.1-0.6.13-neoforge"
 iris = "1.8.12+1.21.1-neoforge"
 mockito = "5.23.0"
+
+# Fabric (26.3), checked 2026-11-11 for docs/fabric-port-plan.md phase 0b. Not used yet; enable with the Fabric projects.
+# fabricLoader = "0.20.1"                      # net.fabricmc:fabric-loader (maven.fabricmc.net)
+# fabricApi = "0.166.2+26.3"                   # net.fabricmc.fabric-api:fabric-api (maven.fabricmc.net)
+# fabricLoom = "1.20.0-alpha.28"               # plugin net.fabricmc.fabric-loom
+# forgeConfigApiPort = "26.3.1"                # fuzs.forgeconfigapiport:forgeconfigapiport-fabric (Fuzss modresources maven)
+# teamRebornEnergy = "5.0.0"                   # teamreborn:energy (maven.fabricmc.net), nested via Loom include
+# jeiFabric = "31.17.0.109"                    # mezz.jei:jei-26.3-fabric / jei-26.3-fabric-api (maven.blamejared.com)
+# jadeFabric = "26.3.5+fabric"                 # maven.modrinth:jade
+# ccTweakedFabric = "1.121.0"                  # cc.tweaked:cc-tweaked-26.3-fabric / -fabric-api (maven.squiddev.cc)
+# trinketsUpdated = "4.2.1+26.3"               # maven.modrinth:trinkets-updated (Curios replacement on Fabric)
+# sodiumFabric = "mc26.3-0.9.3-beta.4-fabric"  # maven.modrinth:sodium (renderer compat testing)
+# createFly = "26.3-6.0.9-2"                   # maven.modrinth:create-fly (co-load test only)
 
 [libraries]
 jetbrainsAnnotations = { group = "org.jetbrains", name = "annotations", version = "23.0.0"}
@@ -32,7 +46,8 @@ ccTweakedForgeApi = { group = "cc.tweaked", name = "cc-tweaked-26.3-forge-api", 
 ccTweakedForge = { group = "cc.tweaked", name = "cc-tweaked-26.3-forge", version.ref = "ccTweaked" }
 jade = { group = "maven.modrinth", name = "jade", version.ref = "jade" }
 athena = { group = "maven.modrinth", name = "athena-ctm", version.ref = "athena" }
-ae2 = { group = "appeng", name = "appliedenergistics2", version.ref = "ae2" }
+ae2 = { group = "maven.modrinth", name = "ae2", version.ref = "ae2" }
+guideme = { group = "maven.modrinth", name = "guideme", version.ref = "guideme" }
 mekanism = { group = "mekanism", name = "Mekanism", version.ref = "mekanism" }
 refinedStorage = { group = "com.refinedmods.refinedstorage", name = "refinedstorage-neoforge", version.ref = "refinedStorage" }
 laserio = { group = "curse.maven", name = "laserio-626839", version.ref = "laserio" }

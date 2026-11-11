@@ -22,7 +22,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 | `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
 | `enderio` client code | **Compiles** (main + datagen source sets). Never run; see "Client port" for formats datagen must emit and open TODOs. |
 | `enderio` datagen (`src/datagen`) | **Type-checks (0 errors)** against main; not run yet. See "Datagen". |
-| `enderio-modded-conduits` | Commented out in `settings.gradle.kts` (`TODO(26.3)`). |
+| `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
 | Fabric | Not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
@@ -59,6 +59,10 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   - `TransferHelpers` replaces `ItemHandlerHelper.insertItem` and `FluidUtil.tryFluidTransfer`.
   - `ItemTransfer.fluid(stack)` / `energy(stack)` replace `FluidUtil.getFluidHandler` etc.
   - Known behaviour change: change callbacks fire for transfers another mod later rolls back.
+  - Since the endercore decoupling pass (`docs/fabric-port-plan.md` section 9) the implementation lives in
+    `com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters`; `common.transfer.TransferAdapters` is a
+    deprecated facade. New code uses `Services.TRANSFER` (`find*`, `cache*`, `expose*`), `Services.LOOKUPS` for
+    Ender IO's own capabilities and `EnderBlockEntity#getSelfItems`/`getNeighbouringItems` etc.
 - **Block entities.** `EnderBlockEntity` bridges the new `ValueOutput/ValueInput` save API to the old
   `saveAdditional(CompoundTag, Provider)` / `loadAdditional(CompoundTag, Provider)` so ~30 classes did not need rewriting.
 - **Recipes.** `RecipeSerializer` is a record; each recipe keeps a `Serializer` holder class with `CODEC`/`STREAM_CODEC`,
@@ -67,7 +71,7 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   `RecipeLookup.syncToClients`. Recipe JSON for sized ingredients changed (`NESTED_CODEC`), so **recipes must be
   regenerated** by datagen.
 - **Saved data** uses `NbtSavedDataType.create(...)` (endercore) to keep the NBT format. Files moved from
-  `data/enderio_<name>.dat` to `data/enderio/<name>.dat`. **Existing worlds need a migration** (not written).
+  `data/enderio_<name>.dat` to `data/enderio/<name>.dat`; `LegacySavedDataMigration` moves old files (see "World migration").
 - **Config types.** FML 12 renamed `ModConfig.Type.COMMON` to `LOCAL` (and `SERVER` to `SYNCED`). Our common configs
   are registered as `LOCAL`; file names are unchanged.
 - **Smelting -> alloy smelting conversion** moved from `RecipeManagerMixin` to `RecipeMapMixin` (recipes are a
@@ -80,8 +84,9 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
 - **Other helpers added:** `EntityNBT.saveWithoutId`, `EntityNBT.create` (entity from NBT with id, skips spawn checks),
   `EnderBlockEntity.readAsTag(ValueInput)`, `FuelHelper` (cooking fuel via loot context),
   `FusedQuartzBlockItem` (blocks no longer provide item tooltips), `StackNBT`, `INBTSerializable`, `SlotItemHandler`.
-- Integrations stubbed/disabled: curios, almostunified, jade, laserio, ftb ultimine.
-  `enderio/build.gradle.kts` excludes their source folders. JEI and CC: Tweaked are re-enabled; see "Integrations".
+- Integrations stubbed/disabled: almostunified, laserio, ftb ultimine (`enderio/build.gradle.kts` excludes the
+  laserio and ftb_ultimine source folders; almostunified is a no-op stub). JEI, CC: Tweaked, Curios and Jade are
+  re-enabled; see "Integrations".
 
 ## Integrations
 
@@ -103,8 +108,11 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   Fluids use `NeoForgeTypes.FLUID_STACK` (NeoForge `FluidStack` still exists).
 - `WrappedEnchanterRecipe` is now a plain display object (no longer pretends to be a `Recipe`).
 - `ServerboundTransferItemsPacket` now carries `List<Optional<Ingredient>>` (empty ingredients no longer exist).
-  Note: `MachinePayloadHandler.handleTransferItems` skips empty recipe slots before testing the ingredient, so the
-  "fill empty slot" path never runs. This predates the port; worth checking when testing.
+  `MachinePayloadHandler.handleTransferItems` used to skip empty recipe slots before testing the ingredient, so the
+  VAT, weather obelisk and fluid tank transfer buttons never filled empty slots (pre-existing bug). **Fixed:** empty
+  slots take items matching the slot's ingredient (and `Slot#mayPlace`), filled slots are topped up with the same item
+  up to `Slot#getMaxStackSize(stack)`, one inventory stack may feed several recipe slots, and the source slot is
+  marked changed. Needs an in-game check.
 - **Stubbed:** Fire crafting category's 3D block+fire scene is replaced by an enlarged item icon (TODO(26.3): needs
   picture-in-picture block rendering).
 - Only attribution-phase errors are checked while client code is broken (javac skips flow analysis when errors
@@ -116,17 +124,67 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
 API unchanged (`ComputerCraftAPI.registerBundledRedstoneProvider`). Hooked back into `EnderIO.MOD_INTEGRATIONS`.
 Runtime jar `cc-tweaked-26.3-forge` (the NeoForge build keeps the `forge` name) is on maven.squiddev.cc.
 
-### Availability of other stubbed integrations (checked 2026-11-11)
+### Curios (17.0.1+26.3, maven.theillusivec4.top) — re-enabled, compiles
+
+`CuriosCompat.getActiveCurios` is restored (wireless charger, travel items, electromagnet in curio slots). Curios
+classes live in a nested `Impl` class so nothing Curios loads without the mod. `ICurioStacksHandler#getStacks` is now
+an `IDynamicStackHandler` (a `ResourceHandler<ItemResource>` that still has `getSlots`/`getStackInSlot` returning the
+live stacks), so the loop is unchanged.
+
+### Jade (26.3.5+neoforge, Modrinth maven) — re-enabled, compiles
+
+- `IWailaClientRegistration#usePickedResult` is gone: Jade 26.x always takes the block name/icon from the pick-block
+  result, so the conduit bundle needs nothing.
+- `BlockAccessor.Builder#fakeBlock` is gone. Facade-covered conduit bundles are now replaced by an accessor with the
+  facade's default block state and no block entity (hides energy/fluid widgets as before). Check in game that the
+  name/icon are right and no conduit widgets leak through.
+- `CompoundTag#getString` returns `Optional<String>` (soul-bound provider).
+- The datagen `EIOLanguageProvider` still spells out Jade lang keys (Jade was excluded); it could switch back to the
+  plugin's constants now.
+
+### enderio-modded-conduits — re-enabled in `settings.gradle.kts`, compiles
+
+| Module | Mod | 26.3 build? | State |
+| --- | --- | --- | --- |
+| AE2 (ME conduit, dense ME conduit, AE2 facades) | Applied Energistics 2 | Yes: `26.3.1-alpha`, **only on Modrinth** (`maven.modrinth:ae2`; modmaven stops at 1.21.1 `19.2.0-beta`, no API jar) | **Live**, compiles |
+| Mekanism (chemical/heat conduits, chemical filter) | Mekanism | No (latest `1.21.1-10.7.19.85`) | Excluded from compilation |
+| Refined Storage (RS conduit) | Refined Storage | No (latest `3.2.1`, for 26.1.2) | Excluded from compilation |
+| LaserIO chemical filter (part of Mekanism module) | LaserIO | No (latest `1.10.2`, for 26.1.2, CurseForge only) | Excluded with Mekanism |
+
+- Stubbing approach as in `enderio`: `enderio-modded-conduits/build.gradle.kts` excludes `common/modules/mekanism`,
+  `client/modules/mekanism` and `common/modules/refinedstorage`, their dependencies are commented out, and the entries
+  in `ModdedConduits.CONDUIT_MODULES` / `ModdedConduitsClient.CLIENT_MODULES` are commented out (`TODO(26.3)`).
+  The excluded modules still use the old `ConduitCommonModule` signatures and the old transfer/Mekanism APIs; port them
+  to the new interface (below) and `TransferAdapters` when they come back.
+- `ConduitCommonModule` changed: `buildConduitConditions` is gone (conditions are passed to
+  `BootstrapContext#register(key, value, conditions...)`), and `buildRecipes(RecipeOutput)` gets registries via
+  `recipeOutput.lookup(...)`.
+- Datagen: `ModdedConduits.onGatherRegistryEntries` (`GatherDataRegistryEntriesEvent`, `gatherFor("enderio")`) adds the
+  conduit bootstrap and `RecipeProvider.asBootstrap(ModConduitRecipeProvider::new)`. `ModdedConduitsDataGen` only adds
+  the language provider on `GatherDataEvent.Client` (AE2 keys; Mekanism/RS keys are commented out).
+  `ModdedConduitsItemModelProvider` (only the Mekanism chemical filter) is excluded from the datagen source set.
+  **Run** with `./gradlew :enderio-modded-conduits:runClientData` (the 1.21 `data` run became `clientData`, like
+  enderio): `src/generated` now has only the AE2 conduits, recipes, advancements and lang keys; the Mekanism/RS
+  entries and the chemical filter model are gone until those modules return. Recipe results use
+  `ConduitBlockItem.templateFor` (item components are not bound while registry entries are gathered).
+  AE2 needs GuideME at runtime (`runtimeOnly(libs.guideme)`, Modrinth maven has no transitive dependencies).
+- AE2 API changes: `IManagedGridNode` serializes through `ValueInput/ValueOutput`; `ManagedNodeTags` converts to and
+  from the `CompoundTag` our conduit codecs store (same layout). Loading now needs registries
+  (`loadMainNode(HolderLookup.Provider)`). `registryOrThrow` -> `lookupOrThrow`, `BuiltInRegistries.ITEM.get` ->
+  `getValue`. AE2 has no transfer code in the addon, so `TransferAdapters` is not involved.
+- Not yet bundled into `enderio` (`jarJar`/`localRuntime` stay commented in `enderio/build.gradle.kts`): bundling also
+  puts AE2 alpha on enderio's run and gametest classpath. Re-enable after an in-game test with AE2.
+- The addon has no client code left to adapt to the client API changes (only the excluded Mekanism screens).
+
+### Availability of stubbed integrations (checked 2026-11-11)
 
 | Mod | 26.3 build? | Where |
 | --- | --- | --- |
-| Curios | Yes: `17.0.1+26.3` (`top.theillusivec4.curios:curios-neoforge`) | maven.theillusivec4.top |
-| Jade | Yes: `26.3.5+neoforge` (`maven.modrinth:jade`) | Modrinth maven |
 | Almost Unified | No (latest `1.21.1-1.4.2`) | maven.blamejared.com / modmaven |
 | FTB Ultimine | No (latest `26.1.2.7`) | maven.ftb.dev |
-| LaserIO | Not checked (CurseMaven file ids) | — |
-
-Curios and Jade can be re-enabled next (bump versions in `libs.versions.toml`, drop the exclude, port the sources).
+| LaserIO | No (latest `1.10.2` for 26.1.2) | CurseForge (CurseMaven) |
+| Mekanism | No (latest `1.21.1-10.7.19.85`) | modmaven |
+| Refined Storage | No (latest `3.2.1` for 26.1.2) | maven.creeperhost.net |
 
 ## Datagen
 
@@ -295,11 +353,39 @@ are **no longer registered**.
 - Painted item tint uses the paint block's tint source without level (e.g. grass colour default).
 - Geometry keys are not implemented for the dynamic models (no section mesh caching across identical states).
 
+## World migration (1.21.1 worlds -> 26.3)
+
+Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified so far: endercore unit tests
+(`LegacyDataFixerTests`, run with an ephemeral server) pass; the game tests in `gametests/migration/WorldMigrationTests`
+pass (7/7 in `runGameTestServer`, integration branch). Not yet tried with a real 1.21.1 world.
+
+| Format change in the port | Handling |
+| --- | --- |
+| Saved data path: `<dim>/data/enderio_<name>.dat` -> `dimensions/<ns>/<path>/data/enderio/<name>.dat` (conduit networks, travel targets, capacitor bank networks). Overworld/nether/end also moved from the world root, `DIM-1`, `DIM1`; vanilla's `DimensionStorageFileFix` only moves vanilla files and leaves ours behind. | `foundation/migration/LegacySavedDataMigration` moves the files on `ServerAboutToStartEvent` (after vanilla's file fixer, before any level loads). Never overwrites an existing new file. Contents unchanged (same NBT, the file keeps its `DataVersion`; our `SavedDataType`s have no `DataFixTypes`, so no DFU runs, and none is needed: no stacks inside). |
+| NeoForge attachments are read as a child compound per key; the 7.0 `enderio:redstone_control` attachment was a bare string. | `EIOAttachments.migrateLegacyRedstoneControl` reads the string from the raw block entity tag (`MachineBlockEntity`, `CapacitorBankBlockEntity`, `LegacyMachineBlockEntity`). `io_config`/`action_range` were compounds and still load. |
+| Vanilla formats changed since 1.21.1 (item components, e.g. `stored_enchantments`/`enchantments` lost `levels`; text components are NBT instead of JSON strings; `chain` -> `iron_chain`). Vanilla's DataFixer does not look inside modded block entities, our data components or stored souls; a stack that fails to parse is silently dropped by our inventories. | endercore `LegacyDataFixer`: (1) `EnderBlockEntity` stamps `enderio:data_version` on save/update tags; unstamped data = 1.21.1, and every nested `{id, count[, components][, Slot]}` stack (inventories, conduit inventories, facades, stacks inside `enderio:*` components) goes through `References.ITEM_STACK`. (2) `Soul` codec writes `data_version`; unversioned entity tags go through `References.ENTITY_TREE`. (3) Item filter components use `withLegacyFallback(ItemStack.OPTIONAL_CODEC)` (upgrade + retry when a stack fails to parse). (4) Paint (`PaintUtils.getBlockFromRL`, `BlockPaintData`) and travel anchor icons fall back to vanilla's block/item rename fixes for unknown ids. |
+| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). Dropped Mekanism/RS conduits and their items are lost until those modules return; ME conduits load as long as the addon and AE2 are installed (the addon is not bundled into `enderio` yet). |
+| Painted block entities moved to `ValueInput/ValueOutput` "with the same keys"; `ItemStackHandler`/energy/UUID/owner NBT rewritten. | Checked: same keys and layouts (`Items:{Items:[{Slot,..stack}],Size}`, UUID int arrays, `Paint`/`Paint2`). No migration needed. |
+| Registry ids. | Compared all literal registration names 1.21.1 vs port: identical. The JEI plugin uid (`enderio:machines` -> `enderio:base`) is not world data. No aliases needed (NeoForge has `DeferredRegister#addAlias` if one is ever needed). |
+
+Accepted as lost or not handled:
+- Ender IO data components inside vanilla containers are not version-stamped: only failures are repaired (filter stacks,
+  paint/icon ids, souls). A legacy stack that still parses keeps old-style data (e.g. a JSON-string custom name in a
+  filter ghost stack shows as raw JSON).
+- Unstamped block entity NBT written by hand in 26.x (`/setblock ... {...}`) is treated as 1.21.1 data; vanilla fixes are
+  mostly idempotent on current data.
+- Conduits/items of the unported Mekanism/RS modded-conduits modules; the legacy (pre-7.1) conduit bundle format still fails as a whole
+  if it contains an unknown conduit.
+- Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
+
+Remaining: load a real 1.21.1 world with machines, conduits, travel anchors,
+capacitor banks, painted blocks and a filled soul vial.
+
 ## Next steps, in order
 
 1. ~~Finish `enderio` common errors~~ (done). Behaviour changes to verify in game:
-   - Legacy 7.0 `redstone_control` attachment (bare string) can no longer be read (`TODO(26.3)` in `EIOAttachments`);
-     `action_range`/`io_config` legacy attachments still load.
+   - Legacy 7.0 `redstone_control` attachment (bare string) is read from the raw tag (see "World migration");
+     `action_range`/`io_config` legacy attachments still load through NeoForge.
    - Travel/teleport: `EntityTeleportEvent` needs a `ServerLevel`, so the client no longer posts it before sending a
      travel request; the server still posts it.
    - Powered toggled items (electromagnet, levitation staff) tick server-side only (`Item#inventoryTick` is server-only).
@@ -317,7 +403,8 @@ are **no longer registered**.
    validation failures (missing blockstates/item definitions), review and commit the regenerated output.
 4. ~~Re-enable and port JEI; reconsider CC: Tweaked.~~ Done (compiles); needs in-game testing, see "Integrations".
 5. Run unit tests and gametests, then launch the client.
-6. Port `enderio-modded-conduits`.
+6. ~~Port `enderio-modded-conduits`~~ (AE2 done; Mekanism/RS/LaserIO wait for 26.3 builds). Datagen done;
+   bundle it into `enderio`, test the ME conduit in game.
 7. **Multiloader restructure** and Fabric (`TransferAdapters` equivalent over Fabric Transfer API, registration,
    networking, menus, client hooks, config via Forge Config API Port).
 

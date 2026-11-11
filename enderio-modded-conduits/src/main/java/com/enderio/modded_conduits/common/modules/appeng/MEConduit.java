@@ -123,7 +123,7 @@ public record MEConduit(Identifier texture, Component description, AEColor color
         }
 
         Holder<Conduit<?, ?>> asHolder = level.registryAccess()
-                .registryOrThrow(EnderIORegistries.Keys.CONDUIT)
+                .lookupOrThrow(EnderIORegistries.Keys.CONDUIT)
                 .wrapAsHolder(this);
 
         mainNode = GridHelper.createManagedNode(nodeHost, GridNodeListener.INSTANCE)
@@ -143,7 +143,7 @@ public record MEConduit(Identifier texture, Component description, AEColor color
         nodeHost.setMainNode(mainNode, isDense());
 
         // Load any saved data
-        nodeHost.loadMainNode();
+        nodeHost.loadMainNode(level.registryAccess());
     }
 
     @Override

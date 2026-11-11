@@ -1,0 +1,10 @@
+{
+    id: "enderio:conduit",
+    x: 0, y: 0, z: 0,
+    Conduits: ["enderio_modded_conduits:me", "enderio:energy"],
+    Connections: [
+        [{Side: "north", Status: "connected_block"}],
+        [{Side: "north", Status: "disabled"}, {Side: "up", Status: "none"}]
+    ],
+    FacadeProvider: {id: "minecraft:chain", count: 1}
+}

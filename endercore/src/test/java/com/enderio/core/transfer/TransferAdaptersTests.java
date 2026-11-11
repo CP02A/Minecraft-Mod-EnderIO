@@ -4,7 +4,7 @@ import com.enderio.core.common.transfer.EnergyStorage;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import com.enderio.core.common.transfer.StateSnapshotter;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -34,7 +34,7 @@ public class TransferAdaptersTests {
     @Test
     public void itemInsertIsRolledBackWhenTransactionAborts() {
         var inventory = new ItemStackHandler(2);
-        var handler = TransferAdapters.toResourceHandler(inventory);
+        var handler = NeoForgeTransferAdapters.toResourceHandler(inventory);
 
         try (var transaction = Transaction.openRoot()) {
             assertEquals(10, handler.insert(0, ItemResource.of(Items.DIAMOND), 10, transaction));
@@ -48,7 +48,7 @@ public class TransferAdaptersTests {
     @Test
     public void itemInsertIsKeptWhenTransactionCommits() {
         var inventory = new ItemStackHandler(2);
-        var handler = TransferAdapters.toResourceHandler(inventory);
+        var handler = NeoForgeTransferAdapters.toResourceHandler(inventory);
 
         try (var transaction = Transaction.openRoot()) {
             handler.insert(0, ItemResource.of(Items.DIAMOND), 10, transaction);
@@ -61,7 +61,7 @@ public class TransferAdaptersTests {
     @Test
     public void itemInsertRespectsStackLimits() {
         var inventory = new ItemStackHandler(1);
-        var handler = TransferAdapters.toResourceHandler(inventory);
+        var handler = NeoForgeTransferAdapters.toResourceHandler(inventory);
 
         try (var transaction = Transaction.openRoot()) {
             assertEquals(64, handler.insert(0, ItemResource.of(Items.DIAMOND), 100, transaction));
@@ -77,7 +77,7 @@ public class TransferAdaptersTests {
     public void itemExtractIsRolledBackWhenTransactionAborts() {
         var inventory = new ItemStackHandler(1);
         inventory.setStackInSlot(0, new ItemStack(Items.DIAMOND, 32));
-        var handler = TransferAdapters.toResourceHandler(inventory);
+        var handler = NeoForgeTransferAdapters.toResourceHandler(inventory);
 
         try (var transaction = Transaction.openRoot()) {
             assertEquals(20, handler.extract(0, ItemResource.of(Items.DIAMOND), 20, transaction));
@@ -91,7 +91,7 @@ public class TransferAdaptersTests {
     @Test
     public void nestedAbortOnlyRollsBackInnerChanges() {
         var inventory = new ItemStackHandler(1);
-        var handler = TransferAdapters.toResourceHandler(inventory);
+        var handler = NeoForgeTransferAdapters.toResourceHandler(inventory);
 
         try (var outer = Transaction.openRoot()) {
             handler.insert(0, ItemResource.of(Items.DIAMOND), 5, outer);
@@ -111,8 +111,8 @@ public class TransferAdaptersTests {
     public void separateAdaptersOverSameInventoryRollBackTogether() {
         var inventory = new ItemStackHandler(2);
         // Capability queries create a fresh adapter each time; both must share one journal.
-        var first = TransferAdapters.toResourceHandler(inventory);
-        var second = TransferAdapters.toResourceHandler(new SidedView(inventory), inventory);
+        var first = NeoForgeTransferAdapters.toResourceHandler(inventory);
+        var second = NeoForgeTransferAdapters.toResourceHandler(new SidedView(inventory), inventory);
 
         try (var transaction = Transaction.openRoot()) {
             first.insert(0, ItemResource.of(Items.DIAMOND), 5, transaction);
@@ -128,7 +128,7 @@ public class TransferAdaptersTests {
     @Test
     public void energyInsertIsRolledBackWhenTransactionAborts() {
         var storage = new EnergyStorage(1000, 100);
-        var handler = TransferAdapters.toEnergyHandler(storage, StateSnapshotter.of(storage));
+        var handler = NeoForgeTransferAdapters.toEnergyHandler(storage, StateSnapshotter.of(storage));
 
         try (var transaction = Transaction.openRoot()) {
             assertEquals(100, handler.insert(500, transaction));
@@ -148,7 +148,7 @@ public class TransferAdaptersTests {
     @Test
     public void fluidInsertIsRolledBackWhenTransactionAborts() {
         var tank = new SimpleTank(4000);
-        var handler = TransferAdapters.toFluidResourceHandler(tank, tank);
+        var handler = NeoForgeTransferAdapters.toFluidResourceHandler(tank, tank);
 
         try (var transaction = Transaction.openRoot()) {
             assertEquals(1000, handler.insert(FluidResource.of(Fluids.WATER), 1000, transaction));
@@ -167,7 +167,7 @@ public class TransferAdaptersTests {
     @Test
     public void wrappedResourceHandlerSimulatesWithoutChanges() {
         var inventory = new ItemStackHandler(1);
-        var wrapped = TransferAdapters.fromResourceHandler(TransferAdapters.toResourceHandler(inventory));
+        var wrapped = NeoForgeTransferAdapters.fromResourceHandler(NeoForgeTransferAdapters.toResourceHandler(inventory));
 
         ItemStack remainder = wrapped.insertItem(0, new ItemStack(Items.DIAMOND, 10), true);
         assertTrue(remainder.isEmpty());
@@ -189,7 +189,7 @@ public class TransferAdaptersTests {
     @Test
     public void wrappedResourceHandlerNestsInsideOpenTransaction() {
         var inventory = new ItemStackHandler(1);
-        var wrapped = TransferAdapters.fromResourceHandler(TransferAdapters.toResourceHandler(inventory));
+        var wrapped = NeoForgeTransferAdapters.fromResourceHandler(NeoForgeTransferAdapters.toResourceHandler(inventory));
 
         // An outer transaction is aborted, so the "executed" insert inside it must also be undone.
         try (var outer = Transaction.openRoot()) {
@@ -203,7 +203,7 @@ public class TransferAdaptersTests {
     @Test
     public void wrappedEnergyHandlerReportsTransfers() {
         var storage = new EnergyStorage(1000, 100);
-        var wrapped = TransferAdapters.fromEnergyHandler(TransferAdapters.toEnergyHandler(storage, StateSnapshotter.of(storage)));
+        var wrapped = NeoForgeTransferAdapters.fromEnergyHandler(NeoForgeTransferAdapters.toEnergyHandler(storage, StateSnapshotter.of(storage)));
 
         assertEquals(100, wrapped.receiveEnergy(500, true));
         assertEquals(0, storage.getEnergyStored());
@@ -217,7 +217,7 @@ public class TransferAdaptersTests {
     public void wrappedFluidHandlerDrainsAnyFluid() {
         var tank = new SimpleTank(4000);
         tank.fill(new FluidStack(Fluids.WATER, 3000), IFluidHandler.FluidAction.EXECUTE);
-        var wrapped = TransferAdapters.fromFluidResourceHandler(TransferAdapters.toFluidResourceHandler(tank, tank));
+        var wrapped = NeoForgeTransferAdapters.fromFluidResourceHandler(NeoForgeTransferAdapters.toFluidResourceHandler(tank, tank));
 
         FluidStack drained = wrapped.drain(1000, IFluidHandler.FluidAction.SIMULATE);
         assertEquals(1000, drained.getAmount());

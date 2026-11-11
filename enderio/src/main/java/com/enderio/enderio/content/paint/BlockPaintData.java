@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,7 +13,7 @@ import net.minecraft.world.level.block.Block;
 public record BlockPaintData(Block paint) {
     public static final Codec<BlockPaintData> CODEC = RecordCodecBuilder.create(
         instance -> instance.group(
-            BuiltInRegistries.BLOCK.byNameCodec().fieldOf("paint").forGetter(BlockPaintData::paint)
+            LegacyDataFixer.byNameWithLegacyFallback(BuiltInRegistries.BLOCK, true).fieldOf("paint").forGetter(BlockPaintData::paint)
         ).apply(instance, BlockPaintData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BlockPaintData> STREAM_CODEC = ByteBufCodecs.registry(Registries.BLOCK)

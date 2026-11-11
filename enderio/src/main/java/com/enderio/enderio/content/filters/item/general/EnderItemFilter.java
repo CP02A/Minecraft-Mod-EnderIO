@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.general;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.core.common.serialization.OrderedListCodec;
 import com.enderio.core.common.util.EqualityUtil;
 import com.enderio.enderio.api.filter.ItemFilter;
@@ -25,7 +26,7 @@ public record EnderItemFilter(NonNullList<ItemStack> matches, boolean isDenyList
 
     // TODO: 1.22: Change field names
     public static final Codec<EnderItemFilter> CODEC = RecordCodecBuilder.create(componentInstance -> componentInstance
-            .group(OrderedListCodec.create(256, ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY)
+            .group(OrderedListCodec.create(256, LegacyDataFixer.withLegacyFallback(ItemStack.OPTIONAL_CODEC), ItemStack.EMPTY)
                     .fieldOf("items")
                     .forGetter(EnderItemFilter::matches),
                     Codec.BOOL.optionalFieldOf("isInvert", false).forGetter(EnderItemFilter::isDenyList),

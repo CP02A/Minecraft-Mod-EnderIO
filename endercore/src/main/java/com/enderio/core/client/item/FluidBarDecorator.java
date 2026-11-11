@@ -4,10 +4,16 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import com.enderio.core.common.transfer.ItemTransfer;
+import com.enderio.core.platform.client.ItemDecorator;
 import net.neoforged.neoforge.client.IItemDecorator;
 import com.enderio.core.client.fluid.FluidClientUtil;
 
-public class FluidBarDecorator implements IItemDecorator {
+/**
+ * Register with {@code ClientServices.CLIENT.registerItemDecorator(item, INSTANCE)}. It also implements NeoForge's
+ * {@link IItemDecorator} (deprecated use) for code that still registers decorators in {@code RegisterItemDecorationsEvent}
+ * directly; drop that interface once nothing does.
+ */
+public class FluidBarDecorator implements ItemDecorator, IItemDecorator {
     public static final FluidBarDecorator INSTANCE = new FluidBarDecorator();
 
     public static final int BAR_COLOR = 0xB168E4;

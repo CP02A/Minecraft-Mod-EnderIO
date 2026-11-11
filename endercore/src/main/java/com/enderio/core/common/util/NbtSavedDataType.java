@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import com.enderio.core.platform.Services;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -16,6 +16,8 @@ import java.util.function.Supplier;
  * Builds a {@link SavedDataType} for saved data that is written as a {@link CompoundTag}, keeping the pre-26.1 NBT format.
  * <p>
  * Note: since 26.1 saved data lives at {@code data/<namespace>/<path>.dat} rather than {@code data/<name>.dat}.
+ * Ender IO moves its 1.21.1 files in {@code LegacySavedDataMigration}. The file keeps vanilla's {@code DataVersion}, but
+ * no DataFixer runs on it (the type has no {@code DataFixTypes}).
  */
 public final class NbtSavedDataType {
     private NbtSavedDataType() {
@@ -43,6 +45,6 @@ public final class NbtSavedDataType {
             return level.registryAccess();
         }
 
-        return Objects.requireNonNull(ServerLifecycleHooks.getCurrentServer(), "No server running").registryAccess();
+        return Objects.requireNonNull(Services.PLATFORM.currentServer(), "No server running").registryAccess();
     }
 }

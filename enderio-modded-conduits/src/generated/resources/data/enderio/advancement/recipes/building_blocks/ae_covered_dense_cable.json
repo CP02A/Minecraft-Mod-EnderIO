@@ -19,7 +19,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "enderio:ae_covered_dense_cable"
+        "recipes": "enderio:ae_covered_dense_cable"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

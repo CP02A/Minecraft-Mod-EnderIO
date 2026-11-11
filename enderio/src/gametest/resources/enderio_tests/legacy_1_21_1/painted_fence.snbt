@@ -1,0 +1,5 @@
+{
+    id: "enderio:single_painted",
+    x: 0, y: 0, z: 0,
+    Paint: "minecraft:chain"
+}
