@@ -135,7 +135,8 @@ dependencies {
 
     // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
     //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
-    // TODO(26.3): Bundle enderio-modded-conduits again once enderio (client code) builds.
+    // TODO(26.3): Bundle enderio-modded-conduits again after an in-game test with AE2 26.3 (alpha). Bundling also puts
+    //  AE2 on enderio's run/gametest classpath (it is runtimeOnly in the addon).
     // // Include built-in "addons"
     // jarJar(project(":enderio-modded-conduits"))
     // localRuntime(project(":enderio-modded-conduits"))

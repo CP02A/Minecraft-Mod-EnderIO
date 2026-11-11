@@ -91,36 +91,46 @@ public class MachinePayloadHandler {
             context.enqueueWork(() -> {
                 AbstractContainerMenu menu = context.player().containerMenu;
                 for (int i = packet.endslot(); i < menu.slots.size(); i++) {
+                    Slot invSlot = menu.getSlot(i);
+
                     for (int j = packet.startslot(); j < packet.endslot(); j++) {
                         int relative = j - packet.startslot();
                         Slot recipeSlot = menu.getSlot(j);
-                        Slot invSlot = menu.getSlot(i);
+                        ItemStack invStack = invSlot.getItem();
 
-                        if (recipeSlot.getItem().isEmpty()) {
+                        if (invStack.isEmpty()) {
+                            break;
+                        }
+
+                        ItemStack recipeStack = recipeSlot.getItem();
+                        // An empty recipe slot takes anything matching the slot's ingredient; a filled one only tops up
+                        // with the same item.
+                        boolean matches = recipeStack.isEmpty()
+                            ? relative < packet.stacks().size()
+                                && Ingredient.testOptionalIngredient(packet.stacks().get(relative), invStack)
+                                && recipeSlot.mayPlace(invStack)
+                            : ItemStack.isSameItemSameComponents(invStack, recipeStack);
+
+                        if (!matches) {
                             continue;
                         }
 
-                        if ((recipeSlot.getItem().isEmpty() && Ingredient.testOptionalIngredient(packet.stacks().get(relative), invSlot.getItem()))
-                                || ItemStack.isSameItemSameComponents(invSlot.getItem(), recipeSlot.getItem())) {
-                            if (packet.maxTransfer()) {
-                                int toTransfer = invSlot.getItem().getMaxStackSize() - recipeSlot.getItem().getCount();
-                                int actual = Math.min(invSlot.getItem().getCount(), toTransfer);
+                        if (packet.maxTransfer()) {
+                            int limit = Math.min(invStack.getMaxStackSize(), recipeSlot.getMaxStackSize(invStack));
+                            int toTransfer = limit - recipeStack.getCount();
+                            int actual = Math.min(invStack.getCount(), toTransfer);
 
-                                if (actual == 0) {
-                                    break;
-                                }
-
-                                recipeSlot.set(invSlot.getItem().copyWithCount(actual +  recipeSlot.getItem().getCount()));
-                                invSlot.getItem().shrink(actual);
-
-                                if (actual == toTransfer) {
-                                    break;
-                                }
-                            } else if (recipeSlot.getItem().isEmpty()) {
-                                recipeSlot.set(invSlot.getItem().copyWithCount(1));
-                                invSlot.getItem().shrink(1);
-                                break;
+                            if (actual <= 0) {
+                                continue;
                             }
+
+                            recipeSlot.set(invStack.copyWithCount(actual + recipeStack.getCount()));
+                            invStack.shrink(actual);
+                            invSlot.setChanged();
+                        } else if (recipeStack.isEmpty()) {
+                            recipeSlot.set(invStack.copyWithCount(1));
+                            invStack.shrink(1);
+                            invSlot.setChanged();
                         }
                     }
                 }
