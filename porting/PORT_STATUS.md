@@ -130,14 +130,14 @@ Curios and Jade can be re-enabled next (bump versions in `libs.versions.toml`, d
 
 ## Datagen
 
-State: the `enderio` datagen source set **type-checks with 0 errors** (from 1166) when compiled together with main.
-It has **not been run**: main (client code) does not compile yet, so nothing in `src/generated` was regenerated.
-`src/generated/resources` is still the 1.21.1 output and is stale (recipes, loot tables and models changed format).
+State: **runs and output is committed** (`src/generated/resources`, 5981 files). Recipe (1237), advancement (984),
+loot table (813), tag, soul data and data map counts are the same as the 1.21.1 output; models shrank because item
+definitions point at block models directly and the dynamic models are block state / item model types now. The 3
+Athena capacitor bank files are gone (provider dropped, see below).
 
-How to check: `bash porting/tools/compile_datagen.sh` compiles main + datagen in one javac run via the
-`-PeioDatagenInMain` porting flag in `enderio/build.gradle.kts` (adds `src/datagen/java` to main; remove with the
-`porting/` folder) and prints datagen vs main error counts. `python porting/tools/dg_errs.py [exclude]` lists datagen
-errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites that were applied.
+Run: **only** `./gradlew :enderio:runClientData`. The `serverData` run was removed: two runs into one output folder
+delete each other's files (each run's `HashCache` purges everything its own providers did not write). The client
+run adds the server providers too (`EnderIODataGen` registers `gatherServerData` for `GatherDataEvent.Client`).
 
 ### Structure (26.x)
 
@@ -148,10 +148,11 @@ errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites th
   - `GatherDataEvent.Server`: tags (`createBlockAndItemTags`), data maps, soul data, global loot modifiers.
   - `GatherDataEvent.Client` -> `client.EnderIOClientDataGen.gather` (separate class so the server run never links
     client classes): `EIOModelProvider`, language, sounds, Athena pack.
-- Run configs: the old `data` run is replaced by `clientData` (`--client`) and `serverData` (`--server`), both with
-  `--mod enderio --output src/generated/resources --existing src/main/resources`. Run both:
-  `./gradlew :enderio:runClientData :enderio:runServerData`. Unverified whether both runs rewrite the registry
-  entries; if they fight over `.cache`, drop registry gathering from one side.
+- Run config: `clientData` (`--client --mod enderio --output src/generated/resources --existing src/main/resources`).
+- **Recipe bootstrap runs before item components are bound**: no `ItemStack`/`FluidStack` may be created in recipe
+  providers (or in recipe/ingredient constructors and codecs, which run at datapack load in game too). Recipe outputs
+  are `ItemStackTemplate`/`FluidStackTemplate`; `SubRecipeProvider.shaped/shapeless` take templates;
+  `ConduitBlockItem.templateFor(conduit, count)` builds conduit results.
 - Recipes: `EnderRecipeProvider` (endercore) is a `RecipeProvider`; `SubRecipeProvider` gained helpers because tag
   ingredients and vanilla builders now need an item lookup: `tag(TagKey)`, `sized(...)`, `sizedFluid(...)`,
   `fluidTag(...)`, `shaped(...)`, `shapeless(...)`, `lookup(registry)`, `recipeKey(Identifier)`.
@@ -169,20 +170,23 @@ errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites th
   blockstates; every other enderio block/item must get a definition or the provider throws (that list is the first
   thing to read after the first run).
 
-### Needs the client port (coordination points)
+### Model formats (aligned with the client port)
 
-- Custom model loader ids written by datagen: `enderio:painted_block` (`reference`, `item_texture_rotation`),
-  `enderio:conduit`, `enderio:facades_item` (`model.parent`). If the client port turns these into custom
-  `BlockStateModel`s / `ItemModel`s instead, change `PaintedBlockModelBuilder` / `ConduitModelBuilder` /
-  `FacadeItemModelBuilder` and the matching calls in `EIOModelProvider`.
-- Item properties became vanilla components where possible: soul vial = `has_component enderio:soul`, void vial =
+`EIOModelProvider` writes the client's own unbaked records (`PaintedBlockModel.Unbaked`, `ConduitBundleModel.Unbaked`,
+`IOOverlayBlockStateModel.Unbaked` via `IOOverlayModelBuilder`, `PaintedItemModel.Unbaked`, `ConduitItemModel.Unbaked`,
+`FacadeItemModel.Unbaked`, `FluidTankContentsRenderer.Unbaked`), so the JSON always matches their codecs.
+- `IOOverlayModelBuilder` passes block state rotations to the wrapped variant only.
+- Painted block items use the reference block's vanilla item geometry (`REFERENCE_ITEM_MODEL_SUFFIX`: fence and wall
+  `_inventory`, trapdoor `_bottom`).
+- Fluid tank items: composite of the hand-written `item/fluid_tank` (parent now the tank body, keeps the display
+  transforms) and the `enderio:fluid_tank_contents` special model.
+- Enderman head: vanilla `createHead` with skull kind `enderio_enderman` (`EnderSkullBlock.EIOSkulls` registers itself in
+  `SkullBlock.Type.TYPES`).
+- Dyed glass items: `minecraft:constant` tint with the dye's map colour.
+- Item properties became vanilla components: soul vial = `has_component enderio:soul`, void vial =
   `has_component enderio:item_fluid_content` (assumes the component is removed when emptied), conduit probe =
   `select component enderio:probe_state`, Enderios = `select component minecraft:custom_name == "soiredne"`
-  (now case-sensitive). The `ItemProperties.register` calls in `EnderIOClient` can then simply be deleted.
-- BEWLR items: fluid tanks and the enderman head point at plain models (tank: hand-written `item/fluid_tank`,
-  head: `minecraft:item/template_skull`) and need special item models from the client port.
-- Conduit item still points at the hand-written `item/conduit.json` (`enderio:conduit_item` loader).
-- Machine models still use `neoforge:composite` with the `enderio:block/io_overlay` child.
+  (now case-sensitive).
 
 ### Dropped / stubbed
 
@@ -193,12 +197,29 @@ errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites th
 
 ### Main-code changes needed by datagen
 
-None were made in `enderio/src/main`. Endercore datagen helpers (`SubRecipeProvider`) were extended.
+Recipes hold `ItemStackTemplate`/`FluidStackTemplate` (see above); soul/conduit ingredients build their example stacks
+lazily; resetting levers and silent pressure plates now use the id-bearing block properties.
 
 ## Client port
 
-State: `enderio` client code compiles (0 errors, from ~924). Nothing has been run in game yet; the screenshot test
-harness is the next smoke test. Search for `TODO(26.3-client)` for known gaps.
+State: **runs; all 15 client screenshot tests pass** and the references are committed
+(`enderio/src/screenshotTest/resources/references`). Machines (facing, IO overlay, active state, enchanter), conduit
+bundles (connections, branch, tiers), glass (plain + dyed), painted blocks, decoration blocks, capacitor banks, solar
+panels, held/hotbar/inventory items and the six machine GUIs were checked by eye. Search for `TODO(26.3-client)` for
+known gaps.
+
+Fixed while running it:
+- `ClientSprites.blockAtlas()` looked the atlas up by texture location; `AtlasManager` is keyed by atlas id
+  (`AtlasIds.BLOCKS`). Crashed section compilation of conduit bundles.
+- Block tint colours are ARGB: the dyed-glass tint had no alpha byte, so dyed glass was invisible.
+- Fluid models were never registered (`FluidModelRegistration` now called from `EnderIOClient#registerFluidModels`).
+- Slot background icons are GUI sprites: capacitor slot icon moved to `textures/gui/sprites/container/slot/empty_capacitor.png`.
+- Model resources: element faces past 0..16 need explicit UVs (facade overlay); a block model may not mix block and item
+  atlas sprites (enchanter book now uses `minecraft:entity/enchantment/enchanting_table_book`, which is in the block
+  atlas; the item atlas wins when a sprite is in both); template models got placeholder/particle textures.
+- `SetConduitConnectionConfigPacket` (bidirectional) needs an explicit client handler in 26.x (client failed to start).
+- `enderio.mixins.json` now has `"injectors": {"defaultRequire": 1}`; this exposed that `PlayerMixin` targeted the removed
+  `Player#canInteractWithBlock` (now `isWithinBlockInteractionRange`), so the enderface remote interaction was silently dead.
 
 ### Model formats (datagen must emit these; they differ from the 1.21 loaders)
 
@@ -250,12 +271,15 @@ are **no longer registered**.
 
 ### Known gaps / TODO(26.3-client)
 
-- Not run at all: model orientation (IO overlay, conduit rotations/cull faces), PiP scene orientation, outline glow and
-  text alpha fixes need visual checks (screenshot tests).
+- Not covered by the screenshot scenarios yet: IO config overlay/PiP scenes, enderface screen, outline glow (travel
+  anchors), fluid tank contents (block + item), facades in world, painted item tints, glider rendering, JEI screens,
+  fluids in world (models are registered now but not looked at).
+- Screens without labels (painting machine, stirling generator, capacitor bank, travel anchor) are like that in 1.21.1
+  too (`shouldRenderLabels` is off), not a port bug.
 - Enderface screen: fluids not drawn, block entity animation frozen until the scene is rebuilt.
 - Range particle is culled by its centre point (box disappears when the machine is off screen).
 - Travel anchor item icons render normally plus outline (before: outline only); enderface line box is not glowing.
-- Fluid render layer for Ender IO fluids (`ItemBlockRenderTypes` gone) must come from the fluid models.
+- Fluid render layer for Ender IO fluids comes from the fluid model textures (registered, not visually checked).
 - Conduit model modifier quads are no longer collected per cull face.
 - Painted item tint uses the paint block's tint source without level (e.g. grass colour default).
 - Geometry keys are not implemented for the dynamic models (no section mesh caching across identical states).

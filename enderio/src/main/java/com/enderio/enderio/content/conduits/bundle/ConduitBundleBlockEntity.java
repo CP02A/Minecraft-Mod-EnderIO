@@ -995,6 +995,13 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         for (Direction side : Direction.values()) {
+            // 26.x no longer tells neighborChanged which neighbor changed (fromPos == null). Changes coming from other
+            // bundles were ignored before (bundles update each other directly); keep that by skipping bundle sides,
+            // otherwise neighboring bundles keep notifying each other in an endless chain.
+            if (isNeighborChanged && fromPos == null && level.getBlockEntity(pos.relative(side)) instanceof ConduitBundleBlockEntity) {
+                continue;
+            }
+
             for (var conduit : conduits) {
                 if (isNeighborChanged && !conduit.value().shouldCheckConnectionsOnNeighborChange()) {
                     continue;

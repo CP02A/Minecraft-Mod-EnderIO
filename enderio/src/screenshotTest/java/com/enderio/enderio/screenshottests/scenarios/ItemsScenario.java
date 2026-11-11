@@ -81,6 +81,9 @@ public final class ItemsScenario implements ScreenshotScenario {
         context.waitForChunksRendered();
         context.takeScreenshot("items_hand");
 
+        // In creative the player inventory opens the creative screen instead, so take this shot in survival.
+        context.runCommand("gamemode survival @a");
+        context.waitFor(mc -> mc.gameMode != null && mc.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.SURVIVAL, 100, "survival mode");
         context.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
         context.waitFor(mc -> mc.gui.screen() instanceof InventoryScreen, 100, "inventory screen");
         context.waitTicks(5);
