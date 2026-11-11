@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
@@ -60,11 +62,10 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
+    public void onDataPacket(Connection net, ValueInput input) {
         Block oldPaint = paint;
-        CompoundTag tag = pkt.getTag();
 
-        handleUpdateTag(tag, lookupProvider);
+        handleUpdateTag(input);
         if (oldPaint != paint) {
             requestModelDataUpdate();
             if (level != null) {
@@ -74,22 +75,20 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-        super.loadAdditional(tag, lookupProvider);
-        readPaint(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        readPaint(input);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider lookupProvider) {
-        CompoundTag nbt = super.getUpdateTag(lookupProvider);
-        writePaint(nbt);
-        return nbt;
+        return saveCustomOnly(lookupProvider);
     }
 
     // TODO: HOUSEKEEPING?: This should probably be converted to a capability.
-    protected void readPaint(CompoundTag tag) {
-        if (tag.contains(EIONBTKeys.PAINT)) {
-            paint = PaintUtils.getBlockFromRL(tag.getStringOr(EIONBTKeys.PAINT, ""));
+    protected void readPaint(ValueInput input) {
+        input.getString(EIONBTKeys.PAINT).ifPresent(paintId -> {
+            paint = PaintUtils.getBlockFromRL(paintId);
             if (level != null) {
                 if (level.isClientSide()) {
                     requestModelDataUpdate();
@@ -97,18 +96,18 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
                         Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);
                 }
             }
-        }
+        });
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-        super.saveAdditional(tag, lookupProvider);
-        writePaint(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        writePaint(output);
     }
 
-    protected void writePaint(CompoundTag tag) {
+    protected void writePaint(ValueOutput output) {
         if (paint != null) {
-            tag.putString(EIONBTKeys.PAINT, Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(paint)).toString());
+            output.putString(EIONBTKeys.PAINT, Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(paint)).toString());
         }
     }
 }

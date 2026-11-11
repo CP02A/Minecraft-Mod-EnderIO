@@ -89,7 +89,7 @@ public class CoordinateMenu extends AbstractContainerMenu {
             if (severPlayer.isAlive() && !severPlayer.hasDisconnected()) {
                 severPlayer.getInventory().placeItemBackInInventory(itemstack, Prediction.SERVER_ONLY);
             } else {
-                severPlayer.placeItemBackInInventory(itemstack, Prediction.SERVER_ONLY);
+                severPlayer.getInventory().placeItemBackInInventory(itemstack, Prediction.SERVER_ONLY);
             }
         }
     }

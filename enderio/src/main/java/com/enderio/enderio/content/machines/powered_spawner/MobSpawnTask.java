@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -93,17 +94,17 @@ public class MobSpawnTask extends PoweredSpawnerTask {
                 case COPY -> {
                     // TODO: Stop using BE to get entity tag data...
                     entity = EntityType.loadEntityRecursive(blockEntity.getBoundSoul().getEntityTagWithId(), level,
-                            entity1 -> {
-                                entity1.moveTo(x, y, z, entity1.getYRot(), entity1.getXRot());
+                            new EntitySpawnRequest(EntitySpawnReason.SPAWNER, false), entity1 -> {
+                                entity1.snapTo(x, y, z, entity1.getYRot(), entity1.getXRot());
                                 entity1.setUUID(UUID.randomUUID());
                                 return entity1;
                             });
                 }
                 case NEW -> {
                     // TODO: should we be using the ctor that accepts a position and spawn type etc.
-                    entity = entityType().create(level);
+                    entity = entityType().create(level, EntitySpawnReason.SPAWNER);
                     if (entity != null) {
-                        entity.moveTo(x, y, z);
+                        entity.snapTo(x, y, z);
                     }
                 }
                 default -> throw new IllegalStateException("Unexpected value: " + spawnMode());

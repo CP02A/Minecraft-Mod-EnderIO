@@ -5,10 +5,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -61,9 +64,21 @@ public class ColdFireBlock extends FireBlock {
         return false;
     }
 
+    // FireBlock#getStateWithAge is private in 26.3, so updateShape is overridden to keep cold fire from turning
+    // into normal fire.
     @Override
-    public BlockState getStateWithAge(LevelAccessor level, BlockPos pos, int age) {
-        return coldFireStateFromFireState(super.getStateWithAge(level, pos, age));
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+        return this.canSurvive(state, level, pos) ? getStateWithAge(level, pos, state.getValue(AGE))
+                : Blocks.AIR.defaultBlockState();
+    }
+
+    private BlockState getStateWithAge(LevelReader level, BlockPos pos, int age) {
+        BlockState fireState = getState(level, pos);
+        if (fireState.is(Blocks.FIRE)) {
+            fireState = fireState.setValue(AGE, age);
+        }
+        return coldFireStateFromFireState(fireState);
     }
 
     @Override
@@ -78,7 +93,8 @@ public class ColdFireBlock extends FireBlock {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+            InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         //Don't deal fire damage
     }
 

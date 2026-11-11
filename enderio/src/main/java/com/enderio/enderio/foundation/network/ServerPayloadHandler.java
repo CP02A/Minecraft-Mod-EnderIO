@@ -71,7 +71,7 @@ public class ServerPayloadHandler {
             boolean successfulTeleport = TravelHandler.blockTeleportTo(player.level(), player, target.get(), false);
             if(successfulTeleport && !canBlockTeleport && !travelItemStack.isEmpty()){
                 TravelHandler.consumeResources(travelItemStack);
-                player.getCooldowns().addCooldown(travelItemStack.getItem(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
+                player.getCooldowns().addCooldown(travelItemStack, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
             }
         });
     }
@@ -93,7 +93,7 @@ public class ServerPayloadHandler {
 
             if(TravelHandler.shortTeleport(player.level(), player, false)){
                 TravelHandler.consumeResources(travelItemStack);
-                player.getCooldowns().addCooldown(travelItemStack.getItem(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
+                player.getCooldowns().addCooldown(travelItemStack, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
             }
         });
     }

@@ -12,6 +12,7 @@ import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -373,7 +374,13 @@ public class TravelHandler {
     }
 
     private static Optional<Vec3> teleportEvent(Player player, Vec3 target) {
-        EntityTeleportEvent event = new EntityTeleportEvent(player, target.x(), target.y(), target.z());
+        // The event needs the target level, so it is only posted on the server. The client sends the request and the
+        // server posts the event when it handles it.
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return Optional.of(target);
+        }
+
+        EntityTeleportEvent event = new EntityTeleportEvent(player, serverLevel, target.x(), target.y(), target.z());
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return Optional.empty();
         }

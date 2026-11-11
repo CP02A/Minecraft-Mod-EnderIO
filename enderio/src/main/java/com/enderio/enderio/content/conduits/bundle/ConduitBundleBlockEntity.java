@@ -68,6 +68,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -1185,8 +1186,10 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag syncData, HolderLookup.Provider lookupProvider) {
-        super.handleUpdateTag(syncData, lookupProvider);
+    public void handleUpdateTag(ValueInput input) {
+        super.handleUpdateTag(input);
+        CompoundTag syncData = readAsTag(input);
+        HolderLookup.Provider lookupProvider = input.lookup();
 
         // Load synced node data
         if (syncData.contains(CONDUIT_CLIENT_WORLD_DATA_KEY)) {
@@ -1206,11 +1209,9 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt,
-            HolderLookup.Provider lookupProvider) {
-        CompoundTag compoundtag = pkt.getTag();
-        if (!compoundtag.isEmpty()) {
-            handleUpdateTag(compoundtag, lookupProvider);
+    public void onDataPacket(Connection net, ValueInput input) {
+        if (!readAsTag(input).isEmpty()) {
+            handleUpdateTag(input);
         }
     }
 
@@ -1447,7 +1448,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                 ListTag conduitConnectionsList = tag.getListOrEmpty(CONNECTIONS_KEY);
 
                 for (int i = 0; i < conduitConnectionsList.size(); i++) {
-                    ListTag connectionsList = conduitConnectionsList.getList(i);
+                    ListTag connectionsList = conduitConnectionsList.getListOrEmpty(i);
                     Holder<Conduit<?, ?>> conduit = conduits.get(i);
 
                     ConnectionContainer connections = new ConnectionContainer(conduit);
@@ -1511,7 +1512,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             var serializationContext = registries.createSerializationContext(NbtOps.INSTANCE);
 
             for (int i = 0; i < list.size(); i++) {
-                var nodeTag = list.getCompound(i);
+                var nodeTag = list.getCompoundOrEmpty(i);
                 var conduitParseResult = Conduit.CODEC.parse(serializationContext, nodeTag.get("Conduit"));
                 if (conduitParseResult.isError()) {
                     continue;

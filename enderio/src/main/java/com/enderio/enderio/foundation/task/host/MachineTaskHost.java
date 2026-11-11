@@ -159,7 +159,7 @@ public abstract class MachineTaskHost {
 
         if (levelSupplier.get() == null) {
             if (tag.contains(KEY_TASK)) {
-                pendingTask = tag.getCompound(KEY_TASK).copy();
+                pendingTask = tag.getCompoundOrEmpty(KEY_TASK).copy();
             }
         } else {
             if (tag.contains(KEY_TASK)) {

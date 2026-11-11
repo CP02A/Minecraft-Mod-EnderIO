@@ -253,7 +253,7 @@ public class ConduitNetworkSavedData extends SavedData {
     @SubscribeEvent
     public static void onChunkUnloaded(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
-            get(serverLevel).tickingChunksMap.remove(event.getChunk().getPos().toLong());
+            get(serverLevel).tickingChunksMap.remove(event.getChunk().getPos().pack());
         }
     }
 
@@ -327,7 +327,7 @@ public class ConduitNetworkSavedData extends SavedData {
             List<Pair<Integer, Integer>> connections = new ArrayList<>();
             for (Tag tag2 : graphConnectionsTag) {
                 CompoundTag connectionTag = (CompoundTag) tag2;
-                connections.add(new Pair<>(connectionTag.getInt("0"), connectionTag.getInt("1")));
+                connections.add(new Pair<>(connectionTag.getIntOr("0", 0), connectionTag.getIntOr("1", 0)));
             }
 
             // Load network context
@@ -364,7 +364,7 @@ public class ConduitNetworkSavedData extends SavedData {
             CompoundTag contextTag) {
         Identifier serializerKey = Identifier.parse(contextTag.getStringOr("Type", ""));
         ConduitNetworkContextType<?> contextType = Objects.requireNonNull(
-                EnderIORegistries.CONDUIT_NETWORK_CONTEXT_TYPE.get(serializerKey),
+                EnderIORegistries.CONDUIT_NETWORK_CONTEXT_TYPE.getValue(serializerKey),
                 "Unable to find conduit network context type with key " + serializerKey);
 
         if (contextType.codec() == null) {

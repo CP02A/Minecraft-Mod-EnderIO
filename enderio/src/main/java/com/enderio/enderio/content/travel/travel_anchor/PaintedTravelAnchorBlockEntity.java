@@ -13,6 +13,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,13 +53,10 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt,
-            HolderLookup.Provider lookupProvider) {
-        super.onDataPacket(net, pkt, lookupProvider);
+    public void onDataPacket(Connection net, ValueInput input) {
         Block oldPaint = paint;
-        CompoundTag tag = pkt.getTag();
-
-        handleUpdateTag(tag, lookupProvider);
+        // Loads the packet through loadAdditional, which reads the paint.
+        super.onDataPacket(net, input);
         if (oldPaint != paint) {
             requestModelDataUpdate();
             if (level != null) {
@@ -71,12 +69,6 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(tag, lookupProvider);
         readPaint(tag);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag syncData, HolderLookup.Provider lookupProvider) {
-        super.handleUpdateTag(syncData, lookupProvider);
-        readPaint(syncData);
     }
 
     @Override
