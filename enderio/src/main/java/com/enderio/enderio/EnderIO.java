@@ -51,7 +51,8 @@ public final class EnderIO {
     private static final Map<String, Runnable> MOD_INTEGRATIONS = Map.ofEntries(
         // TODO(26.3): Re-enable ftbultimine and laserio once they release for 26.3.
         // inventorysorter is NeoForge only (IMC) and activated by NeoForgeEnderIO.
-        Map.entry("computercraft", ComputerCraftCompat::init)
+        // A lambda, not a method reference: the compat class must only load when the mod is present.
+        Map.entry("computercraft", () -> ComputerCraftCompat.init())
     );
 
     private static final Logger LOGGER = LogUtils.getLogger();
