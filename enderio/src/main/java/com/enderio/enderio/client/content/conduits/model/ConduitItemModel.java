@@ -1,109 +1,81 @@
 package com.enderio.enderio.client.content.conduits.model;
 
-import com.enderio.core.client.RenderUtil;
+import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIODataComponents;
 import com.enderio.enderio.api.conduits.Conduit;
-import net.minecraft.client.Minecraft;
+import com.enderio.enderio.client.foundation.ClientSprites;
+import com.enderio.enderio.client.foundation.model.ItemGeometry;
+import com.enderio.enderio.client.foundation.model.Quads;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
-import net.neoforged.neoforge.client.RenderTypeGroup;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.IModelBuilder;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4fc;
 
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class ConduitItemModel extends BakedModelWrapper<BakedModel> {
+/**
+ * Conduit item model: the conduit item geometry retextured with the texture of the conduit in the
+ * {@link EnderIODataComponents#CONDUIT} component.
+ * <p>
+ * Item model JSON: {@code {"model": {"type": "enderio:conduit", "model": "enderio:item/conduit"}}}, where the
+ * geometry is a plain block model (the 1.21 {@code enderio:conduit_item} loader is gone).
+ */
+public class ConduitItemModel implements ItemModel {
+    public static final Identifier ID = EnderIO.rl("conduit");
 
-    private final ConduitItemOverrides itemOverrides = new ConduitItemOverrides();
+    private final ItemGeometry geometry;
+    private final Map<Holder<Conduit<?, ?>>, ItemQuads> cache = new ConcurrentHashMap<>();
 
-    public ConduitItemModel(BakedModel originalModel) {
-        super(originalModel);
+    public ConduitItemModel(ItemGeometry geometry) {
+        this.geometry = geometry;
     }
 
     @Override
-    public ItemOverrides getOverrides() {
-        return itemOverrides;
+    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver,
+            ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+        output.appendModelIdentityElement(this);
+        Holder<Conduit<?, ?>> conduit = item.get(EnderIODataComponents.CONDUIT);
+        ItemQuads quads;
+        if (conduit == null) {
+            quads = geometry.itemQuads();
+        } else {
+            output.appendModelIdentityElement(conduit);
+            quads = cache.computeIfAbsent(conduit, c -> ItemQuads.split(
+                    Quads.retexture(ClientSprites.block(c.value().texture())).process(geometry.quads().getAll())));
+        }
+
+        geometry.addLayer(output, displayContext, quads);
     }
 
-    public static class ConduitItemOverrides extends ItemOverrides {
+    public record Unbaked(Identifier model) implements ItemModel.Unbaked {
+        public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance
+                .group(Identifier.CODEC.fieldOf("model").forGetter(Unbaked::model))
+                .apply(instance, Unbaked::new));
 
-        private final Map<Holder<Conduit<?, ?>>, BakedModel> CACHE = new HashMap<>();
-
-        @Nullable
         @Override
-        public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level,
-                @Nullable LivingEntity entity, int seed) {
-            Holder<Conduit<?, ?>> conduit = stack.get(EnderIODataComponents.CONDUIT);
-            return CACHE.computeIfAbsent(conduit, t -> createBakedModel(t, model));
+        public void resolveDependencies(Resolver resolver) {
+            resolver.markDependency(model);
         }
 
-        private BakedModel createBakedModel(@Nullable Holder<Conduit<?, ?>> conduit, BakedModel model) {
-            Identifier conduitTexture = MissingTextureAtlasSprite.getLocation();
-            if (conduit != null) {
-                conduitTexture = conduit.value().texture();
-            }
-
-            // Get the replacement texture.
-            TextureAtlasSprite newTexture = Minecraft.getInstance()
-                    .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(conduitTexture);
-
-            // Construct a new baked model, replacing the texture of each quad with the new
-            // texture.
-            IModelBuilder<?> builder = IModelBuilder.of(model.useAmbientOcclusion(), model.usesBlockLight(),
-                    model.isGui3d(), model.getTransforms(), model.getOverrides(), newTexture, RenderTypeGroup.EMPTY);
-
-            var random = new SingleThreadedRandomSource(42L);
-
-            var unculledQuads = model.getQuads(null, null, random, ModelData.EMPTY, null);
-            for (BakedQuad quad : unculledQuads) {
-                builder.addUnculledFace(paintQuad(quad, newTexture));
-            }
-
-            for (Direction side : Direction.values()) {
-                random.setSeed(42L);
-                var culledQuads = model.getQuads(null, side, random, ModelData.EMPTY, null);
-                for (BakedQuad quad : culledQuads) {
-                    builder.addCulledFace(side, paintQuad(quad, newTexture));
-                }
-            }
-
-            return builder.build();
+        @Override
+        public ItemModel bake(BakingContext context, Matrix4fc transformation) {
+            return new ConduitItemModel(ItemGeometry.bake(context, model, transformation));
         }
 
-        // TODO: This is stolen from painted blocks.
-        // This should be moved into a common utility.
-        protected BakedQuad paintQuad(BakedQuad toCopy, TextureAtlasSprite sprite) {
-            BakedQuad copied = new BakedQuad(Arrays.copyOf(toCopy.getVertices(), 32), -1, toCopy.getDirection(), sprite,
-                    toCopy.isShade());
-
-            for (int i = 0; i < 4; i++) {
-                float[] uv0 = RenderUtil.unpackVertices(copied.getVertices(), i, IQuadTransformer.UV0, 2);
-                uv0[0] = (uv0[0] - toCopy.getSprite().getU0()) * sprite.contents().width()
-                        / toCopy.getSprite().contents().width() + sprite.getU0();
-                uv0[1] = (uv0[1] - toCopy.getSprite().getV0()) * sprite.contents().height()
-                        / toCopy.getSprite().contents().height() + sprite.getV0();
-                int[] packedTextureData = RenderUtil.packUV(uv0[0], uv0[1]);
-                copied.getVertices()[IQuadTransformer.UV0 + i * IQuadTransformer.STRIDE] = packedTextureData[0];
-                copied.getVertices()[IQuadTransformer.UV0 + 1 + i * IQuadTransformer.STRIDE] = packedTextureData[1];
-            }
-            return copied;
+        @Override
+        public MapCodec<? extends ItemModel.Unbaked> type() {
+            return MAP_CODEC;
         }
     }
 }

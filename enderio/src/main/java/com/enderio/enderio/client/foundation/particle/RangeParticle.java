@@ -1,29 +1,37 @@
 package com.enderio.enderio.client.foundation.particle;
 
 import com.enderio.enderio.foundation.particle.RangeParticleData;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3fc;
 
-public class RangeParticle extends TextureSheetParticle {
+/**
+ * Translucent box showing the range of a machine. Each side of the box is one particle quad (the sides are squares),
+ * added for both facings so it is visible from inside and outside.
+ * <p>
+ * Note: particles are culled by their centre point, so the box disappears when the machine is off screen.
+ * TODO(26.3-client): consider rendering the range box as custom geometry instead to avoid that.
+ */
+public class RangeParticle extends SingleQuadParticle {
+
+    private static final float OFFSET = 0.01f;
 
     private final int range;
-    private final float offset = 0.01f;
 
-    public RangeParticle(ClientLevel level, Vec3 pos, int range, String color) {
-        super(level, pos.x, pos.y, pos.z);
+    public RangeParticle(ClientLevel level, Vec3 pos, int range, String color, SpriteSet sprites) {
+        super(level, pos.x, pos.y, pos.z, sprites.first());
         this.range = range;
         this.lifetime = 5;
         this.rCol = (float)Integer.parseInt(color.substring(0,2), 16) / 255;
@@ -32,85 +40,41 @@ public class RangeParticle extends TextureSheetParticle {
         //Note: Vanilla discards pieces from particles that are under the alpha of 0.1, due to floating point differences
         // of float and double if we set this to 0.1F, then it ends up getting discarded, so we just set this to 0.11F
         alpha = 0.11F;
-        double bb_offset = 0.5;
-        setBoundingBox(
-            new AABB(pos.x - range - bb_offset, pos.y - range - bb_offset, pos.z - range - bb_offset, pos.x + range + bb_offset, pos.y + range + bb_offset,
-                pos.z + range + bb_offset));
+        this.gravity = 0;
+        this.hasPhysics = false;
     }
 
     @Override
-    public void render(@NotNull VertexConsumer consumer, Camera renderInfo, float partialTicks) {
-        Vec3 position = renderInfo.getPosition();
-        float mappedX = (float) (Mth.lerp(partialTicks, this.xo, this.x) - position.x());
-        float mappedY = (float) (Mth.lerp(partialTicks, this.yo, this.y) - position.y());
-        float mappedZ = (float) (Mth.lerp(partialTicks, this.zo, this.z) - position.z());
+    public void extract(QuadParticleRenderState renderState, Camera camera, float partialTickTime) {
+        Vec3 cameraPos = camera.position();
+        float cx = (float) (Mth.lerp(partialTickTime, this.xo, this.x) - cameraPos.x()) + 0.5f;
+        float cy = (float) (Mth.lerp(partialTickTime, this.yo, this.y) - cameraPos.y()) + 0.5f;
+        float cz = (float) (Mth.lerp(partialTickTime, this.zo, this.z) - cameraPos.z()) + 0.5f;
+        float halfSize = range + 0.5f + OFFSET;
 
-        // Top face requires different z for some reason
-        Vector3f vec = new Vector3f(-range - offset, -range - offset, range + 1 + offset);
-        renderFace(consumer, remapPosition(calcPoints(Direction.UP, vec), mappedX, mappedY, mappedZ));
-        vec = new Vector3f(-range - offset, -range - offset, -range - offset);
-        renderFace(consumer, remapPosition(calcPoints(Direction.SOUTH, vec), mappedX, mappedY, mappedZ));
-        renderFace(consumer, remapPosition(calcPoints(Direction.EAST, vec), mappedX, mappedY, mappedZ));
-        renderFace(consumer, remapPosition(calcPoints(Direction.UP, vec), mappedX, mappedY, mappedZ));
-        renderFace(consumer, remapPosition(calcPoints(Direction.NORTH, vec), mappedX, mappedY, mappedZ));
-        renderFace(consumer, remapPosition(calcPoints(Direction.WEST, vec), mappedX, mappedY, mappedZ));
-    }
+        for (Direction face : Direction.values()) {
+            Vector3fc normal = face.getUnitVec3f();
+            float fx = cx + normal.x() * halfSize;
+            float fy = cy + normal.y() * halfSize;
+            float fz = cz + normal.z() * halfSize;
 
-    @Override
-    @NotNull
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(float partialTicks) {
-        return AABB.INFINITE;
-    }
-
-    public Vector3f[] calcPoints(Direction face, Vector3f vec) {
-        return calcPoints(face, vec.x(), vec.y(), vec.z(), 2 * range + 1 + (offset * 2), 2 * range + 1 + (offset * 2));
-    }
-
-    public Vector3f[] calcPoints(Direction face, float x, float y, float z, float w, float h) {
-        return switch (face) {
-            case DOWN -> calcCoordinates(x, x + w, 1.0f - z, 1.0f - z, y, y, y + h, y + h);
-            case UP -> calcCoordinates(x, x + w, z, z, y + h, y + h, y, y);
-            case NORTH -> calcCoordinates(x, x + w, y + h, y, z, z, z, z);
-            case SOUTH -> calcCoordinates(x, x + w, y, y + h, 1.0f - z, 1.0f - z, 1.0f - z, 1.0f - z);
-            case WEST -> calcCoordinates(1.0f - z, 1.0f - z, y + h, y, x, x + w, x + w, x);
-            case EAST -> calcCoordinates(z, z, y, y + h, x, x + w, x + w, x);
-        };
-    }
-
-    private Vector3f[] remapPosition(Vector3f[] coords, float mappedX, float mappedY, float mappedZ) {
-        for (Vector3f vec : coords) {
-            vec.add(mappedX, mappedY, mappedZ);
+            addFace(renderState, new Quaternionf().rotationTo(0, 0, 1, normal.x(), normal.y(), normal.z()), fx, fy, fz,
+                    halfSize);
+            addFace(renderState, new Quaternionf().rotationTo(0, 0, 1, -normal.x(), -normal.y(), -normal.z()), fx, fy,
+                    fz, halfSize);
         }
-        return coords;
     }
 
-    private Vector3f[] calcCoordinates(float x0, float x1, float y0, float y1, float z0, float z1, float z2, float z3) {
-        return new Vector3f[] { new Vector3f(x0, y0, z0), new Vector3f(x1, y0, z1), new Vector3f(x1, y1, z2), new Vector3f(x0, y1, z3) };
+    private void addFace(QuadParticleRenderState renderState, Quaternionf rotation, float x, float y, float z,
+            float halfSize) {
+        renderState.add(getLayer(), x, y, z, rotation.x, rotation.y, rotation.z, rotation.w, halfSize, getU0(), getU1(),
+                getV0(), getV1(), net.minecraft.util.ARGB.colorFromFloat(alpha, rCol, gCol, bCol),
+                LightCoordsUtil.FULL_BRIGHT);
     }
 
-    private void renderFace(VertexConsumer consumer, Vector3f[] coords) {
-        float minU = getU0();
-        float maxU = getU1();
-        float minV = getV0();
-        float maxV = getV1();
-        addVertex(consumer, coords[0], minU, minV);
-        addVertex(consumer, coords[1], maxU, minV);
-        addVertex(consumer, coords[2], maxU, maxV);
-        addVertex(consumer, coords[3], minU, maxV);
-        //        backwards
-        addVertex(consumer, coords[1], maxU, minV);
-        addVertex(consumer, coords[0], minU, minV);
-        addVertex(consumer, coords[3], minU, maxV);
-        addVertex(consumer, coords[2], maxU, maxV);
-    }
-
-    private void addVertex(VertexConsumer consumer, Vector3f pos, float u, float v) {
-        consumer.addVertex(pos.x(), pos.y(), pos.z()).setUv(u, v).setColor(rCol, gCol, bCol, alpha).setUv2(240, 240);
+    @Override
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<RangeParticleData> {
@@ -123,12 +87,9 @@ public class RangeParticle extends TextureSheetParticle {
 
         @Nullable
         @Override
-        public Particle createParticle(RangeParticleData data, @NotNull ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed,
-            double zSpeed) {
-            Vec3 pos = new Vec3(x, y, z);
-            RangeParticle particle = new RangeParticle(level, pos, data.range(), data.color());
-            particle.pickSprite(this.spriteSet);
-            return particle;
+        public Particle createParticle(RangeParticleData data, ClientLevel level, double x, double y, double z,
+                double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            return new RangeParticle(level, new Vec3(x, y, z), data.range(), data.color(), spriteSet);
         }
     }
 }

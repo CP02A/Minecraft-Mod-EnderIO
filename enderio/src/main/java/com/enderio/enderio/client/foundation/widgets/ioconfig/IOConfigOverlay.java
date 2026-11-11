@@ -1,56 +1,39 @@
 package com.enderio.enderio.client.foundation.widgets.ioconfig;
 
-import net.minecraft.util.ARGB;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.BaseOverlay;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.io.IOConfigurable;
+import com.enderio.enderio.client.foundation.ClientSprites;
 import com.enderio.enderio.client.foundation.model.ModelRenderUtil;
+import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderState;
+import com.enderio.enderio.client.foundation.renderer.EIORenderTypes;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import com.enderio.enderio.foundation.network.packets.ServerboundCycleIOConfigPacket;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.math.Axis;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.RenderTypeHelper;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -60,17 +43,15 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.SequencedMap;
 
 /**
  * Thanks XFactHD for help and providing a demo for a preview widget and raycast example
  * <a href="https://gist.github.com/XFactHD/4b214f98a1b30a590c6e0de6bd84602a">Preview Widget Gist</a>
  * <p>
- * Definition  of {@link GhostBuffers}, {@link GhostRenderLayer} and initBuffers method are taken from Patchouli (License information: <a href="https://github.com/VazkiiMods/Patchouli">here</a>)
+ * Since 26.x the blocks are drawn through a GUI picture-in-picture ({@link BlockSceneRenderState}).
  */
 public class IOConfigOverlay extends BaseOverlay {
 
@@ -84,8 +65,6 @@ public class IOConfigOverlay extends BaseOverlay {
     private static final Identifier IO_CONFIG_OVERLAY = EnderIO.rl("buttons/io_config_overlay");
     private static final Identifier SELECTED_ICON = EnderIO.rl("block/overlay/selected_face");
     private static final Minecraft MINECRAFT = Minecraft.getInstance();
-    private static MultiBufferSource.BufferSource ghostBuffers;
-    private static MultiBufferSource.BufferSource solidBuffers;
     private final Vector3f worldOrigin;
     private final Vector3f multiblockSize;
     private final List<BlockPos> configurable = new ArrayList<>();
@@ -139,7 +118,6 @@ public class IOConfigOverlay extends BaseOverlay {
         pitch = MINECRAFT.player.getXRot();
         yaw = MINECRAFT.player.getYRot();
 
-        initBuffers(MINECRAFT.renderBuffers().bufferSource());
         neighBtnRect = new Rect2i(getX() + getWidth() - 2 - 16, getY() + getHeight() - 2 - 16, 16, 16);
     }
 
@@ -164,20 +142,6 @@ public class IOConfigOverlay extends BaseOverlay {
     }
 
     private record RestoreData(boolean isVisible, float yaw, float pitch, float scale) {
-    }
-
-    private void initBuffers(MultiBufferSource.BufferSource original) {
-        ByteBufferBuilder fallback = original.sharedBuffer;
-        SequencedMap<RenderType, ByteBufferBuilder> layerBuffers = original.fixedBuffers;
-        SequencedMap<RenderType, ByteBufferBuilder> ghostLayers = new Object2ObjectLinkedOpenHashMap<>();
-        SequencedMap<RenderType, ByteBufferBuilder> solidLayers = new Object2ObjectLinkedOpenHashMap<>();
-
-        for (Map.Entry<RenderType, ByteBufferBuilder> e : layerBuffers.entrySet()) {
-            ghostLayers.put(GhostRenderLayer.remap(e.getKey()), e.getValue());
-            solidLayers.put(SolidRenderLayer.remap(e.getKey()), e.getValue());
-        }
-        ghostBuffers = new GhostBuffers(fallback, ghostLayers);
-        solidBuffers = new SolidBuffers(fallback, solidLayers);
     }
 
     private static Vec3 transform(Vec3 vec, Matrix4f transform) {
@@ -233,8 +197,7 @@ public class IOConfigOverlay extends BaseOverlay {
                         this.playDownSound(MINECRAFT.getSoundManager());
                         return true;
                     } else if (entity instanceof IOConfigurable) {
-                        PacketDistributor
-                                .sendToServer(new ServerboundCycleIOConfigPacket(selectedFace.blockPos, selectedFace.side));
+                        ClientPacketDistributor.sendToServer(new ServerboundCycleIOConfigPacket(selectedFace.blockPos, selectedFace.side));
                         this.playDownSound(MINECRAFT.getSoundManager());
                         return true;
                     }
@@ -249,7 +212,7 @@ public class IOConfigOverlay extends BaseOverlay {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
-        if (visible && isValidClickButton(button) && isMouseOver(mouseX, mouseY)
+        if (visible && isValidClickButton(event.buttonInfo()) && isMouseOver(mouseX, mouseY)
                 && !neighBtnRect.contains((int) mouseX, (int) mouseY)) {
             double dx = dragX / (double) MINECRAFT.getWindow().getGuiScaledWidth();
             double dy = dragY / (double) MINECRAFT.getWindow().getGuiScaledHeight();
@@ -296,8 +259,6 @@ public class IOConfigOverlay extends BaseOverlay {
             // Rotate around Y (yaw)
             blockTransform.mul(rotYaw);
 
-            // Draw block
-            renderWorld(guiGraphics, centerX, centerY, blockTransform, partialTick);
 
             // Build ray transformation matrix
             // Rotate 180 around Z, otherwise the block is upside down
@@ -327,7 +288,8 @@ public class IOConfigOverlay extends BaseOverlay {
                                                                                                              // to eye
                     .map(closest -> new SelectedFace(closest.getValue(), closest.getKey().getDirection()));
 
-            renderSelection(guiGraphics, centerX, centerY, blockTransform);
+            // Draw blocks and the selection
+            renderWorld(guiGraphics, blockTransform, partialTick);
             renderOverlay(guiGraphics);
 
             guiGraphics.disableScissor();
@@ -337,113 +299,56 @@ public class IOConfigOverlay extends BaseOverlay {
         }
     }
 
-    private void renderWorld(GuiGraphicsExtractor guiGraphics, int centerX, int centerY, Quaternionf transform,
-            float partialTick) {
-        Lighting.setupForFlatItems();
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(centerX, centerY, Z_OFFSET);
-        guiGraphics.pose().scale(scale, scale, -scale);
-        guiGraphics.pose().mulPose(transform);
+    private void renderWorld(GuiGraphicsExtractor guiGraphics, Quaternionf transform, float partialTick) {
+        List<BlockSceneRenderState.Element> elements = new ArrayList<>();
+        var level = MINECRAFT.level;
 
-        // RenderNeighbours
+        // Neighbours
         if (neighbourVisible) {
+            int ghostAlpha = (int) (MachinesConfig.CLIENT.IO_CONFIG_NEIGHBOUR_TRANSPARENCY.get().floatValue() * 255);
             for (var neighbour : neighbours) {
-                Vector3f pos = new Vector3f(neighbour.getX() - worldOrigin.x(), neighbour.getY() - worldOrigin.y(),
-                        neighbour.getZ() - worldOrigin.z());
-                renderBlock(guiGraphics, neighbour, pos, ghostBuffers, partialTick);
+                BlockSceneRenderState.extractBlock(elements, level, neighbour, relative(neighbour), ghostAlpha,
+                        partialTick);
             }
-
         }
-        ghostBuffers.endBatch();
 
-        // Render configurable
+        // Configurable
         for (var configurable : configurable) {
-            Vector3f pos = new Vector3f(configurable.getX() - worldOrigin.x(), configurable.getY() - worldOrigin.y(),
-                    configurable.getZ() - worldOrigin.z());
-            renderBlock(guiGraphics, configurable, pos, solidBuffers, partialTick);
+            BlockSceneRenderState.extractBlock(elements, level, configurable, relative(configurable), 255, partialTick);
         }
-        solidBuffers.endBatch();
 
-        guiGraphics.pose().popMatrix();
-        Lighting.setupFor3DItems();
+        selection.ifPresent(selectedFace -> elements.add(selectionElement(selectedFace)));
+
+        guiGraphics.submitPictureInPictureRenderState(new BlockSceneRenderState(elements, new Quaternionf(transform),
+                getX(), getY(), getX() + width, getY() + height, scale, guiGraphics.peekScissorStack()));
     }
 
-    private void renderBlock(GuiGraphicsExtractor guiGraphics, BlockPos blockPos, Vector3f renderPos,
-            MultiBufferSource.BufferSource buffers, float partialTick) {
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(renderPos.x(), renderPos.y(), renderPos.z());
-
-        ModelData modelData = Optional.ofNullable(MINECRAFT.level.getModelDataManager().getAt(blockPos))
-                .orElse(ModelData.EMPTY);
-
-        BlockState blockState = MINECRAFT.level.getBlockState(blockPos);
-        RenderShape rendershape = blockState.getRenderShape();
-        if (rendershape != RenderShape.INVISIBLE) {
-            var renderer = MINECRAFT.getBlockRenderer();
-            BakedModel bakedmodel = renderer.getBlockModel(blockState);
-            modelData = bakedmodel.getModelData(MINECRAFT.level, blockPos, blockState, modelData);
-            int blockColor = MINECRAFT.getBlockColors().getColor(blockState, MINECRAFT.level, blockPos, 0);
-            float r = ARGB.red(blockColor) / 255F;
-            float g = ARGB.green(blockColor) / 255F;
-            float b = ARGB.blue(blockColor) / 255F;
-            for (RenderType renderType : bakedmodel.getRenderTypes(blockState, RandomSource.create(42), modelData)) {
-                renderer.getModelRenderer()
-                        .renderModel(guiGraphics.pose().last(),
-                                buffers.getBuffer(RenderTypeHelper.getEntityRenderType(renderType, false)), blockState,
-                                bakedmodel, r, g, b, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, modelData,
-                                renderType);
-            }
-            BlockEntity blockEntity = MINECRAFT.level.getBlockEntity(blockPos);
-            if (blockEntity != null) {
-                var beRenderer = MINECRAFT.getBlockEntityRenderDispatcher().getRenderer(blockEntity);
-                if (beRenderer != null) {
-                    beRenderer.render(blockEntity, partialTick, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
-                            OverlayTexture.NO_OVERLAY);
-                }
-
-            }
-        }
-        guiGraphics.pose().popMatrix();
+    private Vector3f relative(BlockPos pos) {
+        return new Vector3f(pos.getX() - worldOrigin.x(), pos.getY() - worldOrigin.y(), pos.getZ() - worldOrigin.z());
     }
 
-    private void renderSelection(GuiGraphicsExtractor guiGraphics, int centerX, int centerY, Quaternionf transform) {
-        if (selection.isEmpty()) {
-            return;
-        }
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(centerX, centerY, Z_OFFSET);
-        guiGraphics.pose().scale(scale, scale, -scale);
-        guiGraphics.pose().mulPose(transform);
-
-        BufferBuilder bufferbuilder = Tesselator.getInstance()
-                .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-
-        TextureAtlasSprite tex = MINECRAFT.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(SELECTED_ICON);
-        RenderSystem.setShaderTexture(0, tex.atlasLocation());
-
-        var selectedFace = selection.get();
-        BlockPos blockPos = selectedFace.blockPos;
-        guiGraphics.pose()
-                .translate(blockPos.getX() - worldOrigin.x(), blockPos.getY() - worldOrigin.y(),
-                        blockPos.getZ() - worldOrigin.z());
+    private BlockSceneRenderState.Element selectionElement(SelectedFace selectedFace) {
+        TextureAtlasSprite tex = ClientSprites.block(SELECTED_ICON);
+        Vector3f offset = relative(selectedFace.blockPos);
         Vector3f[] vec = ModelRenderUtil.createQuadVerts(selectedFace.side, 0, 1, 1);
-        Matrix4f matrix4f = guiGraphics.pose().last().pose();
-        bufferbuilder.addVertex(matrix4f, vec[0].x(), vec[0].y(), vec[0].z())
-                .setColor(1F, 1F, 1F, 1F)
-                .setUv(tex.getU0(), tex.getV0());
-        bufferbuilder.addVertex(matrix4f, vec[1].x(), vec[1].y(), vec[1].z())
-                .setColor(1F, 1F, 1F, 1F)
-                .setUv(tex.getU0(), tex.getV1());
-        bufferbuilder.addVertex(matrix4f, vec[2].x(), vec[2].y(), vec[2].z())
-                .setColor(1F, 1F, 1F, 1F)
-                .setUv(tex.getU1(), tex.getV1());
-        bufferbuilder.addVertex(matrix4f, vec[3].x(), vec[3].y(), vec[3].z())
-                .setColor(1F, 1F, 1F, 1F)
-                .setUv(tex.getU1(), tex.getV0());
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-
-        guiGraphics.pose().popMatrix();
+        Vector3f normal = selectedFace.side.getUnitVec3f().get(new Vector3f());
+        return (poseStack, collector, camera) -> {
+            poseStack.pushPose();
+            poseStack.translate(offset.x(), offset.y(), offset.z());
+            collector.submitCustomGeometry(poseStack, EIORenderTypes.blockTranslucent(), (pose, buffer) -> {
+                float[][] uvs = { { tex.getU0(), tex.getV0() }, { tex.getU0(), tex.getV1() },
+                        { tex.getU1(), tex.getV1() }, { tex.getU1(), tex.getV0() } };
+                for (int i = 0; i < 4; i++) {
+                    buffer.addVertex(pose, vec[i].x(), vec[i].y(), vec[i].z())
+                            .setColor(0xFFFFFFFF)
+                            .setUv(uvs[i][0], uvs[i][1])
+                            .setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(LightCoordsUtil.FULL_BRIGHT)
+                            .setNormal(pose, normal.x(), normal.y(), normal.z());
+                }
+            });
+            poseStack.popPose();
+        };
     }
 
     private void renderOverlay(GuiGraphicsExtractor guiGraphics) {
@@ -455,11 +360,8 @@ public class IOConfigOverlay extends BaseOverlay {
                 IOModeMap map = IOModeMap.getMapFromMode(ioMode);
                 Rect2i iconBounds = map.getRect();
                 guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, IO_CONFIG_OVERLAY, 48, 16, iconBounds.getX(), iconBounds.getY(), getX() + 4, getY() + height - 4 - MINECRAFT.font.lineHeight - iconBounds.getHeight(), iconBounds.getWidth(), iconBounds.getHeight());
-                guiGraphics.pose().pushMatrix();
-                guiGraphics.pose().translate(0, 0, OVERLAY_Z_OFFSET); // to ensure that string is drawn on top
                 guiGraphics.text(MINECRAFT.font, map.getComponent(), getX() + 4,
                         getY() + height - 2 - MINECRAFT.font.lineHeight, 0xFFFFFFFF);
-                guiGraphics.pose().popMatrix();
             }
         }
     }
@@ -477,76 +379,4 @@ public class IOConfigOverlay extends BaseOverlay {
 
     private record SelectedFace(BlockPos blockPos, Direction side) {
     }
-
-    private static class GhostBuffers extends MultiBufferSource.BufferSource {
-        private GhostBuffers(ByteBufferBuilder fallback, SequencedMap<RenderType, ByteBufferBuilder> layerBuffers) {
-            super(fallback, layerBuffers);
-        }
-
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            return super.getBuffer(GhostRenderLayer.remap(type));
-        }
-    }
-
-    private static class SolidBuffers extends MultiBufferSource.BufferSource {
-        private SolidBuffers(ByteBufferBuilder fallback, SequencedMap<RenderType, ByteBufferBuilder> layerBuffers) {
-            super(fallback, layerBuffers);
-        }
-
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            return super.getBuffer(SolidRenderLayer.remap(type));
-        }
-    }
-
-    // Solid buffers, but without depth testing.
-    private static class SolidRenderLayer extends RenderType {
-        private static final Map<RenderType, RenderType> REMAPPED_TYPES = new IdentityHashMap<>();
-
-        private SolidRenderLayer(RenderType original) {
-            super(String.format("%s_%s_solid", original, EnderIO.MOD_ID), original.format(), original.mode(),
-                    original.bufferSize(), original.affectsCrumbling(), true, () -> {
-                        original.setupRenderState();
-
-                    }, () -> {
-
-                        original.clearRenderState();
-                    });
-        }
-
-        public static RenderType remap(RenderType in) {
-            if (in instanceof SolidRenderLayer) {
-                return in;
-            } else {
-                return REMAPPED_TYPES.computeIfAbsent(in, SolidRenderLayer::new);
-            }
-        }
-    }
-
-    private static class GhostRenderLayer extends RenderType {
-        private static final Map<RenderType, RenderType> REMAPPED_TYPES = new IdentityHashMap<>();
-
-        private GhostRenderLayer(RenderType original) {
-            super(String.format("%s_%s_ghost", original, EnderIO.MOD_ID), original.format(), original.mode(),
-                    original.bufferSize(), original.affectsCrumbling(), true, () -> {
-                        original.setupRenderState();
-
-                        RenderSystem.setShaderColor(1, 1, 1,
-                                MachinesConfig.CLIENT.IO_CONFIG_NEIGHBOUR_TRANSPARENCY.get().floatValue());
-                    }, () -> {
-
-                        original.clearRenderState();
-                    });
-        }
-
-        public static RenderType remap(RenderType in) {
-            if (in instanceof GhostRenderLayer) {
-                return in;
-            } else {
-                return REMAPPED_TYPES.computeIfAbsent(in, GhostRenderLayer::new);
-            }
-        }
-    }
-
 }

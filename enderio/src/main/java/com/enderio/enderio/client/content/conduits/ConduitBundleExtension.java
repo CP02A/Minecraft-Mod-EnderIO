@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.conduits;
 
+import net.minecraft.core.Direction;
 import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.client.content.conduits.model.facades.ClientFacadeVisibility;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
@@ -22,8 +23,10 @@ public class ConduitBundleExtension implements IClientBlockExtensions {
     }
 
     @Override
-    public boolean addHitEffects(BlockState state, Level level, HitResult target, ParticleEngine manager) {
-        if (!(target instanceof BlockHitResult blockHitResult)) {
+    public boolean addHitEffects(BlockState state, Level level, BlockPos pos, Direction face, ParticleEngine manager) {
+        // The hit position is no longer passed in; use the client's current hit result.
+        HitResult target = Minecraft.getInstance().hitResult;
+        if (!(target instanceof BlockHitResult blockHitResult) || !blockHitResult.getBlockPos().equals(pos)) {
             return false;
         }
 

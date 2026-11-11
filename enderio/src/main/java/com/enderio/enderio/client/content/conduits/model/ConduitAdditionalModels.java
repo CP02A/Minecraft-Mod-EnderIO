@@ -2,59 +2,69 @@ package com.enderio.enderio.client.content.conduits.model;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.conduits.model.modifier.ConduitModelModifiers;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
+/**
+ * Block models the conduit bundle model is assembled from, loaded as standalone model parts.
+ */
 @EventBusSubscriber(value = Dist.CLIENT)
 public class ConduitAdditionalModels {
-    private static final List<ModelResourceLocation> MODEL_LOCATIONS = new ArrayList<>();
-    private static final Map<ModelResourceLocation, BakedModel> MODELS = new HashMap<>();
+    private static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> KEYS = new HashMap<>();
 
-    public static final ModelResourceLocation CONDUIT_CONNECTOR = loc("block/conduit_connector");
-    public static final ModelResourceLocation CONDUIT_FACADE_OVERLAY = loc("block/conduit_facade_overlay");
-    public static final ModelResourceLocation CONDUIT_CONNECTION = loc("block/conduit_connection");
-    public static final ModelResourceLocation CONDUIT_CORE = loc("block/conduit_core");
-    public static final ModelResourceLocation BOX = loc("block/box/1x1x1");
-    public static final ModelResourceLocation CONDUIT_CONNECTION_BOX = loc("block/conduit_connection_box");
-    public static final ModelResourceLocation CONDUIT_IO_IN = loc("block/io/input");
-    public static final ModelResourceLocation CONDUIT_IO_IN_OUT = loc("block/io/in_out");
-    public static final ModelResourceLocation CONDUIT_IO_OUT = loc("block/io/output");
-    public static final ModelResourceLocation CONDUIT_IO_REDSTONE = loc("block/io/redstone");
+    public static final Identifier CONDUIT_CONNECTOR = loc("block/conduit_connector");
+    public static final Identifier CONDUIT_FACADE_OVERLAY = loc("block/conduit_facade_overlay");
+    public static final Identifier CONDUIT_CONNECTION = loc("block/conduit_connection");
+    public static final Identifier CONDUIT_CORE = loc("block/conduit_core");
+    public static final Identifier BOX = loc("block/box/1x1x1");
+    public static final Identifier CONDUIT_CONNECTION_BOX = loc("block/conduit_connection_box");
+    public static final Identifier CONDUIT_IO_IN = loc("block/io/input");
+    public static final Identifier CONDUIT_IO_IN_OUT = loc("block/io/in_out");
+    public static final Identifier CONDUIT_IO_OUT = loc("block/io/output");
+    public static final Identifier CONDUIT_IO_REDSTONE = loc("block/io/redstone");
 
-    private static ModelResourceLocation loc(String modelName) {
-        ModelResourceLocation loc = ModelResourceLocation.standalone(EnderIO.rl(modelName));
-        MODEL_LOCATIONS.add(loc);
-        return loc;
+    private static Identifier loc(String modelName) {
+        Identifier id = EnderIO.rl(modelName);
+        key(id);
+        return id;
     }
 
-    public static BakedModel modelOf(ModelResourceLocation location) {
-        return MODELS.get(location);
+    private static StandaloneModelKey<BlockStateModelPart> key(Identifier id) {
+        return KEYS.computeIfAbsent(id, i -> new StandaloneModelKey<>(i::toString));
     }
 
-    @SubscribeEvent
-    public static void registerModels(ModelEvent.RegisterAdditional event) {
-        for (ModelResourceLocation model : MODEL_LOCATIONS) {
-            event.register(model);
+    /**
+     * @return the baked model part, or {@code null} if it was not registered or failed to load.
+     */
+    @Nullable
+    public static BlockStateModelPart modelOf(Identifier location) {
+        StandaloneModelKey<BlockStateModelPart> key = KEYS.get(location);
+        if (key == null) {
+            return null;
         }
 
-        // Ensure conduit model modifiers are ready, then load all model dependencies.
-        ConduitModelModifiers.init();
-        ConduitModelModifiers.getAllModelDependencies().forEach(event::register);
+        return Minecraft.getInstance().getModelManager().getStandaloneModel(key);
     }
 
     @SubscribeEvent
-    public static void bakingModelsFinished(ModelEvent.BakingCompleted event) {
-        for (ModelResourceLocation modelLocation : MODEL_LOCATIONS) {
-            MODELS.put(modelLocation, event.getModels().get(modelLocation));
+    public static void registerModels(ModelEvent.RegisterStandalone event) {
+        // Ensure conduit model modifiers are ready, then load all model dependencies.
+        ConduitModelModifiers.init();
+        ConduitModelModifiers.getAllModelDependencies().forEach(ConduitAdditionalModels::key);
+
+        for (var entry : KEYS.entrySet()) {
+            event.register(entry.getValue(), SimpleUnbakedStandaloneModel.simpleModelWrapper(entry.getKey()));
         }
     }
 }
