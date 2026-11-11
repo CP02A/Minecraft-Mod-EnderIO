@@ -73,6 +73,10 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `power` | `power` | capacitor banks (single, multiblock), solar panel arrays per tier, chargers |
 | `items` | `items_hand`, `items_inventory` | Ender IO items in the hotbar, in first-person hand and in the inventory screen |
 | `guis` | `gui_alloy_smelter`, `gui_sag_mill`, `gui_stirling_generator`, `gui_capacitor_bank`, `gui_travel_anchor`, `gui_painting_machine` | machine screens opened by right click, with slot contents |
+| `world` | `world_fluids`, `world_fluid_tanks`, `world_facades`, `world_facades_hidden`, `world_travel_anchors`, `world_range`, `world_range_inside`, `world_enderman_head` | every Ender IO fluid as a source block over gold (translucency); fluid tanks with fluids and fill levels; facades of each type on conduit lines (grass tint, glass, block breaking overlay) and translucent while holding a yeta wrench; travel anchor outlines (plain, behind a wall, named with an icon) while holding a travel staff; obelisk range boxes, also from inside a box with the machine behind the camera; enderman head on the floor and on a wall |
+| `special_items` | `special_items_hand`, `special_items_inventory` | filled fluid tank items (hand and slots), painted items with tinted paints (grass, leaves), facade items, enderman head, travel anchor, glider |
+| `world_in_gui` | `gui_io_config`, `gui_io_config_hover`, `gui_enderface` | picture-in-picture block scenes: the alloy smelter's IO config overlay with ghost neighbours, without and with a hovered face; the enderface screen (opened directly, the enderface is behind a feature flag) with fluids and fluid tanks |
+| `glider` | `glider_gliding` | third person player falling with an equipped glider (player renderer, glider layer and rotation mixin; no glider model exists, see the scenario) |
 
 Options:
 
@@ -100,8 +104,17 @@ The checks are plain Java (`enderio/src/screenshotCheck`, no Minecraft classes) 
 Implement `ScreenshotScenario` and add it to `Scenarios.ALL`. Use only the `ClientTestContext` (blocking calls from the
 test thread: `runOnServer`, `runOnClient`, `waitTicks`, `waitFor`, `waitForChunksRendered`, `takeScreenshot`), `Scene`
 (server-side placement: blocks with facing, painted blocks, conduits placed the way a player places them, machine
-inventories) and `Shots` (camera, HUD, opening/closing screens). These use vanilla and Ender IO common code only, so the
-same scenarios will run on Fabric.
+inventories, `useItemOn` (e.g. facades), fluid source blocks, `fillTank`, `showRange`, `breakingProgress`) and `Shots`
+(camera, HUD, opening/closing screens, `openScreen` for screens without a menu, `mouse` to put the cursor at a GUI
+position so hover effects are deterministic, `cameraType` for third person). These use vanilla and Ender IO code only (no
+loader API), so the same scenarios will run on Fabric.
+
+`Scene.origin()` is the ground at world (0, 0) when the world is first used and stays fixed for the run, so a scenario
+builds the same scene whether it runs alone (`-PscreenshotTests=`) or after others. Each scenario calls `scene.reset()`
+first and should clean up player state it changed (inventory, game mode, camera type).
+
+Screenshots of animated things (fluid textures, the low-power blink) differ by a few hundred pixels between runs; that is
+well under the 2 % threshold.
 
 ### Running on CI
 
