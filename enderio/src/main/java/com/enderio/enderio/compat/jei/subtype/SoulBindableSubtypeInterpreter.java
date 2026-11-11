@@ -16,14 +16,4 @@ public class SoulBindableSubtypeInterpreter implements ISubtypeInterpreter<ItemS
 
         return null;
     }
-
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
-        var soulBindable = ingredient.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
-        if (soulBindable != null && soulBindable.hasSoul()) {
-            return soulBindable.getBoundSoul().entityTypeId().toString();
-        }
-
-        return "";
-    }
 }

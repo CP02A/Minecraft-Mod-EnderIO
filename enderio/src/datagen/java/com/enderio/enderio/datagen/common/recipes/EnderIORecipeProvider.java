@@ -1,14 +1,14 @@
 package com.enderio.enderio.datagen.common.recipes;
 
 import com.enderio.core.data.recipe.EnderRecipeProvider;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
-
-import java.util.concurrent.CompletableFuture;
+import com.enderio.enderio.EnderIO;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
 
 public class EnderIORecipeProvider extends EnderRecipeProvider {
-    public EnderIORecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries);
+    public EnderIORecipeProvider(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput) {
+        super(recipeOutput, advancementOutput, EnderIO.MOD_ID);
 
         addProvider(new AlloyRecipeProvider());
         addProvider(new ArmoryRecipeProvider());

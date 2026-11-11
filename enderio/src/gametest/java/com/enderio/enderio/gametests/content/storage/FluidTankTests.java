@@ -3,7 +3,7 @@ package com.enderio.enderio.gametests.content.storage;
 import com.enderio.enderio.gametests.EnderIOTests;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.testframework.DynamicTest;

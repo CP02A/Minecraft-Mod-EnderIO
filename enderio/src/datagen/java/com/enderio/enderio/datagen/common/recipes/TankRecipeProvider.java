@@ -1,5 +1,6 @@
 package com.enderio.enderio.datagen.common.recipes;
 
+import net.minecraft.world.item.DyeColor;
 import com.enderio.core.data.recipe.SubRecipeProvider;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.storage.fluid_tank.TankRecipe;
@@ -19,59 +20,59 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 public class TankRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         buildEmptying(Ingredient.of(Items.EXPERIENCE_BOTTLE), Items.GLASS_BOTTLE,
-                SizedFluidIngredient.of(Tags.Fluids.EXPERIENCE, 250), recipeOutput);
+                sizedFluid(Tags.Fluids.EXPERIENCE, 250), recipeOutput);
         buildFilling(Ingredient.of(Items.GLASS_BOTTLE), Items.EXPERIENCE_BOTTLE,
-                SizedFluidIngredient.of(Tags.Fluids.EXPERIENCE, 250), recipeOutput);
+                sizedFluid(Tags.Fluids.EXPERIENCE, 250), recipeOutput);
 
-        buildEmptying(Ingredient.of(Items.WET_SPONGE), Items.SPONGE, SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.SPONGE), Items.WET_SPONGE, SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
+        buildEmptying(Ingredient.of(Items.WET_SPONGE), Items.SPONGE, sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.SPONGE), Items.WET_SPONGE, sizedFluid(Fluids.WATER, 1000), recipeOutput);
 
         buildFilling(Ingredient.of(Items.STICK), EIOItems.NUTRITIOUS_STICK,
-                SizedFluidIngredient.of(EIOFluids.NUTRIENT_DISTILLATION.source().get(), 1000), recipeOutput);
+                sizedFluid(EIOFluids.NUTRIENT_DISTILLATION.source().get(), 1000), recipeOutput);
 
-        buildFilling(Ingredient.of(Items.WHITE_CONCRETE_POWDER), Items.WHITE_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.ORANGE_CONCRETE_POWDER), Items.ORANGE_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.MAGENTA_CONCRETE_POWDER), Items.MAGENTA_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.LIGHT_BLUE_CONCRETE_POWDER), Items.LIGHT_BLUE_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.YELLOW_CONCRETE_POWDER), Items.YELLOW_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.LIME_CONCRETE_POWDER), Items.LIME_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.WHITE)), Items.CONCRETE.pick(DyeColor.WHITE),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.ORANGE)), Items.CONCRETE.pick(DyeColor.ORANGE),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.MAGENTA)), Items.CONCRETE.pick(DyeColor.MAGENTA),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.LIGHT_BLUE)), Items.CONCRETE.pick(DyeColor.LIGHT_BLUE),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.YELLOW)), Items.CONCRETE.pick(DyeColor.YELLOW),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.LIME)), Items.CONCRETE.pick(DyeColor.LIME), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.PINK_CONCRETE_POWDER), Items.PINK_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.PINK)), Items.CONCRETE.pick(DyeColor.PINK), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.GRAY_CONCRETE_POWDER), Items.GRAY_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.GRAY)), Items.CONCRETE.pick(DyeColor.GRAY), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.LIGHT_GRAY_CONCRETE_POWDER), Items.LIGHT_GRAY_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.CYAN_CONCRETE_POWDER), Items.CYAN_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.LIGHT_GRAY)), Items.CONCRETE.pick(DyeColor.LIGHT_GRAY),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.CYAN)), Items.CONCRETE.pick(DyeColor.CYAN), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.PURPLE_CONCRETE_POWDER), Items.PURPLE_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.BLUE_CONCRETE_POWDER), Items.BLUE_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.PURPLE)), Items.CONCRETE.pick(DyeColor.PURPLE),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.BLUE)), Items.CONCRETE.pick(DyeColor.BLUE), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.BROWN_CONCRETE_POWDER), Items.BROWN_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.GREEN_CONCRETE_POWDER), Items.GREEN_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
-        buildFilling(Ingredient.of(Items.RED_CONCRETE_POWDER), Items.RED_CONCRETE, SizedFluidIngredient.of(Fluids.WATER, 1000),
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.BROWN)), Items.CONCRETE.pick(DyeColor.BROWN),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.GREEN)), Items.CONCRETE.pick(DyeColor.GREEN),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.RED)), Items.CONCRETE.pick(DyeColor.RED), sizedFluid(Fluids.WATER, 1000),
                 recipeOutput);
-        buildFilling(Ingredient.of(Items.BLACK_CONCRETE_POWDER), Items.BLACK_CONCRETE,
-                SizedFluidIngredient.of(Fluids.WATER, 1000), recipeOutput);
+        buildFilling(Ingredient.of(Items.CONCRETE_POWDER.pick(DyeColor.BLACK)), Items.CONCRETE.pick(DyeColor.BLACK),
+                sizedFluid(Fluids.WATER, 1000), recipeOutput);
     }
 
     protected void buildEmptying(Ingredient input, ItemLike output, SizedFluidIngredient fluid, RecipeOutput recipeOutput) {
-        recipeOutput.accept(EnderIO.rl("tank_empty/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath()),
+        recipeOutput.accept(recipeKey(EnderIO.rl("tank_empty/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
                 new TankRecipe(input, new ItemStack(output), fluid, TankRecipe.Mode.EMPTY), null);
     }
 
     protected void buildFilling(Ingredient input, ItemLike output, SizedFluidIngredient fluid, RecipeOutput recipeOutput) {
-        recipeOutput.accept(EnderIO.rl("tank_fill/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath()),
+        recipeOutput.accept(recipeKey(EnderIO.rl("tank_fill/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
                 new TankRecipe(input, new ItemStack(output), fluid, TankRecipe.Mode.FILL), null);
     }
 

@@ -44,6 +44,17 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// Isolation rule 8: the jar must only contain classes in the mod's own packages.
+// Each project sets `allowedPackages`; the Fabric jar will get the same check once it exists.
+val checkJarPackages = tasks.register<CheckJarPackagesTask>("checkJarPackages") {
+    jarFile.set(tasks.named<Jar>("jar").flatMap { it.archiveFile })
+    reportFile.set(layout.buildDirectory.file("reports/checkJarPackages/report.txt"))
+}
+
+tasks.named("check") {
+    dependsOn(checkJarPackages)
+}
+
 publishing {
     repositories {
         if (System.getenv("RVR_MAVEN_USER") != null) {

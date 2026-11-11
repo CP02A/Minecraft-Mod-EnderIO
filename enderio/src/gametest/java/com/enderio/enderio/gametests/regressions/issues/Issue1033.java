@@ -1,12 +1,13 @@
 package com.enderio.enderio.gametests.regressions.issues;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.content.storage.fluid_tank.FluidTankBlockEntity;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOFluids;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,20 +75,20 @@ public class Issue1033 {
                     ItemStack inputItem = helper.getItemInSlot(0, 1, 0, FluidTankBlockEntity.FLUID_DRAIN_INPUT.getIndex());
                     
                     if (outputItem.isEmpty()) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "First golden axe was deleted from output slot when second axe was added! " +
                             "Output slot is now empty."
                         );
                     }
                     
                     if (!outputItem.is(Items.GOLDEN_AXE)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Expected first golden axe in output slot, but found: " + outputItem.getItem()
                         );
                     }
                     
                     if (!inputItem.is(Items.GOLDEN_AXE)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Expected second golden axe to remain in input slot, but found: " + 
                             (inputItem.isEmpty() ? "empty" : inputItem.getItem())
                         );

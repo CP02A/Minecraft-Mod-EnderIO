@@ -15,8 +15,8 @@ import net.neoforged.neoforge.common.Tags;
 public class FilterRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BASIC_ITEM_FILTER.get())
+    protected void buildRecipes(RecipeOutput recipeOutput) {
+        shaped(RecipeCategory.MISC, EIOItems.BASIC_ITEM_FILTER.get())
                 .define('P', Items.PAPER)
                 .define('H', Items.HOPPER)
                 .pattern(" P ")
@@ -25,7 +25,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Items.HOPPER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.ADVANCED_ITEM_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.ADVANCED_ITEM_FILTER.get())
                 .define('P',Items.PAPER)
                 .define('Z', EIOItems.Z_LOGIC_CONTROLLER)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
@@ -36,7 +36,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.Z_LOGIC_CONTROLLER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BIG_ITEM_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.BIG_ITEM_FILTER.get())
                 .define('P', Items.PAPER)
                 .define('S', EIOItems.SKELETAL_CONTRACTOR)
                 .define('D', EIOTags.Items.DUSTS_OBSIDIAN)
@@ -47,7 +47,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SKELETAL_CONTRACTOR))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BIG_ADVANCED_ITEM_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.BIG_ADVANCED_ITEM_FILTER.get())
                 .define('S', Items.SHULKER_SHELL)
                 .define('F', EIOItems.ADVANCED_ITEM_FILTER)
                 .pattern("S")
@@ -57,7 +57,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.ADVANCED_ITEM_FILTER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.LIMITED_ITEM_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.LIMITED_ITEM_FILTER.get())
                 .define('C', Items.COMPARATOR)
                 .define('F', EIOItems.ADVANCED_ITEM_FILTER)
                 .pattern("CFC")
@@ -65,7 +65,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.ADVANCED_ITEM_FILTER))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BASIC_FLUID_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.BASIC_FLUID_FILTER.get())
                 .define('P',Items.PAPER)
                 .define('B', Items.BUCKET)
                 .pattern(" P ")
@@ -74,7 +74,7 @@ public class FilterRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Items.BUCKET))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BASIC_SOUL_FILTER.get())
+        shaped(RecipeCategory.MISC, EIOItems.BASIC_SOUL_FILTER.get())
             .define('P',Items.PAPER)
             .define('S', EIOItems.SOUL_VIAL)
             .pattern(" P ")

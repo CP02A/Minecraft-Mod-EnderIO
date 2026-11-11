@@ -1,10 +1,11 @@
 package com.enderio.enderio.gametests.regressions.issues;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
@@ -47,14 +48,14 @@ public class Issue1171 {
                     // Verify detector is powered
                     var detectorState = helper.getBlockState(new BlockPos(1, 1, 0));
                     if (!detectorState.getValue(BlockStateProperties.POWERED)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "BlockDetector should be powered when detecting a block");
                     }
                     
                     // Verify lamp is lit
                     var lampState = helper.getBlockState(new BlockPos(3, 1, 0));
                     if (!lampState.getValue(RedstoneLampBlock.LIT)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Redstone lamp should be lit when BlockDetector is powered");
                     }
                 })
@@ -65,7 +66,7 @@ public class Issue1171 {
                     // Verify detector is no longer powered
                     var detectorState = helper.getBlockState(new BlockPos(1, 1, 0));
                     if (detectorState.getValue(BlockStateProperties.POWERED)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "BlockDetector should not be powered when block is removed");
                     }
                 })
@@ -74,7 +75,7 @@ public class Issue1171 {
                     // This is the crux of the test - verify the lamp is now off
                     var lampState = helper.getBlockState(new BlockPos(3, 1, 0));
                     if (lampState.getValue(RedstoneLampBlock.LIT)) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Redstone lamp should turn off when BlockDetector stops outputting power. " +
                             "This indicates the BlockDetector is not properly notifying neighbors of state changes.");
                     }

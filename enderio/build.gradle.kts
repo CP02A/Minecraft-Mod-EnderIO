@@ -7,6 +7,15 @@ plugins {
 
 println("Building Ender IO version ${project.version}")
 
+// Client screenshot tests (see docs/testing.md)
+val screenshotRunDir = project.file("run/screenshot-tests")
+val screenshotOutputDir = project.layout.buildDirectory.dir("screenshots").get().asFile
+val screenshotReferenceDir = project.file("src/screenshotTest/resources/references")
+// -PupdateScreenshotReferences: overwrite the reference images with this run's screenshots
+val updateScreenshotReferences = project.hasProperty("updateScreenshotReferences")
+// -PscreenshotTests=machines,conduits: only run these scenarios
+val screenshotTestFilter = (project.findProperty("screenshotTests") as String?) ?: ""
+
 
 sourceSets {
     main {
@@ -14,9 +23,14 @@ sourceSets {
             srcDir("src/generated/resources")
         }
         java {
-            // TODO(26.3): Integrations without 26.3 builds (and JEI, until the core port compiles).
-            listOf("jei", "jei_machines_to_merge", "cctweaked", "jade", "laserio", "ftb_ultimine").forEach {
+            // TODO(26.3): Integrations without 26.3 builds.
+            listOf("jade", "laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
+            }
+            // TODO(26.3): Porting aid. `-PeioDatagenInMain` compiles the datagen sources together with main so datagen
+            //  errors can be counted while main does not compile yet (see porting/tools/compile_datagen.sh).
+            if (project.hasProperty("eioDatagenInMain")) {
+                srcDir("src/datagen/java")
             }
         }
     }
@@ -28,6 +42,20 @@ sourceSets {
     create("gametest") {
         compileClasspath += sourceSets.main.get().output
         //runtimeClasspath += configurations.getByName("gametestLocalRuntime")
+    }
+
+    // Screenshot checks (missing textures, reference images, log scan). Plain Java, no Minecraft or loader classes,
+    // so they can be unit tested on their own and reused to verify the Fabric client run.
+    val screenshotCheck = create("screenshotCheck")
+
+    create("screenshotCheckTest") {
+        compileClasspath += screenshotCheck.output
+        runtimeClasspath += screenshotCheck.output
+    }
+
+    // Client screenshot test harness (test-only mod "enderio_screenshot_tests").
+    create("screenshotTest") {
+        compileClasspath += sourceSets.main.get().output + screenshotCheck.output
     }
 }
 
@@ -80,6 +108,15 @@ configurations {
     val gametestAnnotationProcessor by getting {
         extendsFrom(annotationProcessor.get())
     }
+    val screenshotTestImplementation by getting {
+        extendsFrom(implementation.get())
+    }
+    val screenshotTestCompileOnly by getting {
+        extendsFrom(compileOnly.get())
+    }
+    val screenshotTestRuntimeOnly by getting {
+        extendsFrom(runtimeOnly.get())
+    }
 }
 
 // https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
@@ -98,7 +135,6 @@ dependencies {
 
     // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
     //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
-    //  JEI does have a 26.3 build; its integration is re-enabled once the core port compiles.
     //  The enderio-modded-conduits addon (AE2/Mekanism/RS/LaserIO) is also excluded from settings.gradle.kts.
     // // Include built-in "addons"
     // jarJar(project(":enderio-modded-conduits"))
@@ -109,13 +145,13 @@ dependencies {
     // classifier("api")
     // })
 
-    // // JEI
-    // compileOnly(libs.bundles.jeiApi)
-    // localRuntime(libs.bundles.jei)
+    // JEI
+    compileOnly(libs.bundles.jeiApi)
+    localRuntime(libs.bundles.jei)
 
-    // // CC: Tweaked
-    // compileOnly(libs.bundles.ccTweakedApi)
-    // localRuntime(libs.ccTweakedForge)
+    // CC: Tweaked
+    compileOnly(libs.bundles.ccTweakedApi)
+    localRuntime(libs.ccTweakedForge)
 
     // // Jade for conduit addon
     // compileOnly(libs.jade)
@@ -183,6 +219,12 @@ dependencies {
     localRuntime(libs.neoforgeTestFramework) {
         isTransitive = false
     }
+
+    // Unit tests of the screenshot checks
+    val screenshotCheckTestImplementation by configurations.getting
+    val screenshotCheckTestRuntimeOnly by configurations.getting
+    screenshotCheckTestImplementation(libs.junitJupiter)
+    screenshotCheckTestRuntimeOnly(libs.junitPlatformLauncher)
 }
 
 neoForge {
@@ -197,6 +239,7 @@ neoForge {
 
     addModdingDependenciesTo(sourceSets.getByName("datagen"))
     addModdingDependenciesTo(sourceSets.getByName("gametest"))
+    addModdingDependenciesTo(sourceSets.getByName("screenshotTest"))
 
     val modEnderio by mods.creating {
         sourceSet(sourceSets.getByName("datagen"))
@@ -205,6 +248,11 @@ neoForge {
 
     val modEnderioGametests by mods.creating {
         sourceSet(sourceSets.getByName("gametest"))
+    }
+
+    val modEnderioScreenshotTests by mods.creating {
+        sourceSet(sourceSets.getByName("screenshotTest"))
+        sourceSet(sourceSets.getByName("screenshotCheck"))
     }
 
     runs {
@@ -226,18 +274,28 @@ neoForge {
             gameDirectory = project.file("run/server")
         }
 
-        val data by creating {
-            data()
-            loadedMods = listOf(modEnderio)
+        // 26.x splits data generation: clientData fires GatherDataEvent.Client (models, client items, lang, sounds),
+        // serverData fires GatherDataEvent.Server (tags, data maps, ...). Datapack registry entries (recipes,
+        // advancements, loot tables, conduits) come from GatherDataRegistryEntriesEvent and are written by both.
+        // Run both with `./gradlew :enderio:runClientData :enderio:runServerData`.
+        val dataArgs = listOf(
+                "--mod", "enderio",
+                "--output", file("src/generated/resources").absolutePath,
+                "--existing", file("src/main/resources").absolutePath,
+        )
 
-            programArguments.addAll(
-                    "--mod", "enderio",
-                    // TODO: Fix missing models...
-                    //"--all",
-                    "--server", "--client",
-                    "--output", file("src/generated/resources").absolutePath,
-                    "--existing", file("src/main/resources").absolutePath,
-            )
+        val clientData by creating {
+            clientData()
+            loadedMods = listOf(modEnderio)
+            programArguments.addAll(dataArgs)
+            programArguments.add("--client")
+        }
+
+        val serverData by creating {
+            serverData()
+            loadedMods = listOf(modEnderio)
+            programArguments.addAll(dataArgs)
+            programArguments.add("--server")
         }
 
         val gameTestServer by creating {
@@ -253,6 +311,25 @@ neoForge {
         val gameTestClient by creating {
             client()
             loadedMods = listOf(modEnderio, modEnderioGametests)
+        }
+
+        // Boots the real client, builds a scene in a fresh superflat world, takes screenshots and exits.
+        // `./gradlew :enderio:runClientScreenshotTests` (see docs/testing.md).
+        val clientScreenshotTests by creating {
+            client()
+            loadedMods = listOf(modEnderio, modEnderioScreenshotTests)
+            sourceSet = sourceSets["screenshotTest"]
+            gameDirectory = screenshotRunDir
+
+            systemProperty("enderio.screenshots.run", "true")
+            systemProperty("enderio.screenshots.output", screenshotOutputDir.absolutePath)
+            systemProperty("enderio.screenshots.references", screenshotReferenceDir.absolutePath)
+            systemProperty("enderio.screenshots.update_references", updateScreenshotReferences.toString())
+            systemProperty("enderio.screenshots.filter", screenshotTestFilter)
+            // The checks use java.awt image classes only; never open an AWT window next to GLFW.
+            systemProperty("java.awt.headless", "true")
+            // Fixed window size so screenshots are comparable with the references.
+            programArguments.addAll("--width", "854", "--height", "480")
         }
     }
 
@@ -299,6 +376,84 @@ tasks {
         jvmArgs("-javaagent:${mockitoAgent.asPath}")
     }
 }
+
+tasks.named<CheckJarPackagesTask>("checkJarPackages") {
+    // EnderCore and graphlib are nested jars (Jar-in-Jar), not classes, so only Ender IO's own package is allowed.
+    allowedPackages.set(listOf("com.enderio.enderio"))
+}
+
+// region Screenshot tests
+
+val screenshotCheckTest = tasks.register<Test>("screenshotCheckTest") {
+    group = "verification"
+    description = "Unit tests for the screenshot checks (plain Java, runs without Minecraft)."
+    val sourceSet = sourceSets["screenshotCheckTest"]
+    testClassesDirs = sourceSet.output.classesDirs
+    classpath = sourceSet.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty("java.awt.headless", "true")
+}
+
+tasks.named("check") {
+    dependsOn(screenshotCheckTest)
+}
+
+val checkScreenshots = tasks.register<JavaExec>("checkScreenshots") {
+    group = "verification"
+    description = "Verifies the screenshots of the last client screenshot run (missing textures, references, game log)."
+    classpath = sourceSets["screenshotCheck"].runtimeClasspath
+    mainClass = "com.enderio.enderio.screenshottests.check.ScreenshotVerifier"
+    systemProperty("java.awt.headless", "true")
+
+    val verifierArgs = mutableListOf(
+        "--screenshots", screenshotOutputDir.absolutePath,
+        "--references", screenshotReferenceDir.absolutePath,
+        "--require-run-result",
+        "--log", File(screenshotRunDir, "logs/latest.log").absolutePath,
+        "--junit", layout.buildDirectory.file("test-results/clientScreenshotTests/TEST-screenshots.xml").get().asFile.absolutePath,
+    )
+    if (updateScreenshotReferences) {
+        verifierArgs += "--update-references"
+    }
+    args(verifierArgs)
+}
+
+tasks.matching { it.name == "runClientScreenshotTests" }.configureEach {
+    val outputDir = screenshotOutputDir
+    val runDir = screenshotRunDir
+    doFirst {
+        // Every run starts from scratch: no old screenshots, no old world.
+        outputDir.deleteRecursively()
+        File(runDir, "saves/enderio_screenshot_tests").deleteRecursively()
+        runDir.mkdirs()
+        // Fixed client options for comparable screenshots. The harness sets the important ones again at runtime;
+        // this file mostly skips the first-launch screens.
+        File(runDir, "options.txt").writeText(
+            listOf(
+                "onboardAccessibility:false",
+                "skipMultiplayerWarning:true",
+                "joinedFirstServer:true",
+                "tutorialStep:none",
+                "pauseOnLostFocus:false",
+                "narrator:0",
+                "fov:0.0",
+                "guiScale:2",
+                "renderDistance:6",
+                "simulationDistance:6",
+                "renderClouds:\"false\"",
+                "bobView:false",
+                "maxFps:60",
+                "enableVsync:false",
+                "fullscreen:false",
+                "soundCategory_master:0.0",
+                "soundCategory_music:0.0",
+            ).joinToString("\n", postfix = "\n")
+        )
+    }
+    finalizedBy(checkScreenshots)
+}
+
+// endregion
 
 tasks.named<Jar>("jar") {
     // FIXME: Temporary - shipping datagen classes with build again for Endergy.

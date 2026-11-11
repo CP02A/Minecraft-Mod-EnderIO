@@ -19,14 +19,4 @@ public class ConduitSubtypeInterpreter implements ISubtypeInterpreter<ItemStack>
 
         return null;
     }
-
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
-        Holder<Conduit<?, ?>> conduit = ingredient.get(EnderIODataComponents.CONDUIT);
-        if (conduit != null) {
-            return conduit.getRegisteredName();
-        }
-
-        return "";
-    }
 }

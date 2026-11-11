@@ -16,17 +16,17 @@ import net.minecraft.world.level.ItemLike;
 public class PaintingRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
-        build(EIOBlocks.PAINTED_FENCE, Ingredient.of(ItemTags.WOODEN_FENCES), recipeOutput);
-        build(EIOBlocks.PAINTED_FENCE_GATE, Ingredient.of(ItemTags.FENCE_GATES), recipeOutput);
-        build(EIOBlocks.PAINTED_SAND, Ingredient.of(ItemTags.SAND), recipeOutput);
-        build(EIOBlocks.PAINTED_STAIRS, Ingredient.of(ItemTags.WOODEN_STAIRS), recipeOutput);
+    protected void buildRecipes(RecipeOutput recipeOutput) {
+        build(EIOBlocks.PAINTED_FENCE, tag(ItemTags.WOODEN_FENCES), recipeOutput);
+        build(EIOBlocks.PAINTED_FENCE_GATE, tag(ItemTags.FENCE_GATES), recipeOutput);
+        build(EIOBlocks.PAINTED_SAND, tag(ItemTags.SAND), recipeOutput);
+        build(EIOBlocks.PAINTED_STAIRS, tag(ItemTags.WOODEN_STAIRS), recipeOutput);
         build(EIOBlocks.PAINTED_CRAFTING_TABLE, Ingredient.of(Items.CRAFTING_TABLE), recipeOutput);
         build(EIOBlocks.PAINTED_REDSTONE_BLOCK, Ingredient.of(Items.REDSTONE_BLOCK), recipeOutput);
-        build(EIOBlocks.PAINTED_TRAPDOOR, Ingredient.of(ItemTags.WOODEN_TRAPDOORS), recipeOutput);
-        build(EIOBlocks.PAINTED_WOODEN_PRESSURE_PLATE, Ingredient.of(ItemTags.WOODEN_PRESSURE_PLATES), recipeOutput);
-        build(EIOBlocks.PAINTED_SLAB, Ingredient.of(ItemTags.WOODEN_SLABS), recipeOutput);
-        build(EIOBlocks.PAINTED_WALL, Ingredient.of(ItemTags.WALLS), recipeOutput);
+        build(EIOBlocks.PAINTED_TRAPDOOR, tag(ItemTags.WOODEN_TRAPDOORS), recipeOutput);
+        build(EIOBlocks.PAINTED_WOODEN_PRESSURE_PLATE, tag(ItemTags.WOODEN_PRESSURE_PLATES), recipeOutput);
+        build(EIOBlocks.PAINTED_SLAB, tag(ItemTags.WOODEN_SLABS), recipeOutput);
+        build(EIOBlocks.PAINTED_WALL, tag(ItemTags.WALLS), recipeOutput);
         build(EIOBlocks.PAINTED_GLOWSTONE, Ingredient.of(Items.GLOWSTONE), recipeOutput);
         build(EIOBlocks.PAINTED_TRAVEL_ANCHOR, Ingredient.of(EIOBlocks.TRAVEL_ANCHOR), recipeOutput);
         // Painted block to painted block
@@ -54,7 +54,7 @@ public class PaintingRecipeProvider extends SubRecipeProvider {
 
     protected void build(ItemLike output, Ingredient input, String suffix, RecipeOutput recipeOutput) {
         recipeOutput.accept(
-                EnderIO.rl("painting/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath() + suffix),
+                recipeKey(EnderIO.rl("painting/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath() + suffix)),
                 new PaintingRecipe(input, new ItemStack(output)), null);
     }
 

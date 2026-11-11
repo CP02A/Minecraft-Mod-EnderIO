@@ -9,7 +9,7 @@ import com.enderio.enderio.foundation.soul.ShapedEntityStorageRecipeBuilder;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOItems;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.HolderLookup;
@@ -19,6 +19,7 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
@@ -30,8 +31,8 @@ import java.util.List;
 public class MachineRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.BASIC).get())
+    protected void buildRecipes(RecipeOutput recipeOutput) {
+        shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.BASIC).get())
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', EIOItems.BASIC_CAPACITOR.get())
                 .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
@@ -40,10 +41,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ICI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.BASIC_CAPACITOR).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.BASIC_CAPACITOR).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.ADVANCED).get())
+        shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.ADVANCED).get())
                 .define('A', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('C', EIOItems.DOUBLE_LAYER_CAPACITOR.get())
                 .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
@@ -52,10 +53,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ACA")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.BASIC_CAPACITOR).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.BASIC_CAPACITOR).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.ADVANCED).get())
+        shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.ADVANCED).get())
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
                 .define('C', EIOItems.DOUBLE_LAYER_CAPACITOR.get())
                 .define('B', EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.BASIC).get())
@@ -64,10 +65,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("EEE")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.DOUBLE_LAYER_CAPACITOR).build()))
-                .save(recipeOutput, EnderIO.rl("advanced_capacitor_bank_upgrade"));
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.DOUBLE_LAYER_CAPACITOR).build()))
+                .save(recipeOutput, recipeKey(EnderIO.rl("advanced_capacitor_bank_upgrade")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.VIBRANT).get())
+        shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.VIBRANT).get())
                 .define('V', EIOTags.Items.INGOTS_VIBRANT_ALLOY)
                 .define('O', EIOItems.OCTADIC_CAPACITOR.get())
                 .define('C', EIOTags.Items.GEMS_VIBRANT_CRYSTAL)
@@ -77,10 +78,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("VOV")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.OCTADIC_CAPACITOR).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.OCTADIC_CAPACITOR).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.VIBRANT).get())
+        shaped(RecipeCategory.MISC, EIOBlocks.CAPACITOR_BANKS.get(CapacitorTier.VIBRANT).get())
                 .define('A', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('O', EIOItems.OCTADIC_CAPACITOR.get())
                 .define('C', EIOTags.Items.GEMS_VIBRANT_CRYSTAL)
@@ -89,10 +90,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("AOA")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.BASIC_CAPACITOR).build()))
-                .save(recipeOutput, EnderIO.rl("vibrant_capacitor_bank_upgrade"));
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.BASIC_CAPACITOR).build()))
+                .save(recipeOutput, recipeKey(EnderIO.rl("vibrant_capacitor_bank_upgrade")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.FLUID_TANK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.FLUID_TANK.get())
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('B', Blocks.IRON_BARS)
                 .define('G', Tags.Items.GLASS_BLOCKS)
@@ -101,10 +102,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("IBI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(Tags.Items.INGOTS_IRON).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), Tags.Items.INGOTS_IRON).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.PRESSURIZED_FLUID_TANK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.PRESSURIZED_FLUID_TANK.get())
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .define('B', EIOBlocks.DARK_STEEL_BARS.get())
                 .define('G', EIOTags.Items.FUSED_QUARTZ)
@@ -113,10 +114,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("IBI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(Tags.Items.INGOTS_IRON).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), Tags.Items.INGOTS_IRON).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.ENCHANTER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.ENCHANTER.get())
                 .define('B', Items.BOOK)
                 .define('D', Tags.Items.GEMS_DIAMOND)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
@@ -127,7 +128,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Items.BOOK))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.ALLOY_SMELTER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.ALLOY_SMELTER.get())
                 .define('F', Blocks.FURNACE)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('G', EIOTags.Items.GEARS_IRON)
@@ -140,7 +141,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.STIRLING_GENERATOR.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.STIRLING_GENERATOR.get())
                 .define('F', Blocks.FURNACE)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('G', EIOTags.Items.GEARS_IRON)
@@ -154,7 +155,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SAG_MILL.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.SAG_MILL.get())
                 .define('F', Items.FLINT)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('G', EIOTags.Items.GEARS_IRON)
@@ -168,7 +169,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SLICE_AND_SPLICE.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.SLICE_AND_SPLICE.get())
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
                 .define('G', EIOTags.Items.GEARS_ENERGIZED)
                 .define('C', EIOBlocks.ENSOULED_CHASSIS.get())
@@ -181,7 +182,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.ENSOULED_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.IMPULSE_HOPPER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.IMPULSE_HOPPER.get())
                 .define('I', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('R', EIOTags.Items.INGOTS_REDSTONE_ALLOY)
                 .define('G', EIOTags.Items.GEARS_IRON)
@@ -195,7 +196,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .save(recipeOutput);
 
         // TODO: Not a fan, at all...
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SOUL_BINDER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.SOUL_BINDER.get())
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
                 .define('C', EIOBlocks.ENSOULED_CHASSIS.get())
                 .define('G', EIOTags.Items.GEARS_ENERGIZED)
@@ -208,7 +209,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.ENSOULED_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.WIRED_CHARGER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.WIRED_CHARGER.get())
                 .define('C', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('V', EIOBlocks.VOID_CHASSIS.get())
                 .pattern("CCC")
@@ -218,7 +219,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedEntityStorageRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.POWERED_SPAWNER)
+        ShapedEntityStorageRecipeBuilder.shaped(items(), RecipeCategory.MISC, EIOBlocks.POWERED_SPAWNER)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM) // TODO Maybe also soulchains?
                 .define('B', EIOItems.BROKEN_SPAWNER)
                 .define('C', EIOBlocks.ENSOULED_CHASSIS)
@@ -231,7 +232,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.ENSOULED_CHASSIS))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SOUL_ENGINE)
+        shaped(RecipeCategory.MISC, EIOBlocks.SOUL_ENGINE)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM) // TODO Maybe also soulchains?
                 .define('B', Items.BUCKET)
                 .define('C', EIOBlocks.ENSOULED_CHASSIS)
@@ -244,7 +245,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.ENSOULED_CHASSIS))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.VACUUM_CHEST.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.VACUUM_CHEST.get())
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', Tags.Items.CHESTS)
                 .define('P', EIOTags.Items.GEMS_PULSATING_CRYSTAL)
@@ -255,7 +256,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.PULSATING_CRYSTAL.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.DRAIN.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.DRAIN.get())
                 .define('I', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('V', EIOBlocks.VOID_CHASSIS)
                 .define('C', EIOTags.Items.CLEAR_GLASS)
@@ -266,10 +267,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("GBG")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOBlocks.VOID_CHASSIS).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOBlocks.VOID_CHASSIS).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.NIARD.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.NIARD.get())
             .define('P', Items.PISTON)
             .define('B', Items.BUCKET)
             .define('R', EIOBlocks.DARK_STEEL_BARS.get())
@@ -281,10 +282,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
             .pattern("IRI")
             .unlockedBy("has_ingredient",
                 InventoryChangeTrigger.TriggerInstance
-                    .hasItems(ItemPredicate.Builder.item().of(EIOBlocks.VOID_CHASSIS).build()))
+                    .hasItems(ItemPredicate.Builder.item().of(items(), EIOBlocks.VOID_CHASSIS).build()))
             .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.XP_VACUUM)
+        shaped(RecipeCategory.MISC, EIOBlocks.XP_VACUUM)
                 .pattern("III")
                 .pattern("IRI")
                 .pattern("IPI")
@@ -295,7 +296,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.PULSATING_CRYSTAL.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.CRAFTER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.CRAFTER.get())
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('G', EIOTags.Items.GEARS_IRON)
                 .define('C', EIOBlocks.VOID_CHASSIS.get())
@@ -308,7 +309,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.ENERGETIC))
+        shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.ENERGETIC))
                 .define('E', Tags.Items.INGOTS_GOLD)
                 .define('F', Tags.Items.GLASS_BLOCKS)
                 .define('P', EIOItems.PHOTOVOLTAIC_PLATE)
@@ -321,7 +322,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.PHOTOVOLTAIC_PLATE.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.PULSATING))
+        shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.PULSATING))
                 .define('I', EIOTags.Items.INGOTS_PULSATING_ALLOY)
                 .define('F', EIOTags.Items.ENLIGHTENED_FUSED_QUARTZ)
                 .define('P', EIOItems.PHOTOVOLTAIC_PLATE)
@@ -335,11 +336,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance
                                 .hasItems(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.ENERGETIC)))
                 .save(recipeOutput,
-                        EnderIO.rl(RecipeBuilder
-                                .getDefaultRecipeId(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.PULSATING))
-                                .getPath()));
+                        recipeKey(EnderIO.rl(RecipeBuilder.getDefaultRecipeId(new ItemStackTemplate(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.PULSATING).get().asItem()))
+                                .identifier().getPath())));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.VIBRANT))
+        shaped(RecipeCategory.MISC, EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.VIBRANT))
                 .define('I', EIOTags.Items.INGOTS_VIBRANT_ALLOY)
                 .define('F', EIOTags.Items.DARK_FUSED_QUARTZ)
                 .define('P', EIOItems.PHOTOVOLTAIC_PLATE)
@@ -353,11 +353,11 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance
                                 .hasItems(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.PULSATING)))
                 .save(recipeOutput,
-                        EnderIO.rl(
-                                RecipeBuilder.getDefaultRecipeId(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.VIBRANT))
-                                        .getPath()));
+                        recipeKey(EnderIO.rl(
+                                RecipeBuilder.getDefaultRecipeId(new ItemStackTemplate(EIOBlocks.SOLAR_PANELS.get(SolarPanelTier.VIBRANT).get().asItem()))
+                                        .identifier().getPath())));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.PAINTING_MACHINE.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.PAINTING_MACHINE.get())
                 .pattern("RGB")
                 .pattern("ICI")
                 .pattern("MAM")
@@ -371,7 +371,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.TRAVEL_ANCHOR.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.TRAVEL_ANCHOR.get())
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', EIOTags.Items.GEMS_PULSATING_CRYSTAL)
                 .define('B', EIOItems.CONDUIT_BINDER)
@@ -380,10 +380,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("IBI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.PULSATING_CRYSTAL).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.PULSATING_CRYSTAL).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.XP_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.XP_OBELISK.get())
                 .define('R', EIOItems.EXPERIENCE_ROD)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
                 .define('C', EIOBlocks.ENSOULED_CHASSIS)
@@ -392,10 +392,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ICI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.EXPERIENCE_ROD).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.EXPERIENCE_ROD).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.AVERSION_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.AVERSION_OBELISK.get())
                 .define('H', EIOBlocks.ENDERMAN_HEAD) // TODO Tormented Ender
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
@@ -405,10 +405,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ICI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOBlocks.ENDERMAN_HEAD).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOBlocks.ENDERMAN_HEAD).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.INHIBITOR_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.INHIBITOR_OBELISK.get())
                 .define('M', EIOItems.ENDER_CRYSTAL)
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
                 .define('G', EIOItems.GEAR_IRON)
@@ -419,20 +419,20 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ICI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.ENDER_CRYSTAL).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.ENDER_CRYSTAL).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.RELOCATOR_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.RELOCATOR_OBELISK.get())
                 .define('P', Items.PRISMARINE)
                 .define('A', EIOBlocks.AVERSION_OBELISK)
                 .pattern("P")
                 .pattern("A")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOBlocks.AVERSION_OBELISK).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOBlocks.AVERSION_OBELISK).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.ATTRACTOR_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.ATTRACTOR_OBELISK.get())
                 .define('M', EIOTags.Items.GEMS_ENTICING_CRYSTAL)
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
                 .define('G', EIOItems.GEAR_ENERGIZED)
@@ -443,10 +443,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("ICI")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.ENTICING_CRYSTAL).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.ENTICING_CRYSTAL).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.WEATHER_OBELISK.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.WEATHER_OBELISK.get())
                 .define('W', EIOItems.WEATHER_CRYSTAL)
                 .define('S', EIOTags.Items.INGOTS_SOULARIUM)
                 .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
@@ -456,10 +456,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("SCS")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(EIOItems.WEATHER_CRYSTAL).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), EIOItems.WEATHER_CRYSTAL).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.VAT.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.VAT.get())
                 .define('B', Blocks.BARREL)
                 .define('C', EIOBlocks.VOID_CHASSIS)
                 .define('M', EIOTags.Items.GEARS_IRON)
@@ -471,10 +471,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 .pattern("MRM")
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance
-                                .hasItems(ItemPredicate.Builder.item().of(Blocks.BARREL).build()))
+                                .hasItems(ItemPredicate.Builder.item().of(items(), Blocks.BARREL).build()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER.get())
                 .define('C', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('V', EIOBlocks.VOID_CHASSIS.get())
                 .define('E', EIOItems.ENDER_RESONATOR.get())
@@ -485,7 +485,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOBlocks.VOID_CHASSIS.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER_ANTENNA.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER_ANTENNA.get())
                 .define('C', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('S', EIOTags.Items.INGOTS_PULSATING_ALLOY)
                 .define('E', EIOItems.ENDER_RESONATOR.get())
@@ -496,7 +496,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.ENDER_RESONATOR.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER_ANTENNA_ADVANCED.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.WIRELESS_CHARGER_ANTENNA_ADVANCED.get())
                 .define('C', EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY)
                 .define('S', EIOTags.Items.INGOTS_VIBRANT_ALLOY)
                 .define('E', EIOItems.SENTIENT_ENDER.get())
@@ -507,7 +507,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SENTIENT_ENDER.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.MIND_KILLER.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.MIND_KILLER.get())
             .define('S', EIOTags.Items.INGOTS_SOULARIUM)
             .define('Z', EIOItems.ZOMBIE_ELECTRODE)
             .define('E', EIOTags.Items.INGOTS_ENERGETIC_ALLOY)
@@ -517,7 +517,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
                 InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.ZOMBIE_ELECTRODE.get()))
             .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.FARMING_STATION.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.FARMING_STATION.get())
             .define('E', EIOTags.Items.GEARS_ENERGIZED)
             .define('G', EIOTags.Items.GEMS_PULSATING_CRYSTAL)
             .define('S', EIOTags.Items.INGOTS_SOULARIUM)
@@ -532,7 +532,7 @@ public class MachineRecipeProvider extends SubRecipeProvider {
 
         // TODO: Enable once the block detector has a model.
         /*
-         * ShapedRecipeBuilder .shaped(RecipeCategory.MISC,
+         * shaped(RecipeCategory.MISC,
          * EIOBlocks.BLOCK_DETECTOR.get()) .define('D',
          * EIOBlocks.DARK_STEEL_PRESSURE_PLATE) .define('N', EIOItems.DARK_STEEL_NUGGET)
          * .define('P', Items.PISTON) .define('R', Items.REDSTONE_BLOCK) .pattern("NDN")
@@ -577,10 +577,10 @@ public class MachineRecipeProvider extends SubRecipeProvider {
 
     public void eraseRecipes(RecipeOutput recipeOutput) {
         for (var block : MACHINES) {
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, block)
+            shapeless(RecipeCategory.MISC, block)
                     .requires(block)
                     .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(block))
-                    .save(recipeOutput, EnderIO.rl("erase_" + block.getId().getPath()));
+                    .save(recipeOutput, recipeKey(EnderIO.rl("erase_" + block.getId().getPath())));
         }
     }
 }

@@ -3,7 +3,7 @@ minecraft = { strictly = "[26.3]", prefer = "26.3" }
 neoforge = "26.3.0.102"
 almostUnified = "1.21.1-1.0.0"
 jeiVersion = "31.17.0.109"
-ccTweaked = "1.113.1"
+ccTweaked = "1.121.0"
 jade = "15.10.3+neoforge"
 athena = "4.0.6"
 ae2 = { strictly = "[19.0.23-beta,)", prefer = "19.0.23-beta" }
@@ -27,9 +27,9 @@ jeiCommonApi = { group = "mezz.jei", name = "jei-26.3-common-api", version.ref =
 jeiNeoforgeApi = { group = "mezz.jei", name = "jei-26.3-neoforge-api", version.ref = "jeiVersion" }
 jeiCommon = { group = "mezz.jei", name = "jei-26.3-common", version.ref = "jeiVersion" }
 jeiNeoforge = { group = "mezz.jei", name = "jei-26.3-neoforge", version.ref = "jeiVersion" }
-ccTweakedCoreApi = { group = "cc.tweaked", name = "cc-tweaked-1.21.1-core-api", version.ref = "ccTweaked" }
-ccTweakedForgeApi = { group = "cc.tweaked", name = "cc-tweaked-1.21.1-forge-api", version.ref = "ccTweaked" }
-ccTweakedForge = { group = "cc.tweaked", name = "cc-tweaked-1.21.1-forge", version.ref = "ccTweaked" }
+ccTweakedCoreApi = { group = "cc.tweaked", name = "cc-tweaked-26.3-core-api", version.ref = "ccTweaked" }
+ccTweakedForgeApi = { group = "cc.tweaked", name = "cc-tweaked-26.3-forge-api", version.ref = "ccTweaked" }
+ccTweakedForge = { group = "cc.tweaked", name = "cc-tweaked-26.3-forge", version.ref = "ccTweaked" }
 jade = { group = "maven.modrinth", name = "jade", version.ref = "jade" }
 athena = { group = "maven.modrinth", name = "athena-ctm", version.ref = "athena" }
 ae2 = { group = "appeng", name = "appliedenergistics2", version.ref = "ae2" }

@@ -271,3 +271,7 @@ publishing {
         }
     }
 }
+
+tasks.named<CheckJarPackagesTask>("checkJarPackages") {
+    allowedPackages.set(listOf("com.enderio.modded_conduits"))
+}

@@ -4,10 +4,9 @@ import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
+import com.enderio.enderio.compat.jei.util.BackgroundRecipeCategory;
 import com.enderio.enderio.content.fire_crafting.FireCraftingRecipe;
 import com.enderio.enderio.init.EIOFluids;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
 import mezz.jei.api.gui.ITickTimer;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -17,40 +16,27 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
-import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.Minecraft;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import org.joml.Matrix4f;
-import org.joml.Vector4f;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author TagnumElite
  */
-public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCraftingRecipe>> {
+public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<FireCraftingRecipe>> {
 
-    public static final RecipeType<RecipeHolder<FireCraftingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
+    public static final IRecipeHolderType<FireCraftingRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "fire_crafting", FireCraftingRecipe.class);
 
     private static final Identifier BG_LOCATION = EnderIO.rl("textures/gui/jei_infinity.png");
@@ -58,19 +44,17 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
     private final IDrawable background;
     private final IDrawable icon;
     private final ITickTimer timer;
-    private final Map<Identifier, Integer> blockIdx = new HashMap<>();
-    private int changed = 0;
-    private boolean alternateFire = false;
 
     public FireCraftingCategory(IGuiHelper guiHelper) {
         this.background = guiHelper.createDrawable(BG_LOCATION, 0, 0, 109, 62);
         this.icon = guiHelper.createDrawable(BG_LOCATION, 109, 0, 16, 16);
 
-        this.timer = guiHelper.createTickTimer(40, 1, false);
+        // Cycles through the base blocks of a recipe.
+        this.timer = guiHelper.createTickTimer(40, Integer.MAX_VALUE, false);
     }
 
     @Override
-    public RecipeType<RecipeHolder<FireCraftingRecipe>> getRecipeType() {
+    public IRecipeHolderType<FireCraftingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -90,8 +74,8 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
     }
 
     @Override
-    public List<Component> getTooltipStrings(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
-            double mouseX, double mouseY) {
+    protected List<Component> getTooltipStrings(RecipeHolder<FireCraftingRecipe> recipe,
+            IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
         // Middle Right, above the tooltip icon
         if (mouseX >= 87 && mouseX <= 105 && mouseY >= 25 && mouseY <= 38) {
             List<ResourceKey<Level>> validDimensions = recipe.value().dimensions();
@@ -99,7 +83,7 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
             tooltip.add(JEILang.FIRE_CRAFTING_VALID_DIMENSIONS);
 
             for (ResourceKey<Level> dim : validDimensions) {
-                tooltip.add(Component.literal("- " + dim.location()));
+                tooltip.add(Component.literal("- " + dim.identifier()));
             }
 
             return tooltip;
@@ -122,14 +106,18 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<FireCraftingRecipe> recipe, IFocusGroup focuses) {
-        IIngredientAcceptor<?> block = builder.addInvisibleIngredients(RecipeIngredientRole.CATALYST);
-        block.addIngredients(Ingredient.of(recipe.value().getAllBaseBlocks().toArray(Block[]::new)));
+        IIngredientAcceptor<?> block = builder.addInvisibleIngredients(RecipeIngredientRole.CRAFTING_STATION);
+        block.add(Ingredient.of(recipe.value().getAllBaseBlocks().stream()));
 
         IRecipeSlotBuilder output = builder.addSlot(RecipeIngredientRole.OUTPUT, 88, 39)
                 .addRichTooltipCallback((slotView, tooltip) -> {
                     slotView.getDisplayedItemStack().ifPresent(stack -> {
                         // Gross way of getting the index.
                         int index = slotView.getItemStacks().toList().indexOf(stack);
+                        if (index < 0) {
+                            return;
+                        }
+
                         var result = recipe.value().results().get(index);
 
                         tooltip.add(TooltipUtil.withArgs(JEILang.FIRE_CRAFTING_CHANCE,
@@ -148,94 +136,30 @@ public class FireCraftingCategory implements IRecipeCategory<RecipeHolder<FireCr
             output.addItemStack(result.result().copyWithCount(1));
         }
 
-        IRecipeSlotBuilder catalyst = builder.addSlot(RecipeIngredientRole.CATALYST, 88, 8).setSlotName("catalyst");
-        catalyst.addIngredients(Ingredient.of(Items.FLINT_AND_STEEL, EIOFluids.FIRE_WATER.bucket()));
+        IRecipeSlotBuilder catalyst = builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 88, 8)
+                .setSlotName("catalyst");
+        catalyst.add(Ingredient.of(Items.FLINT_AND_STEEL, EIOFluids.FIRE_WATER.bucket()));
     }
 
     @Override
-    public void draw(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
-            double mouseX, double mouseY) {
-        if (!Screen.hasShiftDown() && timer.getValue() != changed) {
-//            EnderIO.LOGGER.debug("Block {} IDX: {}, ({} - {}) {}", recipe.getId(), blockIdx.get(recipe.getId()), timer.getValue(), changed, blockIdx);
-//            blockIdx.put(recipe.getId(), blockIdx.get(recipe.getId()) + 1);
-            alternateFire = !alternateFire;
-            changed = timer.getValue();
+    protected void drawExtras(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+            GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        // TODO(26.3): The 1.21.1 version rendered the base block and fire as a 3D scene (Patchouli-style).
+        //  Block rendering in GUIs now goes through the picture-in-picture render state system; until that is
+        //  ported, show the base block as an enlarged item, alternating with a fire charge for the fire.
+        List<Block> blocks = recipe.value().getAllBaseBlocks();
+        if (blocks.isEmpty()) {
+            return;
         }
 
-        List<Block> blocks = recipe.value().getAllBaseBlocks();
-        Block block = blocks.get(0);
-
-        // Borrowed a bunch of rendering code from Patchouli$PageMultiblock
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        Block block = blocks.get(timer.getValue() % blocks.size());
 
         guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(31, 31, 100);
-        guiGraphics.pose().scale(20F, 20F, 20F);
-
-        // Initial eye pos somewhere off in the distance in the -Z direction
-        Vector4f eye = new Vector4f(0, 0, -100, 1);
-        Matrix4f rotMat = new Matrix4f();
-        rotMat.identity();
-
-        // For each GL rotation done, track the opposite to keep the eye pos accurate
-        guiGraphics.pose().mulPose(Axis.XP.rotationDegrees(-30F));
-        rotMat.rotation(Axis.XP.rotationDegrees(30F));
-        guiGraphics.pose().mulPose(Axis.YP.rotationDegrees(-45F));
-        rotMat.rotation(Axis.YP.rotationDegrees(45F));
-
-        // Finally apply the rotations
-        eye.mul(rotMat);
-        eye.div(eye.w);
-
-        // Block Render
-        renderBlock(guiGraphics, block);
-
-        guiGraphics.pose().popMatrix();
-    }
-
-    private void renderBlock(GuiGraphicsExtractor guiGraphics, Block block) {
-        guiGraphics.pose().pushMatrix();
-
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        guiGraphics.pose().translate(0, 0, 0);
-
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-
-        BlockState state = block.defaultBlockState();
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(0, 0.5, 0);
-        guiGraphics.pose().scale(1f, -1f, 1f);
-
-        Minecraft.getInstance()
-                .getBlockRenderer()
-                .renderSingleBlock(state, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY);
-
-        guiGraphics.pose().popMatrix();
-        // TODO: Fire Water has no block. I think this is a registrate bug?
-        BlockState fireState = !alternateFire ? Blocks.FIRE.defaultBlockState()
-                : EIOFluids.FIRE_WATER.block().get().defaultBlockState();
-//        BlockState fireState = Blocks.FIRE.defaultBlockState();
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(0, -0.5, 0);
-        guiGraphics.pose().scale(1f, -1f, 1f);
-
-//        if (alternateFire) {
-//            VertexConsumer vertex = buffers.getBuffer(RenderType.cutout());
-//            // TODO: Fixy this
-//            Minecraft.getInstance().getBlockRenderer().renderLiquid(BlockPos.ZERO, Minecraft.getInstance().level, vertex, fireState, EIOFluids.FIRE_WATER.get().defaultFluidState());
-//        } else {
-        Minecraft.getInstance()
-                .getBlockRenderer()
-                .renderSingleBlock(fireState, guiGraphics.pose(), buffers, LightCoordsUtil.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
-//        }
-
+        guiGraphics.pose().translate(16, 26);
+        guiGraphics.pose().scale(2f, 2f);
+        guiGraphics.fakeItem(new ItemStack(block), 0, 0);
         guiGraphics.pose().popMatrix();
 
-        buffers.endBatch();
-
-        guiGraphics.pose().popMatrix();
+        guiGraphics.fakeItem(new ItemStack(Items.FIRE_CHARGE), 24, 10);
     }
 }

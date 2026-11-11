@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.conduits;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.content.conduits.ConduitBlockItem;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
@@ -11,7 +12,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -52,7 +53,7 @@ public class ConduitBreakTests {
                 installItemFilter(helper, itemConduit);
 
                 if (!breakAsPlayerByConduit(helper, itemConduit)) {
-                    throw new GameTestAssertException("Breaking the last conduit did not remove the bundle.");
+                    throw new EnderAssertException("Breaking the last conduit did not remove the bundle.");
                 }
 
                 assertNoBundle(helper);
@@ -77,7 +78,7 @@ public class ConduitBreakTests {
                 installItemFilter(helper, itemConduit);
 
                 if (breakAsPlayerByConduit(helper, redstoneConduit)) {
-                    throw new GameTestAssertException("Breaking one of multiple conduits removed the whole bundle.");
+                    throw new EnderAssertException("Breaking one of multiple conduits removed the whole bundle.");
                 }
 
                 assertOnlyConduitsRemain(helper, itemConduit);
@@ -102,12 +103,12 @@ public class ConduitBreakTests {
                 addFacade(helper);
 
                 if (breakAsPlayer(helper)) {
-                    throw new GameTestAssertException("Breaking a facade removed its conduit bundle.");
+                    throw new EnderAssertException("Breaking a facade removed its conduit bundle.");
                 }
 
                 var bundle = bundle(helper);
                 if (bundle.hasFacade()) {
-                    throw new GameTestAssertException("Breaking the facade did not preserve the conduit.");
+                    throw new EnderAssertException("Breaking the facade did not preserve the conduit.");
                 }
                 assertOnlyConduitsRemain(helper, itemConduit);
                 assertItemFilterRemains(helper, itemConduit);
@@ -115,7 +116,7 @@ public class ConduitBreakTests {
                 clearDrops(helper);
 
                 if (!breakAsPlayerByConduit(helper, itemConduit)) {
-                    throw new GameTestAssertException("Breaking the exposed final conduit did not remove the bundle.");
+                    throw new EnderAssertException("Breaking the exposed final conduit did not remove the bundle.");
                 }
 
                 assertNoBundle(helper);
@@ -141,12 +142,12 @@ public class ConduitBreakTests {
                 addFacade(helper);
 
                 if (breakAsPlayer(helper)) {
-                    throw new GameTestAssertException("Breaking a facade removed its conduit bundle.");
+                    throw new EnderAssertException("Breaking a facade removed its conduit bundle.");
                 }
 
                 var bundle = bundle(helper);
                 if (bundle.hasFacade()) {
-                    throw new GameTestAssertException("Breaking the facade did not preserve both conduits.");
+                    throw new EnderAssertException("Breaking the facade did not preserve both conduits.");
                 }
                 assertOnlyConduitsRemain(helper, itemConduit, redstoneConduit);
                 assertItemFilterRemains(helper, itemConduit);
@@ -154,7 +155,7 @@ public class ConduitBreakTests {
                 clearDrops(helper);
 
                 if (breakAsPlayerByConduit(helper, redstoneConduit)) {
-                    throw new GameTestAssertException("Breaking one conduit removed the whole bundle.");
+                    throw new EnderAssertException("Breaking one conduit removed the whole bundle.");
                 }
 
                 assertOnlyConduitsRemain(helper, itemConduit);
@@ -251,7 +252,7 @@ public class ConduitBreakTests {
 
                 var bundle = bundle(helper);
                 if (!bundle.hasFacade() || !bundle.getConduits().isEmpty()) {
-                    throw new GameTestAssertException("Wrenching the final conduit did not preserve only the facade.");
+                    throw new EnderAssertException("Wrenching the final conduit did not preserve only the facade.");
                 }
                 assertDrops(helper, ConduitBlockItem.getStackFor(itemConduit, 1), basicItemFilter());
             }).thenSucceed();
@@ -277,7 +278,7 @@ public class ConduitBreakTests {
                 wrenchAsPlayer(helper, redstoneConduit);
 
                 if (!bundle(helper).hasFacade()) {
-                    throw new GameTestAssertException("Wrenching one conduit removed the facade.");
+                    throw new EnderAssertException("Wrenching one conduit removed the facade.");
                 }
                 assertOnlyConduitsRemain(helper, itemConduit);
                 assertItemFilterRemains(helper, itemConduit);
@@ -302,7 +303,7 @@ public class ConduitBreakTests {
     private static void addConduit(ConduitGameTestHelper helper, Holder<Conduit<?, ?>> conduit) {
         bundle(helper).addConduit(conduit, null, helper.getPlayer());
         if (!bundle(helper).hasConduitStrict(conduit)) {
-            throw new GameTestAssertException("Could not add a second conduit to the bundle.");
+            throw new EnderAssertException("Could not add a second conduit to the bundle.");
         }
         bundle(helper).updateShape();
     }
@@ -324,9 +325,9 @@ public class ConduitBreakTests {
     private static boolean breakAsPlayer(ConduitGameTestHelper helper) {
         BlockPos pos = helper.absolutePos(BUNDLE_POS);
         var state = helper.getLevel().getBlockState(pos);
-        var hit = new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
         var player = new TargetingFakePlayer(helper.getLevel(), hit);
-        return state.onDestroyedByPlayer(helper.getLevel(), pos, player, true, helper.getLevel().getFluidState(pos));
+        return state.onDestroyedByPlayer(helper.getLevel(), pos, player, player.getMainHandItem(), true, helper.getLevel().getFluidState(pos));
     }
 
     private static boolean breakAsPlayerByConduit(ConduitGameTestHelper helper, Holder<Conduit<?, ?>> target) {
@@ -334,7 +335,7 @@ public class ConduitBreakTests {
         var state = helper.getLevel().getBlockState(pos);
         var hit = createConduitHit(helper, pos, target);
         var player = new TargetingFakePlayer(helper.getLevel(), hit);
-        return state.onDestroyedByPlayer(helper.getLevel(), pos, player, true, helper.getLevel().getFluidState(pos));
+        return state.onDestroyedByPlayer(helper.getLevel(), pos, player, player.getMainHandItem(), true, helper.getLevel().getFluidState(pos));
     }
 
     private static void wrenchAsPlayer(ConduitGameTestHelper helper, Holder<Conduit<?, ?>> target) {
@@ -346,7 +347,7 @@ public class ConduitBreakTests {
         InteractionResult result = bundle(helper).onWrenched(
             new UseOnContext(player, InteractionHand.MAIN_HAND, (BlockHitResult) player.pick(player.blockInteractionRange() + 5, 0.0f, false)));
         if (result == InteractionResult.TRY_WITH_EMPTY_HAND) {
-            throw new GameTestAssertException("Wrenching a conduit was not handled.");
+            throw new EnderAssertException("Wrenching a conduit was not handled.");
         }
     }
 
@@ -360,7 +361,7 @@ public class ConduitBreakTests {
             }
         }
 
-        throw new GameTestAssertException("Could not create a player hit for conduit " + target.getRegisteredName());
+        throw new EnderAssertException("Could not create a player hit for conduit " + target.getRegisteredName());
     }
 
     private static class TargetingFakePlayer extends FakePlayer {
@@ -381,12 +382,12 @@ public class ConduitBreakTests {
     private static void assertOnlyConduitsRemain(ConduitGameTestHelper helper, Holder<Conduit<?, ?>>... expectedConduits) {
         var bundle = bundle(helper);
         if (bundle.getConduits().size() != expectedConduits.length) {
-            throw new GameTestAssertException("Expected " + expectedConduits.length + " conduits to remain but found " + bundle.getConduits().size());
+            throw new EnderAssertException("Expected " + expectedConduits.length + " conduits to remain but found " + bundle.getConduits().size());
         }
 
         for (Holder<Conduit<?, ?>> expectedConduit : expectedConduits) {
             if (!bundle.hasConduitStrict(expectedConduit)) {
-                throw new GameTestAssertException("Expected conduit to remain in the bundle: " + expectedConduit.getRegisteredName());
+                throw new EnderAssertException("Expected conduit to remain in the bundle: " + expectedConduit.getRegisteredName());
             }
         }
     }
@@ -394,20 +395,20 @@ public class ConduitBreakTests {
     private static void assertItemFilterRemains(ConduitGameTestHelper helper, Holder<Conduit<?, ?>> itemConduit) {
         var filter = bundle(helper).getConnectionInventory(itemConduit, Direction.NORTH).getStackInSlot(0);
         if (!ItemStack.isSameItemSameComponents(filter, basicItemFilter())) {
-            throw new GameTestAssertException("The filter on the remaining item conduit was removed.");
+            throw new EnderAssertException("The filter on the remaining item conduit was removed.");
         }
     }
 
     private static void assertNoBundle(ConduitGameTestHelper helper) {
         if (helper.getConduitBundle(BUNDLE_POS.getX(), BUNDLE_POS.getY(), BUNDLE_POS.getZ(), true) != null) {
-            throw new GameTestAssertException("Expected the conduit bundle to be removed.");
+            throw new EnderAssertException("Expected the conduit bundle to be removed.");
         }
     }
 
     private static void assertDrops(ConduitGameTestHelper helper, ItemStack... expectedDrops) {
         List<ItemStack> actualDrops = itemDrops(helper);
         if (actualDrops.size() != expectedDrops.length) {
-            throw new GameTestAssertException("Expected " + expectedDrops.length + " item drops but found " + actualDrops.size());
+            throw new EnderAssertException("Expected " + expectedDrops.length + " item drops but found " + actualDrops.size());
         }
 
         List<ItemStack> unmatchedDrops = new ArrayList<>(actualDrops);
@@ -415,7 +416,7 @@ public class ConduitBreakTests {
             boolean matched = unmatchedDrops.removeIf(
                 actual -> actual.getCount() == expected.getCount() && ItemStack.isSameItemSameComponents(actual, expected));
             if (!matched) {
-                throw new GameTestAssertException("Expected drop was not found: " + expected);
+                throw new EnderAssertException("Expected drop was not found: " + expected);
             }
         }
     }
