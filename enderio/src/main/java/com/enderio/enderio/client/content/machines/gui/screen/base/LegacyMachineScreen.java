@@ -23,6 +23,10 @@ public abstract class LegacyMachineScreen<T extends LegacyMachineMenu<?>> extend
         super(menu, playerInventory, title);
     }
 
+    protected LegacyMachineScreen(T menu, Inventory playerInventory, Component title, int imageWidth, int imageHeight) {
+        super(menu, playerInventory, title, imageWidth, imageHeight);
+    }
+
     protected IOConfigOverlay addIOConfigOverlay(int layer, int x, int y, int width, int height) {
         // TODO: getConfigurables on MachineMenu.
         List<BlockPos> configurables = menu.getBlockEntity() instanceof MultiConfigurable multiConfigurable
@@ -40,15 +44,13 @@ public abstract class LegacyMachineScreen<T extends LegacyMachineMenu<?>> extend
     }
 
     @Override
-    public void extractSlot(GuiGraphicsExtractor guiGraphics, Slot slot) {
-        super.extractSlot(guiGraphics, slot);
+    protected void extractSlot(GuiGraphicsExtractor guiGraphics, Slot slot, int mouseX, int mouseY) {
+        super.extractSlot(guiGraphics, slot, mouseX, mouseY);
 
         if (slot instanceof GhostMachineSlot || slot instanceof PreviewMachineSlot) {
             if (slot.hasItem()) {
-                guiGraphics.pose().pushMatrix();
-                guiGraphics.pose().translate(0.0F, 0.0F, 300F);
+                // GUI elements are drawn in submission order, so the overlay lands on top of the item.
                 guiGraphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, SLOT_COLOR);
-                guiGraphics.pose().popMatrix();
             }
         }
     }

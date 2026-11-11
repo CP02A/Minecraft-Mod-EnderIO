@@ -36,23 +36,20 @@ public class EnergyWidget extends EIOWidget {
             return;
         }
 
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
 
         // Avoid growing beyond 100%, see GH-1106.
         float filledVolume = Math.min(1.0f, (float)(getEnergyStored(storage) / (double) getMaxEnergyStored(storage)));
         int renderableHeight = (int)(filledVolume * height);
 
         guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(0, height-16, 0);
+        guiGraphics.pose().translate(0, height-16);
         for (int i = 0; i < Math.ceil(renderableHeight / 16f); i++) {
             int drawingHeight = Math.min(16, renderableHeight - 16*i);
             int notDrawingHeight = 16 - drawingHeight;
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS, x, y + notDrawingHeight, 0, 128 + notDrawingHeight, width, drawingHeight, 256, 256);
-            guiGraphics.pose().translate(0,-16, 0);
+            guiGraphics.pose().translate(0,-16);
         }
 
-        RenderSystem.disableDepthTest();
         guiGraphics.pose().popMatrix();
 
         renderToolTip(guiGraphics, mouseX, mouseY);

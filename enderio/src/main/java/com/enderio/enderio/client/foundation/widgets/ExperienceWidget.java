@@ -27,8 +27,6 @@ public class ExperienceWidget extends EIOWidget {
 
     @Override
     public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
 
         ExperienceUtil.ExperienceLevel expLevel = ExperienceUtil
                 .getLevelFromFluidWithLeftover(getFluid.get().getAmount());
@@ -41,16 +39,16 @@ public class ExperienceWidget extends EIOWidget {
         var font = Minecraft.getInstance().font;
         String text = "" + expLevel.level();
         int xOffset = font.width(text) / 2;
-        guiGraphics.text(font, text, (this.x + this.width / 2f + 1) - xOffset, (float) this.y - this.height - 3,
-                0, false);
-        guiGraphics.text(font, text, (this.x + this.width / 2f - 1) - xOffset, (float) this.y - this.height - 3,
-                0, false);
-        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 + 1),
-                0, false);
-        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) (this.y - this.height - 3 - 1),
-                0, false);
-        guiGraphics.text(font, text, this.x + this.width / 2f - xOffset, (float) this.y - this.height - 3,
-                8453920, false);
+        guiGraphics.text(font, text, (int) ((this.x + this.width / 2f + 1) - xOffset), (int) ((float) this.y - this.height - 3),
+                0xFF000000, false);
+        guiGraphics.text(font, text, (int) ((this.x + this.width / 2f - 1) - xOffset), (int) ((float) this.y - this.height - 3),
+                0xFF000000, false);
+        guiGraphics.text(font, text, (int) (this.x + this.width / 2f - xOffset), (int) ((float) (this.y - this.height - 3 + 1)),
+                0xFF000000, false);
+        guiGraphics.text(font, text, (int) (this.x + this.width / 2f - xOffset), (int) ((float) (this.y - this.height - 3 - 1)),
+                0xFF000000, false);
+        guiGraphics.text(font, text, (int) (this.x + this.width / 2f - xOffset), (int) ((float) this.y - this.height - 3),
+                0xFF80FF20, false);
     }
 
     @Override

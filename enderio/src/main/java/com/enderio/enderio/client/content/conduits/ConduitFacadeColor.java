@@ -2,73 +2,64 @@ package com.enderio.enderio.client.content.conduits;
 
 import com.enderio.enderio.client.content.conduits.model.facades.ClientFacadeVisibility;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
-import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.color.block.BlockColor;
-import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
 
-public class ConduitFacadeColor implements BlockColor, ItemColor {
+import java.util.ArrayList;
+import java.util.List;
 
-    public static final ConduitFacadeColor INSTANCE = new ConduitFacadeColor();
+/**
+ * Tints for the conduit bundle block. Tint indices 0-15 are dye colours (IO channel markers); facade quads are moved to
+ * {@link #FACADE_TINT_OFFSET} and up and use the facade block's tints.
+ */
+public final class ConduitFacadeColor {
+    public static final int FACADE_TINT_OFFSET = DyeColor.values().length;
+    private static final int FACADE_TINT_COUNT = 8;
 
     private ConduitFacadeColor() {
     }
 
-    @Override
-    public int getColor(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int tintIndex) {
-        if (tintIndex >= 0) {
-            return DyeColor.values()[tintIndex].getTextureDiffuseColor();
+    public static int moveTintIndex(int original) {
+        return original + FACADE_TINT_OFFSET;
+    }
+
+    public static List<BlockTintSource> tintSources() {
+        List<BlockTintSource> sources = new ArrayList<>();
+        for (DyeColor color : DyeColor.values()) {
+            int rgb = color.getTextureDiffuseColor();
+            sources.add(state -> rgb);
         }
-        tintIndex = unmoveTintIndex(tintIndex);
-        if (level != null && pos != null) {
+
+        for (int i = 0; i < FACADE_TINT_COUNT; i++) {
+            sources.add(new FacadeTint(i));
+        }
+        return sources;
+    }
+
+    private record FacadeTint(int facadeTintIndex) implements BlockTintSource {
+        @Override
+        public int color(BlockState state) {
+            return -1;
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
             BlockEntity entity = level.getBlockEntity(pos);
-            if (entity instanceof ConduitBundleBlockEntity conduitBundleBlock) {
-
-                if (conduitBundleBlock.hasFacade()) {
-                    var facade = conduitBundleBlock.getFacadeBlock();
-
-                    if (ClientFacadeVisibility.areFacadesVisible()) {
-                        int color = Minecraft.getInstance()
-                                .getBlockColors()
-                                .getColor(facade.defaultBlockState(), level, pos, tintIndex);
-                        if (color != -1) {
-                            return color;
-                        }
-                    }
+            if (entity instanceof ConduitBundleBlockEntity conduitBundleBlock && conduitBundleBlock.hasFacade()
+                    && ClientFacadeVisibility.areFacadesVisible()) {
+                BlockState facade = conduitBundleBlock.getFacadeBlock().defaultBlockState();
+                BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(facade, facadeTintIndex);
+                if (source != null) {
+                    return source.colorInWorld(facade, level, pos);
                 }
             }
-        }
 
-        return 0xFFFFFF;
-    }
-
-    @Override
-    public int getColor(ItemStack stack, int tintIndex) {
-        var facadeData = stack.get(EIODataComponents.BLOCK_PAINT);
-        if (facadeData != null) {
-            var block = facadeData.paint();
-            return Minecraft.getInstance().getItemColors().getColor(block.asItem().getDefaultInstance(), tintIndex);
-        }
-
-        return 0;
-    }
-
-    public static int moveTintIndex(int original) {
-        return -original - 2;
-    }
-
-    public static int unmoveTintIndex(int original) {
-        if (original > 0) {
-            return original;
-        } else {
-            return -original - 2;
+            return -1;
         }
     }
 }

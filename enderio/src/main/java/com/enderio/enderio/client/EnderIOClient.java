@@ -5,7 +5,6 @@ import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.api.conduits.model.RegisterConduitModelModifiersEvent;
 import com.enderio.enderio.api.conduits.screen.RegisterConduitScreenTypesEvent;
-import com.enderio.enderio.api.soul.SoulBoundUtils;
 import com.enderio.enderio.api.travel.RegisterTravelRenderersEvent;
 import com.enderio.enderio.client.content.conduits.ConduitBundleExtension;
 import com.enderio.enderio.client.content.conduits.ConduitFacadeColor;
@@ -15,9 +14,6 @@ import com.enderio.enderio.client.content.conduits.gui.screen_type.EnergyConduit
 import com.enderio.enderio.client.content.conduits.gui.screen_type.FluidConduitScreenType;
 import com.enderio.enderio.client.content.conduits.gui.screen_type.ItemConduitScreenType;
 import com.enderio.enderio.client.content.conduits.gui.screen_type.RedstoneConduitScreenType;
-import com.enderio.enderio.client.content.conduits.model.ConduitItemModelLoader;
-import com.enderio.enderio.client.content.conduits.model.bundle.ConduitBundleGeometry;
-import com.enderio.enderio.client.content.conduits.model.facades.FacadeItemGeometry;
 import com.enderio.enderio.client.content.conduits.model.modifier.RedstoneConduitModelModifier;
 import com.enderio.enderio.client.content.enderface.EnderfaceRenderer;
 import com.enderio.enderio.client.content.filters.fluid.ClientEnderFluidFilterTooltip;
@@ -32,9 +28,7 @@ import com.enderio.enderio.client.content.filters.redstone.RedstoneCountFilterSc
 import com.enderio.enderio.client.content.filters.redstone.RedstoneDoubleChannelFilterScreen;
 import com.enderio.enderio.client.content.filters.redstone.RedstoneTimerFilterScreen;
 import com.enderio.enderio.client.content.filters.soul.ClientEnderSoulFilterTooltip;
-import com.enderio.enderio.client.content.fluid_tank.FluidTankBEWLR;
 import com.enderio.enderio.client.content.glass.GlassIconDecorator;
-import com.enderio.enderio.client.content.machines.IOOverlayBakedModel;
 import com.enderio.enderio.client.content.machines.gui.screen.AlloySmelterScreen;
 import com.enderio.enderio.client.content.machines.gui.screen.AttractorObeliskScreen;
 import com.enderio.enderio.client.content.machines.gui.screen.AversionObeliskScreen;
@@ -70,49 +64,53 @@ import com.enderio.enderio.client.content.machines.renderer.blockentity.ObeliskB
 import com.enderio.enderio.client.content.misc_blocks.EnderSkullRenderer;
 import com.enderio.enderio.client.content.paint.PaintedBlockColor;
 import com.enderio.enderio.client.content.paint.PaintedSandRenderer;
-import com.enderio.enderio.client.content.paint.model.PaintedBlockGeometry;
 import com.enderio.enderio.client.content.tools.ActiveGliderRenderLayer;
 import com.enderio.enderio.client.content.tools.CoordinateMenuScreen;
 import com.enderio.enderio.client.content.travel.TravelAnchorHud;
 import com.enderio.enderio.client.content.travel.TravelAnchorRenderer;
 import com.enderio.enderio.client.content.travel.TravelTargetRendering;
 import com.enderio.enderio.client.foundation.particle.RangeParticle;
-import com.enderio.enderio.content.conduits.probe.ConduitProbeItem;
 import com.enderio.enderio.content.filters.fluid.EnderFluidFilter;
 import com.enderio.enderio.content.filters.item.existing.ExistingItemFilter;
 import com.enderio.enderio.content.filters.item.general.EnderItemFilter;
 import com.enderio.enderio.content.filters.item.limited.LimitedItemFilter;
 import com.enderio.enderio.content.filters.soul.EnderSoulFilter;
-import com.enderio.enderio.content.fun.EnderiosItem;
 import com.enderio.enderio.content.misc_blocks.skull.EnderSkullBlock;
-import com.enderio.enderio.content.tools.vials.SoulVialItem;
-import com.enderio.enderio.content.tools.vials.VoidVialItem;
 import com.enderio.enderio.init.EIOBlockEntities;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOConduitTypes;
 import com.enderio.enderio.init.EIOEntities;
-import com.enderio.enderio.init.EIOFluids;
 import com.enderio.enderio.init.EIOItems;
 import com.enderio.enderio.init.EIOMenus;
 import com.enderio.enderio.init.EIOParticles;
 import com.enderio.enderio.init.EIOTravelTargets;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import com.enderio.enderio.client.content.conduits.model.ConduitItemModel;
+import com.enderio.enderio.client.content.conduits.model.bundle.ConduitBundleModel;
+import com.enderio.enderio.client.content.conduits.model.facades.FacadeItemModel;
+import com.enderio.enderio.client.content.fluid_tank.FluidTankContentsRenderer;
+import com.enderio.enderio.client.content.machines.IOOverlayBlockStateModel;
+import com.enderio.enderio.client.content.paint.model.PaintedBlockModel;
+import com.enderio.enderio.client.content.paint.model.PaintedItemModel;
+import com.enderio.enderio.client.content.tools.GliderModels;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
+import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderState;
+import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderer;
+import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+
+import java.util.List;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -127,26 +125,14 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.util.Lazy;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 @Mod(value = EnderIO.MOD_ID, dist = Dist.CLIENT)
 public class EnderIOClient {
 
-    private static final Map<Item, ModelResourceLocation> HANG_GLIDER_MODEL_LOCATION = new HashMap<>();
-    public static final Map<Item, BakedModel> GLIDER_MODELS = new HashMap<>();
-
-    public static final ModelResourceLocation TRAVEL_ANCHOR_BACKDROP_MODEL_LOCATION = ModelResourceLocation.standalone(
-        Identifier.fromNamespaceAndPath(EnderIOAPI.MOD_ID, "block/travel_anchor_backdrop")
-    );
 
     public EnderIOClient(ModContainer modContainer) {
         // TODO: Re-enable after config rework.
@@ -158,35 +144,6 @@ public class EnderIOClient {
         TravelTargetRendering.init();
         ConduitScreenTypes.init();
 
-        event.enqueueWork(() -> {
-            //switch to item model component in 1.21.2
-            ItemProperties.register(EIOItems.SOUL_VIAL.get(), SoulVialItem.FILLED_MODEL_PROPERTY,
-                (stack, level, player, seed) -> SoulBoundUtils.isBound(stack) ? 1 : 0);
-
-            ItemProperties.register(EIOItems.VOID_VIAL.get(), VoidVialItem.FILLED_MODEL_PROPERTY,
-                (stack, level, player, seed) -> VoidVialItem.isFilled(stack) ? 1 : 0);
-
-            ItemProperties.register(EIOItems.ENDERIOS.asItem(), EnderiosItem.INVERTED_PROPERTY,
-                (ClampedItemPropertyFunction) (itemStack, clientLevel, livingEntity, seed) -> {
-                    Component name = itemStack.get(DataComponents.CUSTOM_NAME);
-                    if (name != null && name.getContents() instanceof PlainTextContents literal && literal.text().equalsIgnoreCase("soiredne")) {
-                        return 1;
-                    }
-                    return 0;
-                });
-
-            // Register item property for conduit probe state switching
-            ItemProperties.register(EIOItems.CONDUIT_PROBE.get(), ConduitProbeItem.PROBE_STATE_PREDICATE,
-                (stack, level, player, seed) -> {
-                    ConduitProbeItem.State state = ConduitProbeItem.getState(stack);
-                    return state == ConduitProbeItem.State.COPY_PASTE ? 1.0f : 0.0f;
-                });
-
-            // Register fluid render types
-            for (var fluid : EIOFluids.FLUIDS.fluidsRegister().getEntries()) {
-                ItemBlockRenderTypes.setRenderLayer(fluid.get(), RenderType.translucent());
-            }
-        });
     }
 
     @SubscribeEvent
@@ -256,15 +213,15 @@ public class EnderIOClient {
         }
 
         event.registerBlockEntityRenderer(EIOBlockEntities.NIARD.get(), NiardBER::new);
-        event.registerBlockEntityRenderer(EIOBlockEntities.XP_OBELISK.get(), c -> new ObeliskBER(EIOItems.EXPERIENCE_ROD::get));
-        event.registerBlockEntityRenderer(EIOBlockEntities.INHIBITOR_OBELISK.get(), c -> new ObeliskBER(() -> Items.ENDER_PEARL));
-        event.registerBlockEntityRenderer(EIOBlockEntities.AVERSION_OBELISK.get(), c -> new ObeliskBER(EIOBlocks.ENDERMAN_HEAD::asItem));
-        event.registerBlockEntityRenderer(EIOBlockEntities.RELOCATOR_OBELISK.get(), c -> new ObeliskBER(() -> Items.PRISMARINE));
-        event.registerBlockEntityRenderer(EIOBlockEntities.ATTRACTOR_OBELISK.get(), c -> new ObeliskBER(EIOItems.ELECTROMAGNET::get));
-        event.registerBlockEntityRenderer(EIOBlockEntities.WEATHER_OBELISK.get(), c -> new ObeliskBER(() -> Items.FIREWORK_ROCKET));
+        event.registerBlockEntityRenderer(EIOBlockEntities.XP_OBELISK.get(), c -> new ObeliskBER(c, EIOItems.EXPERIENCE_ROD::get));
+        event.registerBlockEntityRenderer(EIOBlockEntities.INHIBITOR_OBELISK.get(), c -> new ObeliskBER(c, () -> Items.ENDER_PEARL));
+        event.registerBlockEntityRenderer(EIOBlockEntities.AVERSION_OBELISK.get(), c -> new ObeliskBER(c, EIOBlocks.ENDERMAN_HEAD::asItem));
+        event.registerBlockEntityRenderer(EIOBlockEntities.RELOCATOR_OBELISK.get(), c -> new ObeliskBER(c, () -> Items.PRISMARINE));
+        event.registerBlockEntityRenderer(EIOBlockEntities.ATTRACTOR_OBELISK.get(), c -> new ObeliskBER(c, EIOItems.ELECTROMAGNET::get));
+        event.registerBlockEntityRenderer(EIOBlockEntities.WEATHER_OBELISK.get(), c -> new ObeliskBER(c, () -> Items.FIREWORK_ROCKET));
 
         // TODO:  Custom model and BER for mind killer maybe?
-        event.registerBlockEntityRenderer(EIOBlockEntities.MIND_KILLER.get(), c -> new ObeliskBER(() -> Items.ZOMBIE_HEAD));
+        event.registerBlockEntityRenderer(EIOBlockEntities.MIND_KILLER.get(), c -> new ObeliskBER(c, () -> Items.ZOMBIE_HEAD));
 
         event.registerBlockEntityRenderer(EIOBlockEntities.FLUID_TANK.get(), FluidTankBER::new);
         event.registerBlockEntityRenderer(EIOBlockEntities.PRESSURIZED_FLUID_TANK.get(), FluidTankBER::new);
@@ -275,10 +232,10 @@ public class EnderIOClient {
     }
 
     @SubscribeEvent
-    public static void registerBlockColorHandlers(RegisterColorHandlersEvent.Block event) {
-        event.register(ConduitFacadeColor.INSTANCE, EIOBlocks.CONDUIT_BUNDLE.get());
+    public static void registerBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(ConduitFacadeColor.tintSources(), EIOBlocks.CONDUIT_BUNDLE.get());
 
-        event.register(PaintedBlockColor.INSTANCE,
+        event.register(PaintedBlockColor.tintSources(),
             EIOBlocks.PAINTED_FENCE.get(),
             EIOBlocks.PAINTED_FENCE_GATE.get(),
             EIOBlocks.PAINTED_SAND.get(),
@@ -293,60 +250,19 @@ public class EnderIOClient {
 
         for (var glassBlocks : EIOBlocks.GLASS_BLOCKS.values()) {
             for (var entry : glassBlocks.COLORS.entrySet()) {
-                event.register((state, level, pos, tintIndex) -> entry.getKey().getMapColor().col, entry.getValue().get());
+                int color = entry.getKey().getMapColor().col;
+                event.register(List.of(state -> color), entry.getValue().get());
             }
         }
+        // Item tints are data driven since 26.x (glass items: "minecraft:constant" tints, painted items and facades
+        // are tinted by their item models).
     }
 
     @SubscribeEvent
-    public static void registerItemColorHandlers(RegisterColorHandlersEvent.Item event) {
-        event.register(ConduitFacadeColor.INSTANCE,
-            EIOItems.CONDUIT_FACADE.get(),
-            EIOItems.TRANSPARENT_CONDUIT_FACADE.get(),
-            EIOItems.HARDENED_CONDUIT_FACADE.get(),
-            EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE.get());
-
-        event.register(PaintedBlockColor.INSTANCE,
-            EIOBlocks.PAINTED_FENCE.get(),
-            EIOBlocks.PAINTED_FENCE_GATE.get(),
-            EIOBlocks.PAINTED_SAND.get(),
-            EIOBlocks.PAINTED_STAIRS.get(),
-            EIOBlocks.PAINTED_CRAFTING_TABLE.get(),
-            EIOBlocks.PAINTED_REDSTONE_BLOCK.get(),
-            EIOBlocks.PAINTED_TRAPDOOR.get(),
-            EIOBlocks.PAINTED_WOODEN_PRESSURE_PLATE.get(),
-            EIOBlocks.PAINTED_SLAB.get(),
-            EIOBlocks.PAINTED_GLOWSTONE.get(),
-            EIOBlocks.PAINTED_WALL.get());
-
-        for (var glassBlocks : EIOBlocks.GLASS_BLOCKS.values()) {
-            for (var entry : glassBlocks.COLORS.entrySet()) {
-                event.register((stack, tintIndex) -> entry.getKey().getMapColor().col, entry.getValue().asItem());
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void additionalModels(ModelEvent.RegisterAdditional event) {
-        Set<Identifier> gliderModels = Minecraft.getInstance()
-                .getResourceManager()
-                .listResources("models/enderio_glider", rl -> rl.getPath().endsWith(".json"))
-                .keySet();
-
-        for (Identifier gliderModelPath : gliderModels) {
-            Optional<Item> gliderItem = findGliderForModelRL(gliderModelPath);
-            if (gliderItem.isPresent()) {
-                Identifier modelLookupLocation = Identifier
-                        .fromNamespaceAndPath(gliderModelPath.getNamespace(), gliderModelPath.getPath()
-                                .substring("models/".length(), gliderModelPath.getPath().length() - 5));
-
-                ModelResourceLocation modelLocation = ModelResourceLocation.standalone(modelLookupLocation);
-                event.register(modelLocation);
-                HANG_GLIDER_MODEL_LOCATION.put(gliderItem.get(), modelLocation);
-            }
-        }
-
-        event.register(TRAVEL_ANCHOR_BACKDROP_MODEL_LOCATION);
+    public static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
+        GliderModels.register(event);
+        event.register(TravelAnchorRenderer.BACKDROP_MODEL,
+            SimpleUnbakedStandaloneModel.simpleModelWrapper(TravelAnchorRenderer.BACKDROP_MODEL_ID));
     }
 
     @SubscribeEvent
@@ -362,23 +278,24 @@ public class EnderIOClient {
 
     @SubscribeEvent
     public static void addLayers(EntityRenderersEvent.AddLayers event) {
-        for (var skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof PlayerRenderer playerRenderer) {
+        for (PlayerModelType skin : PlayerModelType.values()) {
+            var playerRenderer = event.getPlayerRenderer(skin);
+            if (playerRenderer != null) {
                 playerRenderer.addLayer(new ActiveGliderRenderLayer(playerRenderer));
             }
         }
     }
 
     @SubscribeEvent
-    public static void bakingCompleted(ModelEvent.BakingCompleted event) {
-        GLIDER_MODELS.clear();
-        HANG_GLIDER_MODEL_LOCATION.forEach((item, modelRL) -> {
-            BakedModel bakedModel = event.getModels().get(modelRL);
-            if (bakedModel != null) {
-                GLIDER_MODELS.put(item, bakedModel);
+    public static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
+        event.registerAvatarEntityModifier(new AvatarRenderStateModifier() {
+            @Override
+            public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState renderState) {
+                if (avatar instanceof Player player) {
+                    ActiveGliderRenderLayer.extract(player, renderState);
+                }
             }
         });
-        HANG_GLIDER_MODEL_LOCATION.clear();
     }
 
     @SubscribeEvent
@@ -386,19 +303,28 @@ public class EnderIOClient {
         event.registerSpriteSet(EIOParticles.RANGE_PARTICLE.get(), RangeParticle.Provider::new);
     }
 
-    private static Optional<Item> findGliderForModelRL(Identifier rl) {
-        String namespace = rl.getNamespace();
-        String path = rl.getPath().substring("models/enderio_glider/".length(), rl.getPath().length() - 5);
-        return Optional.of(BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(namespace, path)));
+    @SubscribeEvent
+    public static void registerBlockStateModels(RegisterBlockStateModels event) {
+        event.registerModel(PaintedBlockModel.ID, PaintedBlockModel.Unbaked.MAP_CODEC);
+        event.registerModel(IOOverlayBlockStateModel.ID, IOOverlayBlockStateModel.Unbaked.MAP_CODEC);
+        event.registerModel(ConduitBundleModel.ID, ConduitBundleModel.Unbaked.MAP_CODEC);
     }
 
     @SubscribeEvent
-    public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(EnderIO.rl("painted_block"), new PaintedBlockGeometry.Loader());
-        event.register(EnderIO.rl("io_overlay"), new IOOverlayBakedModel.Loader());
-        event.register(EnderIO.rl("conduit"), new ConduitBundleGeometry.Loader());
-        event.register(EnderIO.rl("conduit_item"), new ConduitItemModelLoader());
-        event.register(EnderIO.rl("facades_item"), new FacadeItemGeometry.Loader());
+    public static void registerPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event) {
+        event.register(BlockSceneRenderState.class, BlockSceneRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerItemModels(RegisterItemModelsEvent event) {
+        event.register(PaintedItemModel.ID, PaintedItemModel.Unbaked.MAP_CODEC);
+        event.register(ConduitItemModel.ID, ConduitItemModel.Unbaked.MAP_CODEC);
+        event.register(FacadeItemModel.ID, FacadeItemModel.Unbaked.MAP_CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerSpecialModelRenderers(RegisterSpecialModelRendererEvent event) {
+        event.register(EnderIO.rl("fluid_tank_contents"), FluidTankContentsRenderer.Unbaked.MAP_CODEC);
     }
 
     @SubscribeEvent
@@ -409,10 +335,8 @@ public class EnderIOClient {
 
     @SubscribeEvent
     public static void registerEnderSkulls(EntityRenderersEvent.CreateSkullModels event) {
-        event.registerSkullModel(EnderSkullBlock.EIOSkulls.ENDERMAN, new EnderSkullRenderer.EnderSkullModel(
-                event.getEntityModelSet().bakeLayer(EnderSkullRenderer.ENDER_SKULL)));
-        SkullBlockRenderer.SKIN_BY_TYPE.put(EnderSkullBlock.EIOSkulls.ENDERMAN,
-                Identifier.withDefaultNamespace("textures/entity/enderman/enderman.png"));
+        event.registerSkullModel(EnderSkullBlock.EIOSkulls.ENDERMAN, EnderSkullRenderer.ENDER_SKULL,
+                EnderSkullRenderer.EnderSkullModel::new, EnderSkullRenderer.TEXTURE);
     }
 
     @SubscribeEvent
@@ -423,16 +347,6 @@ public class EnderIOClient {
     @SubscribeEvent
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerBlock(ConduitBundleExtension.INSTANCE, EIOBlocks.CONDUIT_BUNDLE);
-
-        event.registerItem(new IClientItemExtensions() {
-            // Minecraft can be null during datagen
-            final Lazy<BlockEntityWithoutLevelRenderer> renderer = Lazy.of(() -> FluidTankBEWLR.INSTANCE);
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return renderer.get();
-            }
-        }, EIOBlocks.FLUID_TANK.asItem(), EIOBlocks.PRESSURIZED_FLUID_TANK.asItem());
     }
 
     @SubscribeEvent

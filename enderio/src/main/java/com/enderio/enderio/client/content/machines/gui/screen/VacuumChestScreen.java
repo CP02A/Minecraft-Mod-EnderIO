@@ -55,9 +55,9 @@ public class VacuumChestScreen extends MachineScreen<VacuumChestMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.text(font, FiltersLang.GUI_FILTER, 8, 74, 4210752, false);
-        guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 8 - font.width(MachinesLang.RANGE), 74, 4210752, false);
-        guiGraphics.text(font, menu.getRange() + "", imageWidth - 8 - 8 - 10, 90, 0, false);
+        guiGraphics.text(font, FiltersLang.GUI_FILTER, 8, 74, 0xFF404040, false);
+        guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 8 - font.width(MachinesLang.RANGE), 74, 0xFF404040, false);
+        guiGraphics.text(font, menu.getRange() + "", imageWidth - 8 - 8 - 10, 90, 0xFF000000, false);
         super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 }

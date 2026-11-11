@@ -47,12 +47,7 @@ public class CapacitorEnergyWidget extends EnergyWidget {
         for (String s :split) {
             list.add(Component.literal(s.stripLeading().stripTrailing()));
         }
-
-        PoseStack pose = guiGraphics.pose();
-        pose.pushMatrix();
-        pose.translate(0,0,1);
         guiGraphics.setComponentTooltipForNextFrame(minecraft.font, list, mouseX, mouseY);
-        pose.popMatrix();
     }
 
     public void renderCapacitor(GuiGraphicsExtractor guiGraphics) {
@@ -68,11 +63,9 @@ public class CapacitorEnergyWidget extends EnergyWidget {
 
         //noinspection IntegerDivisionInFloatingPointContext
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS, x, y + height/2 + 6, 160 + tick / 10 * 9, 128, width, height, 256, 256);
-        RenderSystem.setShaderColor(1,1,1, 100/255f);
-        RenderSystem.enableBlend();
+        // Faded capacitor: GUI items cannot be drawn translucent any more, so cover it with a translucent fill.
         guiGraphics.fakeItem(CAPACITOR, x - 4, y + height/2 + 25);
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderColor(1,1,1, 1);
+        guiGraphics.fill(x - 4, y + height/2 + 25, x + 12, y + height/2 + 41, 0x9C8B8B8B);
 
     }
 }

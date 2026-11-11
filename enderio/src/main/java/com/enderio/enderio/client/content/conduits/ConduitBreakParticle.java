@@ -1,12 +1,14 @@
 package com.enderio.enderio.client.content.conduits;
 
+import com.enderio.enderio.client.foundation.ClientSprites;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.particle.SingleQuadParticle;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.content.conduits.bundle.ConduitShape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,17 +21,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-public class ConduitBreakParticle extends TextureSheetParticle {
+public class ConduitBreakParticle extends SingleQuadParticle {
     private final BlockPos pos;
     private final float uo;
     private final float vo;
 
     public ConduitBreakParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed,
             double zSpeed, BlockPos pos, Identifier texture) {
-        super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(level, x, y, z, xSpeed, ySpeed, zSpeed, ClientSprites.block(texture));
         this.pos = pos;
-        this.setSprite(
-                Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(texture));
         this.gravity = 1.0F;
         this.rCol = 0.6F;
         this.gCol = 0.6F;
@@ -40,8 +40,9 @@ public class ConduitBreakParticle extends TextureSheetParticle {
         this.vo = this.random.nextFloat() * 3.0F;
     }
 
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.TERRAIN_SHEET;
+    @Override
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE_TERRAIN;
     }
 
     protected float getU0() {
@@ -60,9 +61,10 @@ public class ConduitBreakParticle extends TextureSheetParticle {
         return this.sprite.getV((this.vo + 1.0F) / 4.0F);
     }
 
-    public int getLightColor(float partialTick) {
-        int i = super.getLightColor(partialTick);
-        return i == 0 && this.level.hasChunkAt(this.pos) ? LevelRenderer.getLightColor(this.level, this.pos) : i;
+    @Override
+    protected int getLightCoords(float partialTick) {
+        int i = super.getLightCoords(partialTick);
+        return i == 0 && this.level.hasChunkAt(this.pos) ? LightCoordsUtil.getLightCoords(this.level, this.pos) : i;
     }
 
     public static void addDestroyEffects(BlockPos pos, BlockState state, Conduit<?, ?> conduit) {

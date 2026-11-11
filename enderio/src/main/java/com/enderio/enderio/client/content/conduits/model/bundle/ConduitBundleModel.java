@@ -1,23 +1,28 @@
 package com.enderio.enderio.client.content.conduits.model.bundle;
 
 import com.enderio.core.common.util.Area;
-import com.enderio.core.data.model.ModelHelper;
+import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.model.ConduitModelModifier;
-import com.enderio.enderio.client.content.conduits.model.ConduitTextureEmissiveQuadTransformer;
+import com.enderio.enderio.client.content.conduits.ConduitFacadeColor;
 import com.enderio.enderio.client.content.conduits.model.facades.ClientFacadeVisibility;
 import com.enderio.enderio.client.content.conduits.model.modifier.ConduitModelModifiers;
-import com.enderio.enderio.client.foundation.model.BoxTextureQuadTransformer;
-import com.enderio.enderio.client.foundation.model.ColorQuadTransformer;
+import com.enderio.enderio.client.foundation.ClientSprites;
+import com.enderio.enderio.client.foundation.model.Quads;
 import com.enderio.enderio.content.conduits.OffsetHelper;
 import com.mojang.math.Axis;
 import com.mojang.math.Transformation;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.SimpleModelWrapper;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -25,16 +30,11 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.client.model.QuadTransformers;
+import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
+import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
 import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -46,193 +46,273 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.*;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.BOX;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_CONNECTION;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_CONNECTION_BOX;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_CONNECTOR;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_CORE;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_IO_IN;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_IO_IN_OUT;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_IO_OUT;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.CONDUIT_IO_REDSTONE;
+import static com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels.modelOf;
 
-public class ConduitBundleModel implements IDynamicBakedModel {
-    public static final ModelProperty<ModelData> FACADE_MODEL_DATA = new ModelProperty<>();
+/**
+ * Block state model of the conduit bundle. Assembles connections, cores and IO markers from the standalone models in
+ * {@link com.enderio.enderio.client.content.conduits.model.ConduitAdditionalModels}, driven by the
+ * {@link ConduitBundleRenderState} in the block entity's model data, and adds the facade's model.
+ * <p>
+ * Blockstate JSON: {@code {"variants": {"": {"type": "enderio:conduit"}}}}. Replaces the 1.21 {@code enderio:conduit}
+ * block model loader and the {@code AddSectionGeometryEvent} facade renderer.
+ * <p>
+ * Tint indices: 0-15 are dye colours (IO channels), {@link ConduitFacadeColor#FACADE_TINT_OFFSET}+ are the facade's.
+ */
+public class ConduitBundleModel implements DynamicBlockStateModel {
+    public static final Identifier ID = EnderIO.rl("conduit");
 
-    private static final ChunkRenderTypeSet CUTOUT_SET = ChunkRenderTypeSet.of(RenderType.cutout());
+    /**
+     * Alpha of facades while they are hidden (e.g. while holding a yeta wrench).
+     */
+    private static final int HIDDEN_FACADE_COLOR = 0x55FFFFFF;
 
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
-            ModelData extraData, @Nullable RenderType renderType) {
+    /**
+     * Collects quads per cull face.
+     */
+    private static final class QuadSink {
+        private final QuadCollection.Builder builder = new QuadCollection.Builder();
+        private boolean empty = true;
 
-        List<BakedQuad> quads = new ArrayList<>();
-        ConduitBundleRenderState bundleState = extraData.get(ConduitBundleRenderState.PROPERTY);
-
-        if (bundleState != null) {
-            // If the facade should hide the conduits, escape early.
-            if (ClientFacadeVisibility.areFacadesVisible() && bundleState.hasFacade() && bundleState.doesFacadeHideConduits()) {
-                return quads;
+        void add(@Nullable BlockStateModelPart part, Quads.Transform transform, @Nullable Transformation rotation) {
+            if (part == null) {
+                return;
             }
 
-            Direction.Axis axis = bundleState.mainAxis();
-            Map<Holder<Conduit<?, ?>>, List<Vec3i>> offsets = new HashMap<>();
-
-            for (Direction direction : Direction.values()) {
-                boolean isEnd = bundleState.isConnectionEndpoint(direction);
-                Direction preRotation = rotateDirection(direction, side);
-                IQuadTransformer rotation = QuadTransformers.applying(rotateTransformation(direction));
-
-                if (isEnd) {
-                    quads.addAll(rotation.process(
-                            modelOf(CONDUIT_CONNECTOR).getQuads(state, preRotation, rand, extraData, renderType)));
-                }
-
-                var connectedTypes = bundleState.getConnectedConduits(direction);
-                for (int i = 0; i < connectedTypes.size(); i++) {
-                    Holder<Conduit<?, ?>> conduit = connectedTypes.get(i);
-                    CompoundTag extraWorldData = bundleState.getExtraWorldData(conduit);
-
-                    Vec3i offset = OffsetHelper.translationFor(direction.getAxis(),
-                            OffsetHelper.offsetConduit(i, connectedTypes.size()));
-                    offsets.computeIfAbsent(conduit, ignored -> new ArrayList<>()).add(offset);
-                    IQuadTransformer rotationTranslation = rotation
-                            .andThen(QuadTransformers.applying(translateTransformation(offset)));
-                    quads.addAll(new ConduitTextureEmissiveQuadTransformer(sprite(bundleState.getTexture(conduit)), 0)
-                            .andThen(rotationTranslation)
-                            .process(modelOf(CONDUIT_CONNECTION).getQuads(state, preRotation, rand, extraData,
-                                    renderType)));
-
-                    ConduitModelModifier conduitModelModifier = ConduitModelModifiers
-                            .getModifier(conduit.value().type());
-                    if (conduitModelModifier != null) {
-                        quads.addAll(rotationTranslation.process(conduitModelModifier.createConnectionQuads(conduit,
-                                extraWorldData, side, direction, rand, renderType)));
-                    }
-
-                    if (isEnd) {
-                        quads.addAll(rotationTranslation.process(modelOf(CONDUIT_CONNECTION_BOX).getQuads(state,
-                                preRotation, rand, extraData, renderType)));
-
-                        var connectionState = bundleState.getConnectionState(direction, conduit);
-                        if (connectionState != null) {
-                            IQuadTransformer color = rotationTranslation.andThen(new ColorQuadTransformer(
-                                    connectionState.inputChannel(), connectionState.outputChannel()));
-
-                            BakedModel model = null;
-                            if (connectionState.canInput() && connectionState.canOutput()) {
-                                model = modelOf(CONDUIT_IO_IN_OUT);
-                            } else if (connectionState.canInput()) {
-                                model = modelOf(CONDUIT_IO_IN);
-                            } else if (connectionState.canOutput()) {
-                                model = modelOf(CONDUIT_IO_OUT);
-                            }
-
-                            if (model != null) {
-                                quads.addAll(
-                                        color.process(model.getQuads(state, preRotation, rand, extraData, renderType)));
-                            }
-
-                            // TODO: Need support for dual-color redstone control.
-                            if (connectionState.isRedstoneSensitive()) {
-                                quads.addAll(rotationTranslation
-                                        .andThen(new ColorQuadTransformer(null, connectionState.redstoneChannel()))
-                                        .process(modelOf(CONDUIT_IO_REDSTONE).getQuads(state, preRotation, rand,
-                                                extraData, renderType)));
-
-                                // TODO: Use this to render two redstone signal colours?
-//                                // Shrink the size
-//                                var scale = new Vector3f(1, 0.5f, 1);
-//
-//                                // move into position
-//                                var transformation = new Transformation(new Vector3f(0, 4 / 32f, 0), null, scale, null);
-//                                var transformation1 = new Transformation(new Vector3f(0, 5 / 32f, 0), null, scale, null);
-//
-//                                quads.addAll(QuadTransformers.applying(transformation)
-//                                    .andThen(rotationTranslation)
-//                                    .andThen(new ColorQuadTransformer(null, connectionState.extractRedstoneChannel()))
-//                                    .process(modelOf(CONDUIT_IO_REDSTONE).getQuads(state, preRotation, rand,
-//                                        extraData, renderType)));
-//
-//                                quads.addAll(QuadTransformers.applying(transformation1)
-//                                        .andThen(rotationTranslation)
-////                                        .andThen(QuadTransformers.applying(translateTransformation(normal.mul(-1 / 16f))))
-//                                        .andThen(new ColorQuadTransformer(null, DyeColor.GREEN))
-//                                        .process(modelOf(CONDUIT_IO_REDSTONE).getQuads(state, preRotation, rand,
-//                                                extraData, renderType)));
-                            }
-                        }
-                    }
-                }
+            for (BakedQuad quad : part.getQuads(null)) {
+                builder.addUnculledFace(transform.apply(quad));
+                empty = false;
             }
 
-            var allTypes = bundleState.conduits();
-            @Nullable
-            Area box = null;
-            Map<Holder<Conduit<?, ?>>, Integer> notRendered = new HashMap<>();
-            List<Holder<Conduit<?, ?>>> rendered = new ArrayList<>();
-            for (int i = 0; i < allTypes.size(); i++) {
-                var type = allTypes.get(i);
-                @Nullable
-                List<Vec3i> offsetsForType = offsets.get(type);
-                if (offsetsForType != null) {
-                    // all are pointing to the same xyz reference meaning that we can draw the core
-                    if (offsetsForType.stream().distinct().count() == 1) {
-                        rendered.add(type);
-                    } else {
-                        if (box == null) {
-                            box = new Area(offsetsForType.toArray(new Vec3i[0]));
-                        } else {
-                            offsetsForType.forEach(box::makeContain);
-                        }
-                    }
-                } else {
-                    notRendered.put(type, i);
-                }
-            }
-
-            Set<Vec3i> duplicateFinder = new HashSet<>();
-            // rendered have only one distinct pos, so I can safely assume get(0) is valid
-            List<Vec3i> duplicatePositions = rendered.stream()
-                    .map(offsets::get)
-                    .map(List::getFirst)
-                    .filter(n -> !duplicateFinder.add(n))
-                    .toList();
-            for (Vec3i duplicatePosition : duplicatePositions) {
-                if (box == null) {
-                    box = new Area(duplicatePosition);
-                } else {
-                    box.makeContain(duplicatePosition);
-                }
-            }
-            for (Holder<Conduit<?, ?>> toRender : rendered) {
-                List<Vec3i> offsetsForType = offsets.get(toRender);
-                if (box == null || !box.contains(offsetsForType.getFirst())) {
-                    quads.addAll(new ConduitTextureEmissiveQuadTransformer(sprite(bundleState.getTexture(toRender)), 0)
-                            .andThen(QuadTransformers.applying(translateTransformation(offsetsForType.getFirst())))
-                            .process(modelOf(CONDUIT_CORE).getQuads(state, side, rand, extraData, renderType)));
-                }
-            }
-
-            if (box != null) {
-                for (Map.Entry<Holder<Conduit<?, ?>>, Integer> notRenderedEntry : notRendered.entrySet()) {
-                    Vec3i offset = OffsetHelper.translationFor(axis,
-                            OffsetHelper.offsetConduit(notRenderedEntry.getValue(), allTypes.size()));
-                    if (!box.contains(offset)) {
-                        quads.addAll(new ConduitTextureEmissiveQuadTransformer(
-                                sprite(bundleState.getTexture(notRenderedEntry.getKey())), 0)
-                                        .andThen(QuadTransformers.applying(translateTransformation(offset)))
-                                        .process(modelOf(CONDUIT_CORE).getQuads(state, side, rand, extraData,
-                                                renderType)));
-                    }
-                }
-
-                quads.addAll(new BoxTextureQuadTransformer(box.size())
-                        .andThen(QuadTransformers.applying(translateTransformation(box.getMin())))
-                        .process(modelOf(BOX).getQuads(state, side, rand, extraData, renderType)));
-            } else {
-                for (Map.Entry<Holder<Conduit<?, ?>>, Integer> notRenderedEntry : notRendered.entrySet()) {
-                    quads.addAll(new ConduitTextureEmissiveQuadTransformer(
-                            sprite(bundleState.getTexture(notRenderedEntry.getKey())), 0).andThen(
-                                    QuadTransformers.applying(translateTransformation(OffsetHelper.translationFor(axis,
-                                            OffsetHelper.offsetConduit(notRenderedEntry.getValue(), allTypes.size())))))
-                                    .process(modelOf(CONDUIT_CORE).getQuads(state, side, rand, extraData, renderType)));
+            for (Direction side : Direction.values()) {
+                Direction target = rotation == null ? side : Direction.rotate(rotation.getMatrix(), side);
+                for (BakedQuad quad : part.getQuads(side)) {
+                    builder.addCulledFace(target, transform.apply(quad));
+                    empty = false;
                 }
             }
         }
 
-        return quads;
+        void addUnculled(List<BakedQuad> quads, Quads.Transform transform) {
+            for (BakedQuad quad : quads) {
+                builder.addUnculledFace(transform.apply(quad));
+                empty = false;
+            }
+        }
+    }
+
+    @Override
+    public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
+            List<BlockStateModelPart> parts) {
+        ModelData data = level.getModelData(pos);
+        ConduitBundleRenderState bundleState = data.get(ConduitBundleRenderState.PROPERTY);
+        if (bundleState == null) {
+            return;
+        }
+
+        boolean facadesVisible = ClientFacadeVisibility.areFacadesVisible();
+        if (bundleState.hasFacade()) {
+            addFacade(level, pos, bundleState.facade(), random, facadesVisible, parts);
+
+            // If the facade should hide the conduits, escape early.
+            if (facadesVisible && bundleState.doesFacadeHideConduits()) {
+                return;
+            }
+        }
+
+        QuadSink sink = new QuadSink();
+        addConduits(bundleState, random, sink);
+        if (!sink.empty) {
+            parts.add(new SimpleModelWrapper(sink.builder.build(), true, particleMaterial(level, pos, state)));
+        }
+    }
+
+    private static void addFacade(BlockAndTintGetter level, BlockPos pos, BlockState facade, RandomSource random,
+            boolean visible, List<BlockStateModelPart> parts) {
+        BlockStateModel facadeModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(facade);
+        List<BlockStateModelPart> facadeParts = new ArrayList<>();
+        facadeModel.collectParts(level, pos, facade, random, facadeParts);
+
+        Quads.Transform transform = Quads.tintIndex(i -> i < 0 ? i : ConduitFacadeColor.moveTintIndex(i));
+        if (!visible) {
+            transform = transform.andThen(Quads.color(HIDDEN_FACADE_COLOR))
+                    .andThen(quad -> Quads.withMaterial(quad,
+                            Quads.withLayer(quad.materialInfo(), ChunkSectionLayer.TRANSLUCENT)));
+        }
+
+        for (BlockStateModelPart facadePart : facadeParts) {
+            QuadSink sink = new QuadSink();
+            sink.add(facadePart, transform, null);
+            parts.add(new SimpleModelWrapper(sink.builder.build(), facadePart.useAmbientOcclusion(),
+                    facadePart.particleMaterial()));
+        }
+    }
+
+    private static void addConduits(ConduitBundleRenderState bundleState, RandomSource rand, QuadSink sink) {
+        Direction.Axis axis = bundleState.mainAxis();
+        Map<Holder<Conduit<?, ?>>, List<Vec3i>> offsets = new HashMap<>();
+
+        for (Direction direction : Direction.values()) {
+            boolean isEnd = bundleState.isConnectionEndpoint(direction);
+            Transformation rotationTransformation = rotateTransformation(direction);
+            Quads.Transform rotation = Quads.transform(rotationTransformation);
+
+            if (isEnd) {
+                sink.add(modelOf(CONDUIT_CONNECTOR), rotation, rotationTransformation);
+            }
+
+            var connectedTypes = bundleState.getConnectedConduits(direction);
+            for (int i = 0; i < connectedTypes.size(); i++) {
+                Holder<Conduit<?, ?>> conduit = connectedTypes.get(i);
+                CompoundTag extraWorldData = bundleState.getExtraWorldData(conduit);
+
+                Vec3i offset = OffsetHelper.translationFor(direction.getAxis(),
+                        OffsetHelper.offsetConduit(i, connectedTypes.size()));
+                offsets.computeIfAbsent(conduit, ignored -> new ArrayList<>()).add(offset);
+                Quads.Transform rotationTranslation = rotation
+                        .andThen(Quads.transform(translateTransformation(offset)));
+                sink.add(modelOf(CONDUIT_CONNECTION),
+                        Quads.retexture(ClientSprites.block(bundleState.getTexture(conduit))).andThen(rotationTranslation),
+                        rotationTransformation);
+
+                ConduitModelModifier conduitModelModifier = ConduitModelModifiers.getModifier(conduit.value().type());
+                if (conduitModelModifier != null) {
+                    sink.addUnculled(conduitModelModifier.createConnectionQuads(conduit, extraWorldData, null,
+                            direction, rand), rotationTranslation);
+                }
+
+                if (isEnd) {
+                    sink.add(modelOf(CONDUIT_CONNECTION_BOX), rotationTranslation, rotationTransformation);
+
+                    var connectionState = bundleState.getConnectionState(direction, conduit);
+                    if (connectionState != null) {
+                        Quads.Transform color = rotationTranslation.andThen(
+                                channelColors(connectionState.inputChannel(), connectionState.outputChannel()));
+
+                        Identifier model = null;
+                        if (connectionState.canInput() && connectionState.canOutput()) {
+                            model = CONDUIT_IO_IN_OUT;
+                        } else if (connectionState.canInput()) {
+                            model = CONDUIT_IO_IN;
+                        } else if (connectionState.canOutput()) {
+                            model = CONDUIT_IO_OUT;
+                        }
+
+                        if (model != null) {
+                            sink.add(modelOf(model), color, rotationTransformation);
+                        }
+
+                        // TODO: Need support for dual-color redstone control.
+                        if (connectionState.isRedstoneSensitive()) {
+                            sink.add(modelOf(CONDUIT_IO_REDSTONE),
+                                    rotationTranslation.andThen(channelColors(null, connectionState.redstoneChannel())),
+                                    rotationTransformation);
+                        }
+                    }
+                }
+            }
+        }
+
+        var allTypes = bundleState.conduits();
+        @Nullable
+        Area box = null;
+        Map<Holder<Conduit<?, ?>>, Integer> notRendered = new HashMap<>();
+        List<Holder<Conduit<?, ?>>> rendered = new ArrayList<>();
+        for (int i = 0; i < allTypes.size(); i++) {
+            var type = allTypes.get(i);
+            @Nullable
+            List<Vec3i> offsetsForType = offsets.get(type);
+            if (offsetsForType != null) {
+                // all are pointing to the same xyz reference meaning that we can draw the core
+                if (offsetsForType.stream().distinct().count() == 1) {
+                    rendered.add(type);
+                } else {
+                    if (box == null) {
+                        box = new Area(offsetsForType.toArray(new Vec3i[0]));
+                    } else {
+                        offsetsForType.forEach(box::makeContain);
+                    }
+                }
+            } else {
+                notRendered.put(type, i);
+            }
+        }
+
+        Set<Vec3i> duplicateFinder = new HashSet<>();
+        // rendered have only one distinct pos, so I can safely assume get(0) is valid
+        List<Vec3i> duplicatePositions = rendered.stream()
+                .map(offsets::get)
+                .map(List::getFirst)
+                .filter(n -> !duplicateFinder.add(n))
+                .toList();
+        for (Vec3i duplicatePosition : duplicatePositions) {
+            if (box == null) {
+                box = new Area(duplicatePosition);
+            } else {
+                box.makeContain(duplicatePosition);
+            }
+        }
+
+        for (Holder<Conduit<?, ?>> toRender : rendered) {
+            List<Vec3i> offsetsForType = offsets.get(toRender);
+            if (box == null || !box.contains(offsetsForType.getFirst())) {
+                addCore(bundleState, toRender, offsetsForType.getFirst(), sink);
+            }
+        }
+
+        if (box != null) {
+            for (Map.Entry<Holder<Conduit<?, ?>>, Integer> notRenderedEntry : notRendered.entrySet()) {
+                Vec3i offset = OffsetHelper.translationFor(axis,
+                        OffsetHelper.offsetConduit(notRenderedEntry.getValue(), allTypes.size()));
+                if (!box.contains(offset)) {
+                    addCore(bundleState, notRenderedEntry.getKey(), offset, sink);
+                }
+            }
+
+            sink.add(modelOf(BOX), boxTexture(box.size())
+                    .andThen(Quads.transform(translateTransformation(box.getMin()))), null);
+        } else {
+            for (Map.Entry<Holder<Conduit<?, ?>>, Integer> notRenderedEntry : notRendered.entrySet()) {
+                addCore(bundleState, notRenderedEntry.getKey(), OffsetHelper.translationFor(axis,
+                        OffsetHelper.offsetConduit(notRenderedEntry.getValue(), allTypes.size())), sink);
+            }
+        }
+    }
+
+    private static void addCore(ConduitBundleRenderState bundleState, Holder<Conduit<?, ?>> conduit, Vec3i offset,
+            QuadSink sink) {
+        sink.add(modelOf(CONDUIT_CORE), Quads.retexture(ClientSprites.block(bundleState.getTexture(conduit)))
+                .andThen(Quads.transform(translateTransformation(offset))), null);
+    }
+
+    /**
+     * Maps the IO model tint indices (0 = extract, 1 = insert) to dye colour tint indices.
+     */
+    private static Quads.Transform channelColors(@Nullable DyeColor insert, @Nullable DyeColor extract) {
+        return Quads.tintIndex(tint -> {
+            if (tint == 0 && extract != null) {
+                return extract.ordinal();
+            } else if (tint == 1 && insert != null) {
+                return insert.ordinal();
+            }
+            return tint;
+        });
+    }
+
+    /**
+     * Scales the 1x1x1 box model to cover several conduit offsets.
+     */
+    private static Quads.Transform boxTexture(Vec3i toSize) {
+        return Quads.transform(new Transformation(null, null, new Vector3f(toSize.getX(), toSize.getY(), toSize.getZ()), null))
+                .andThen(Quads.transform(new Transformation(new Vector3f(6.5f / 16, 6.5f / 16, 6.5f / 16), null, null, null)));
     }
 
     /**
@@ -284,85 +364,54 @@ public class ConduitBundleModel implements IDynamicBakedModel {
     }
 
     @Override
-    public boolean useAmbientOcclusion() {
-        return true;
+    public Material.Baked particleMaterial() {
+        return new Material.Baked(ClientSprites.missing(), false);
     }
 
     @Override
-    public boolean isGui3d() {
-        return false;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return false;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon() {
-        return ModelHelper.getMissingTexture();
-    }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon(ModelData data) {
-        // This is only used for facades.
-        ConduitBundleRenderState bundleState = data.get(ConduitBundleRenderState.PROPERTY);
-
+    public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        ConduitBundleRenderState bundleState = level.getModelData(pos).get(ConduitBundleRenderState.PROPERTY);
         if (bundleState == null) {
-            return ModelHelper.getMissingTexture();
+            return particleMaterial();
         }
 
         if (bundleState.hasFacade() && ClientFacadeVisibility.areFacadesVisible()) {
             return Minecraft.getInstance()
-                    .getBlockRenderer()
-                    .getBlockModel(bundleState.facade())
-                    .getParticleIcon(data.get(FACADE_MODEL_DATA));
+                    .getModelManager()
+                    .getBlockStateModelSet()
+                    .get(bundleState.facade())
+                    .particleMaterial(level, pos, bundleState.facade());
         }
 
         // Shouldn't be called anymore, but sensible fallback to have:
         if (bundleState.conduits().isEmpty()) {
-            return ModelHelper.getMissingTexture();
+            return particleMaterial();
         }
 
-        return sprite(bundleState.getTexture(bundleState.conduits().getFirst()));
+        return new Material.Baked(ClientSprites.block(bundleState.getTexture(bundleState.conduits().getFirst())), false);
     }
 
     @Override
-    public ItemOverrides getOverrides() {
-        return ItemOverrides.EMPTY;
+    public int materialFlags() {
+        // Hidden facades and translucent facade blocks are translucent.
+        return BakedQuad.FLAG_TRANSLUCENT;
     }
 
-    @Override
-    public ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand,
-            @NotNull ModelData data) {
-        return CUTOUT_SET;
-    }
+    public record Unbaked() implements CustomUnbakedBlockStateModel {
+        public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
 
-    @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        ModelData data = IDynamicBakedModel.super.getModelData(level, pos, state, modelData);
-        ModelData.Builder builder = data.derive();
-
-        ConduitBundleRenderState bundleState = data.get(ConduitBundleRenderState.PROPERTY);
-        if (bundleState != null && bundleState.hasFacade()) {
-            BlockState blockState = bundleState.facade();
-            BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(blockState);
-            ModelData facadeData = blockModel.getModelData(level, pos, blockState, ModelData.EMPTY);
-            builder.with(FACADE_MODEL_DATA, facadeData);
+        @Override
+        public BlockStateModel bake(ModelBaker baker) {
+            return new ConduitBundleModel();
         }
-        return builder.build();
-    }
 
-    private static TextureAtlasSprite sprite(Identifier location) {
-        return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(location);
-    }
+        @Override
+        public void resolveDependencies(Resolver resolver) {
+        }
 
-    private static boolean isMissingModel(BakedModel model) {
-        return model == Minecraft.getInstance().getModelManager().getMissingModel();
+        @Override
+        public MapCodec<? extends CustomUnbakedBlockStateModel> codec() {
+            return MAP_CODEC;
+        }
     }
 }

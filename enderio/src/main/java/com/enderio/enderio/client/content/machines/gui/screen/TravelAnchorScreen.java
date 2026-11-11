@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.ToggleIconButton;
 import com.enderio.enderio.EnderIO;
@@ -59,7 +60,7 @@ public class TravelAnchorScreen extends MachineScreen<TravelAnchorMenu> {
     @Override
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (nameInput.isFocused()) {
-            if (nameInput.keyPressed(event) || nameInput.canConsumeInput()) {
+            if (nameInput.keyPressed(new KeyEvent(keyCode, scanCode, modifiers)) || nameInput.canConsumeInput()) {
                 return true;
             }
         }

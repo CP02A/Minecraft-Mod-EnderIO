@@ -53,8 +53,8 @@ public class XPVacuumScreen extends MachineScreen<XPVacuumMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.text(font, MachinesLang.RANGE, this.imageWidth - 6 - this.font.width(MachinesLang.RANGE), 24, 4210752, false);
-        guiGraphics.text(font, menu.getRange() + "", imageWidth - 6 - 16 - 2 - 8 - 10, 38, 0, false);
+        guiGraphics.text(font, MachinesLang.RANGE, this.imageWidth - 6 - this.font.width(MachinesLang.RANGE), 24, 0xFF404040, false);
+        guiGraphics.text(font, menu.getRange() + "", imageWidth - 6 - 16 - 2 - 8 - 10, 38, 0xFF000000, false);
         super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 

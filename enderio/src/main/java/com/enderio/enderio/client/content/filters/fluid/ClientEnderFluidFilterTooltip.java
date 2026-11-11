@@ -7,6 +7,7 @@ import com.enderio.enderio.content.filters.fluid.EnderFluidFilter;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import com.enderio.enderio.client.foundation.widgets.FluidGuiRendering;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -40,24 +41,6 @@ public class ClientEnderFluidFilterTooltip extends AbstractClientSlotListTooltip
     @Override
     protected void renderSlotContent(int x, int y, int slotIndex, GuiGraphicsExtractor guiGraphics, Font font) {
         var fluidStack = fluidStacksToDisplay().get(slotIndex);
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-        Identifier still = props.getStillTexture(fluidStack);
-        if (still != null) {
-            AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-            if (texture instanceof TextureAtlas atlas) {
-                TextureAtlasSprite sprite = atlas.getSprite(still);
-
-                int color = props.getTintColor();
-                RenderSystem.setShaderColor(ARGB.red(color) / 255.0F,
-                    ARGB.green(color) / 255.0F, ARGB.blue(color) / 255.0F,
-                    ARGB.alpha(color) / 255.0F);
-                RenderSystem.enableBlend();
-
-                int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
-                int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x + 1, y + 1, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, 16, 16, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
-                RenderSystem.setShaderColor(1, 1, 1, 1);
-            }
-        }
+        FluidGuiRendering.drawStretched(guiGraphics, fluidStack, x + 1, y + 1, 16, 16);
     }
 }
