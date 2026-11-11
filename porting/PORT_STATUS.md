@@ -22,7 +22,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 | `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
 | `enderio` client code | **Compiles** (main + datagen source sets). Never run; see "Client port" for formats datagen must emit and open TODOs. |
 | `enderio` datagen (`src/datagen`) | **Type-checks (0 errors)** against main; not run yet. See "Datagen". |
-| `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet, datagen not run. See "Integrations". |
+| `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
 | Fabric | Not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
@@ -163,7 +163,11 @@ live stacks), so the loop is unchanged.
   conduit bootstrap and `RecipeProvider.asBootstrap(ModConduitRecipeProvider::new)`. `ModdedConduitsDataGen` only adds
   the language provider on `GatherDataEvent.Client` (AE2 keys; Mekanism/RS keys are commented out).
   `ModdedConduitsItemModelProvider` (only the Mekanism chemical filter) is excluded from the datagen source set.
-  **Not run**: `src/generated` still has 1.21.1 recipe JSON and the Mekanism/RS conduit entries.
+  **Run** with `./gradlew :enderio-modded-conduits:runClientData` (the 1.21 `data` run became `clientData`, like
+  enderio): `src/generated` now has only the AE2 conduits, recipes, advancements and lang keys; the Mekanism/RS
+  entries and the chemical filter model are gone until those modules return. Recipe results use
+  `ConduitBlockItem.templateFor` (item components are not bound while registry entries are gathered).
+  AE2 needs GuideME at runtime (`runtimeOnly(libs.guideme)`, Modrinth maven has no transitive dependencies).
 - AE2 API changes: `IManagedGridNode` serializes through `ValueInput/ValueOutput`; `ManagedNodeTags` converts to and
   from the `CompoundTag` our conduit codecs store (same layout). Loading now needs registries
   (`loadMainNode(HolderLookup.Provider)`). `registryOrThrow` -> `lookupOrThrow`, `BuiltInRegistries.ITEM.get` ->
@@ -318,14 +322,14 @@ are **no longer registered**.
 
 Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified so far: endercore unit tests
 (`LegacyDataFixerTests`, run with an ephemeral server) pass; the game tests in `gametests/migration/WorldMigrationTests`
-compile but **have not been run yet** (`runGameTestServer`). Not yet tried with a real 1.21.1 world.
+pass (7/7 in `runGameTestServer`, integration branch). Not yet tried with a real 1.21.1 world.
 
 | Format change in the port | Handling |
 | --- | --- |
 | Saved data path: `<dim>/data/enderio_<name>.dat` -> `dimensions/<ns>/<path>/data/enderio/<name>.dat` (conduit networks, travel targets, capacitor bank networks). Overworld/nether/end also moved from the world root, `DIM-1`, `DIM1`; vanilla's `DimensionStorageFileFix` only moves vanilla files and leaves ours behind. | `foundation/migration/LegacySavedDataMigration` moves the files on `ServerAboutToStartEvent` (after vanilla's file fixer, before any level loads). Never overwrites an existing new file. Contents unchanged (same NBT, the file keeps its `DataVersion`; our `SavedDataType`s have no `DataFixTypes`, so no DFU runs, and none is needed: no stacks inside). |
 | NeoForge attachments are read as a child compound per key; the 7.0 `enderio:redstone_control` attachment was a bare string. | `EIOAttachments.migrateLegacyRedstoneControl` reads the string from the raw block entity tag (`MachineBlockEntity`, `CapacitorBankBlockEntity`, `LegacyMachineBlockEntity`). `io_config`/`action_range` were compounds and still load. |
 | Vanilla formats changed since 1.21.1 (item components, e.g. `stored_enchantments`/`enchantments` lost `levels`; text components are NBT instead of JSON strings; `chain` -> `iron_chain`). Vanilla's DataFixer does not look inside modded block entities, our data components or stored souls; a stack that fails to parse is silently dropped by our inventories. | endercore `LegacyDataFixer`: (1) `EnderBlockEntity` stamps `enderio:data_version` on save/update tags; unstamped data = 1.21.1, and every nested `{id, count[, components][, Slot]}` stack (inventories, conduit inventories, facades, stacks inside `enderio:*` components) goes through `References.ITEM_STACK`. (2) `Soul` codec writes `data_version`; unversioned entity tags go through `References.ENTITY_TREE`. (3) Item filter components use `withLegacyFallback(ItemStack.OPTIONAL_CODEC)` (upgrade + retry when a stack fails to parse). (4) Paint (`PaintUtils.getBlockFromRL`, `BlockPaintData`) and travel anchor icons fall back to vanilla's block/item rename fixes for unknown ids. |
-| `enderio-modded-conduits` (ME/Mekanism/RS conduits) not ported. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). The dropped conduits and their items are lost until the addon is ported. |
+| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). Dropped Mekanism/RS conduits and their items are lost until those modules return; ME conduits load as long as the addon and AE2 are installed (the addon is not bundled into `enderio` yet). |
 | Painted block entities moved to `ValueInput/ValueOutput` "with the same keys"; `ItemStackHandler`/energy/UUID/owner NBT rewritten. | Checked: same keys and layouts (`Items:{Items:[{Slot,..stack}],Size}`, UUID int arrays, `Paint`/`Paint2`). No migration needed. |
 | Registry ids. | Compared all literal registration names 1.21.1 vs port: identical. The JEI plugin uid (`enderio:machines` -> `enderio:base`) is not world data. No aliases needed (NeoForge has `DeferredRegister#addAlias` if one is ever needed). |
 
@@ -335,11 +339,11 @@ Accepted as lost or not handled:
   filter ghost stack shows as raw JSON).
 - Unstamped block entity NBT written by hand in 26.x (`/setblock ... {...}`) is treated as 1.21.1 data; vanilla fixes are
   mostly idempotent on current data.
-- Conduits/items of the unported modded-conduits addon; the legacy (pre-7.1) conduit bundle format still fails as a whole
+- Conduits/items of the unported Mekanism/RS modded-conduits modules; the legacy (pre-7.1) conduit bundle format still fails as a whole
   if it contains an unknown conduit.
 - Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
 
-Remaining: run `WorldMigrationTests` (7 tests), then load a real 1.21.1 world with machines, conduits, travel anchors,
+Remaining: load a real 1.21.1 world with machines, conduits, travel anchors,
 capacitor banks, painted blocks and a filled soul vial.
 
 ## Next steps, in order
@@ -364,7 +368,7 @@ capacitor banks, painted blocks and a filled soul vial.
    validation failures (missing blockstates/item definitions), review and commit the regenerated output.
 4. ~~Re-enable and port JEI; reconsider CC: Tweaked.~~ Done (compiles); needs in-game testing, see "Integrations".
 5. Run unit tests and gametests, then launch the client.
-6. ~~Port `enderio-modded-conduits`~~ (AE2 done; Mekanism/RS/LaserIO wait for 26.3 builds). Run its datagen,
+6. ~~Port `enderio-modded-conduits`~~ (AE2 done; Mekanism/RS/LaserIO wait for 26.3 builds). Datagen done;
    bundle it into `enderio`, test the ME conduit in game.
 7. **Multiloader restructure** and Fabric (`TransferAdapters` equivalent over Fabric Transfer API, registration,
    networking, menus, client hooks, config via Forge Config API Port).

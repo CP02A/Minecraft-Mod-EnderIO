@@ -12,6 +12,7 @@ import com.enderio.enderio.api.conduits.ConduitType;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfigType;
 import com.enderio.enderio.api.conduits.network.node.NodeDataType;
 import com.enderio.enderio.api.conduits.network.node.legacy.ConduitDataType;
+import com.enderio.enderio.content.conduits.ConduitBlockItem;
 import com.enderio.enderio.init.EIOItems;
 import com.enderio.modded_conduits.common.modules.ConduitCommonModule;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
@@ -27,7 +28,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -123,7 +123,7 @@ public class AE2ConduitsModule implements ConduitCommonModule {
         var normalConduit = conduits.getOrThrow(NORMAL);
         var denseConduit = conduits.getOrThrow(DENSE);
 
-        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ItemStackTemplate.fromNonEmptyStack(ConduitApi.INSTANCE.getConduitItem(normalConduit, 3)))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(normalConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -132,7 +132,7 @@ public class AE2ConduitsModule implements ConduitCommonModule {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput.withConditions(CONDITION), recipeKey("ae_covered_cable"));
 
-        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ItemStackTemplate.fromNonEmptyStack(ConduitApi.INSTANCE.getConduitItem(normalConduit, 3)))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(normalConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -141,7 +141,7 @@ public class AE2ConduitsModule implements ConduitCommonModule {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput.withConditions(CONDITION), recipeKey("ae_glass_cable"));
 
-        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ItemStackTemplate.fromNonEmptyStack(ConduitApi.INSTANCE.getConduitItem(denseConduit, 3)))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(denseConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
