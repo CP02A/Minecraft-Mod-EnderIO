@@ -33,3 +33,4 @@ runs
 forge*changelog.txt
 
 .vscode/
+porting/eio_err.txt
