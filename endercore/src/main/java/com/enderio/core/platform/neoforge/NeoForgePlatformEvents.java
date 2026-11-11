@@ -1,5 +1,10 @@
 package com.enderio.core.platform.neoforge;
 
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
 import com.enderio.core.platform.PendingRegistrations;
 import com.enderio.core.platform.PlatformEvents;
 import net.minecraft.resources.Identifier;
@@ -120,5 +125,21 @@ public final class NeoForgePlatformEvents implements PlatformEvents {
     @Override
     public void addServerReloadListener(Identifier id, PreparableReloadListener listener) {
         NeoForge.EVENT_BUS.addListener(AddServerReloadListenersEvent.class, e -> e.addListener(id, listener));
+    }
+
+    @Override
+    public void onDatapackSync(DatapackSync callback) {
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class,
+            e -> callback.onSync(e.getPlayerList().getServer(), e.getPlayer()));
+    }
+
+    @Override
+    public @Nullable Vec3 fireEntityTeleport(Entity entity, ServerLevel level, Vec3 target) {
+        EntityTeleportEvent event = new EntityTeleportEvent(entity, level, target.x(), target.y(), target.z());
+        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            return null;
+        }
+
+        return new Vec3(event.getTargetX(), event.getTargetY(), event.getTargetZ());
     }
 }

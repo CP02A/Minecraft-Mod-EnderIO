@@ -1,5 +1,8 @@
 package com.enderio.core.platform;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -68,6 +71,22 @@ public interface PlatformEvents {
      */
     void addServerReloadListener(Identifier id, PreparableReloadListener listener);
 
+    /**
+     * Called when the server sends datapack contents to clients: for one player that joins (NeoForge
+     * {@code OnDatapackSyncEvent} with a player, Fabric {@code SYNC_DATA_PACK_CONTENTS}), or for all players after
+     * {@code /reload} ({@code player} is null on NeoForge; Fabric calls once per player).
+     */
+    void onDatapackSync(DatapackSync callback);
+
+    /**
+     * Lets other mods react to an entity teleport that Ender IO performs (NeoForge: posts an
+     * {@code EntityTeleportEvent}, which can cancel it or change the target).
+     *
+     * @return the (possibly changed) target, or null if the teleport was cancelled.
+     */
+    @Nullable
+    Vec3 fireEntityTeleport(Entity entity, ServerLevel level, Vec3 target);
+
     enum TickPhase {
         /** Before the vanilla tick logic ({@code Pre} events, Fabric {@code START_*}). */
         START,
@@ -79,6 +98,14 @@ public interface PlatformEvents {
     interface CommandRegistration {
         void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context,
             Commands.CommandSelection selection);
+    }
+
+    @FunctionalInterface
+    interface DatapackSync {
+        /**
+         * @param player the player to sync to, or null for every player on the server.
+         */
+        void onSync(MinecraftServer server, @Nullable ServerPlayer player);
     }
 
     @FunctionalInterface
