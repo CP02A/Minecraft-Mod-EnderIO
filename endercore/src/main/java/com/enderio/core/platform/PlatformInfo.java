@@ -1,5 +1,8 @@
 package com.enderio.core.platform;
 
+import net.minecraft.server.MinecraftServer;
+import org.jetbrains.annotations.Nullable;
+
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -35,4 +38,11 @@ public interface PlatformInfo {
     Path gameDirectory();
 
     Path configDirectory();
+
+    /**
+     * @return the running server (integrated or dedicated), or null when none is running. Replaces
+     *         {@code ServerLifecycleHooks.getCurrentServer()}.
+     */
+    @Nullable
+    MinecraftServer currentServer();
 }

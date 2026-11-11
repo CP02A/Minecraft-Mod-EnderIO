@@ -4,6 +4,7 @@ import com.enderio.core.annotations.UseOnly;
 import com.enderio.core.common.network.ClientboundDataSlotChange;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.core.common.network.ServerboundCDataSlotUpdate;
+import com.enderio.core.platform.Services;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -313,7 +314,7 @@ public class EnderBlockEntity extends BlockEntity {
             return level.registryAccess();
         }
 
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = Services.PLATFORM.currentServer();
         if (server != null) {
             return server.registryAccess();
         }

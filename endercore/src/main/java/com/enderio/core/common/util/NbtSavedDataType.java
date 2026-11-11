@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import com.enderio.core.platform.Services;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -43,6 +43,6 @@ public final class NbtSavedDataType {
             return level.registryAccess();
         }
 
-        return Objects.requireNonNull(ServerLifecycleHooks.getCurrentServer(), "No server running").registryAccess();
+        return Objects.requireNonNull(Services.PLATFORM.currentServer(), "No server running").registryAccess();
     }
 }

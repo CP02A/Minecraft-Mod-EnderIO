@@ -5,7 +5,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -44,11 +43,6 @@ public class ItemDeferredRegister extends DeferredRegister.Items {
     @Override
     protected <I extends Item> DeferredItem<I> createHolder(ResourceKey<? extends Registry<Item>> registryKey, Identifier key) {
         return ItemDeferredHolder.createItem(key);
-    }
-
-    @Override
-    public void register(IEventBus bus) {
-        super.register(bus);
     }
 
     public class Builder<T extends Item> {
