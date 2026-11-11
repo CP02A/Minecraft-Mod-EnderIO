@@ -160,5 +160,50 @@ class ShimImportRewriterTest {
         task.failOnViolation.set(false)
         task.rewrite()
         assertFalse(File(dir, "out/a/b/B.java").readText().contains("shim"))
+        assertTrue(File(dir, "report.txt").readText().contains("      1      1  a.b"))
+
+        // Report-only mode writes the report but no sources.
+        task.writeSources.set(false)
+        task.rewrite()
+        assertFalse(File(dir, "out/a/b/B.java").exists())
+        assertTrue(File(dir, "report.txt").readText().contains("unshimmed net.neoforged references: 1 in 1 of 2 files"))
+
+        // Excluded packages are skipped entirely.
+        task.excludedPackages.add("a.b")
+        task.rewrite()
+        assertTrue(File(dir, "report.txt").readText().contains("unshimmed net.neoforged references: 0 in 0 of 0 files"))
+    }
+
+    @Test
+    fun `summary groups unshimmed references by package`() {
+        fun v(vararg names: String) = names.mapIndexed { i, n -> ShimImportRewriter.Violation(i + 1, n) }
+        val violations = mapOf(
+            "com/enderio/enderio/content/conduits/A.java" to v("net.neoforged.bus.api.SubscribeEvent", "net.neoforged.bus.api.IEventBus"),
+            "com/enderio/enderio/content/conduits/model/B.java" to v("net.neoforged.bus.api.SubscribeEvent"),
+            "com/enderio/enderio/init/C.java" to v("net.neoforged.neoforge.capabilities.Capabilities"),
+            "D.java" to v("net.neoforged.bus.api.*"),
+        )
+
+        assertEquals(
+            listOf(
+                RewriteShimImportsTask.PackageCount("com.enderio.enderio.content.conduits", 1, 2),
+                RewriteShimImportsTask.PackageCount("(default package)", 1, 1),
+                RewriteShimImportsTask.PackageCount("com.enderio.enderio.content.conduits.model", 1, 1),
+                RewriteShimImportsTask.PackageCount("com.enderio.enderio.init", 1, 1),
+            ),
+            RewriteShimImportsTask.summarize(violations, 0),
+        )
+        assertEquals(
+            listOf(
+                RewriteShimImportsTask.PackageCount("com.enderio.enderio.content", 2, 3),
+                RewriteShimImportsTask.PackageCount("(default package)", 1, 1),
+                RewriteShimImportsTask.PackageCount("com.enderio.enderio.init", 1, 1),
+            ),
+            RewriteShimImportsTask.summarize(violations, 4),
+        )
+        assertEquals(
+            listOf("net.neoforged.bus.api.SubscribeEvent" to 2, "net.neoforged.bus.api" to 1),
+            RewriteShimImportsTask.topNames(violations, 2),
+        )
     }
 }

@@ -64,6 +64,28 @@ abstract class RewriteShimImportsTask : DefaultTask() {
     @get:Input
     abstract val failOnViolation: Property<Boolean>
 
+    /** Write the rewritten copy to [outputDir]. Off for report-only runs (`shimReport`). */
+    @get:Input
+    abstract val writeSources: Property<Boolean>
+
+    /**
+     * Package depth of the per-package summary, e.g. 5 groups `com.enderio.enderio.content.conduits.*` together.
+     * 0 or less means the full package of each file.
+     */
+    @get:Input
+    abstract val summaryDepth: Property<Int>
+
+    /**
+     * Dotted packages (with their subpackages) to leave out completely, e.g. loader-specific implementations that
+     * still live in the shared source set.
+     */
+    @get:Input
+    abstract val excludedPackages: ListProperty<String>
+
+    /** Print the per-package summary of unshimmed references to the build log. */
+    @get:Input
+    abstract val logSummary: Property<Boolean>
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -76,6 +98,35 @@ abstract class RewriteShimImportsTask : DefaultTask() {
         fromPrefix.convention("net.neoforged")
         passthrough.convention(emptyList())
         failOnViolation.convention(true)
+        writeSources.convention(true)
+        summaryDepth.convention(0)
+        logSummary.convention(false)
+        excludedPackages.convention(emptyList())
+    }
+
+    /** Unshimmed references in one package: [files] files with [references] references. */
+    data class PackageCount(val packageName: String, val files: Int, val references: Int)
+
+    companion object {
+        /**
+         * Groups violations (keyed by source-root-relative path with `/`) by package, truncated to [depth] segments
+         * (0 or less: full package). Sorted by references, most first, then by name.
+         */
+        fun summarize(violations: Map<String, List<ShimImportRewriter.Violation>>, depth: Int): List<PackageCount> =
+            violations.entries
+                .groupBy { (path, _) ->
+                    val segments = path.substringBeforeLast('/', "").split('/').filter { it.isNotEmpty() }
+                    val kept = if (depth > 0) segments.take(depth) else segments
+                    kept.joinToString(".").ifEmpty { "(default package)" }
+                }
+                .map { (pkg, files) -> PackageCount(pkg, files.size, files.sumOf { it.value.size }) }
+                .sortedWith(compareByDescending<PackageCount> { it.references }.thenBy { it.packageName })
+
+        /** Most used unshimmed names, most first. */
+        fun topNames(violations: Map<String, List<ShimImportRewriter.Violation>>, limit: Int): List<Pair<String, Int>> =
+            violations.values.flatten().groupingBy { it.name.removeSuffix(".*") }.eachCount()
+                .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .take(limit).map { it.key to it.value }
     }
 
     @TaskAction
@@ -90,22 +141,35 @@ abstract class RewriteShimImportsTask : DefaultTask() {
         var references = 0
         val violations = sortedMapOf<String, List<ShimImportRewriter.Violation>>()
 
+        val excluded = excludedPackages.get().map { it.trim().replace('.', '/').trimEnd('/') + "/" }
         for (root in sourceDirs.files.filter { it.isDirectory }) {
             root.walkTopDown().filter { it.isFile }.forEach { file ->
                 val relative = file.relativeTo(root).invariantSeparatorsPath
+                if (excluded.any { relative.startsWith(it) }) return@forEach
                 val target = File(out, relative)
-                target.parentFile.mkdirs()
+                val write = writeSources.get()
+                if (write) target.parentFile.mkdirs()
                 if (!file.name.endsWith(".java")) {
-                    file.copyTo(target, overwrite = true)
+                    if (write) file.copyTo(target, overwrite = true)
                     return@forEach
                 }
                 files++
                 val result = rewriter.rewrite(file.readText())
-                target.writeText(result.text)
+                if (write) target.writeText(result.text)
                 if (result.changed) changedFiles++
                 references += result.rewritten
                 if (result.violations.isNotEmpty()) violations[relative] = result.violations
             }
+        }
+
+        val unshimmedReferences = violations.values.sumOf { it.size }
+        val summary = summarize(violations, summaryDepth.get())
+        val summaryText = buildString {
+            appendLine("unshimmed ${fromPrefix.get()} references: $unshimmedReferences in ${violations.size} of $files files")
+            appendLine("per package (files / references):")
+            summary.forEach { appendLine("  %5d %6d  %s".format(it.files, it.references, it.packageName)) }
+            appendLine("most used unshimmed names:")
+            topNames(violations, 25).forEach { (name, count) -> appendLine("  %6d  %s".format(count, name)) }
         }
 
         val report = reportFile.get().asFile
@@ -114,8 +178,15 @@ abstract class RewriteShimImportsTask : DefaultTask() {
             appendLine("java files: $files, rewritten files: $changedFiles, rewritten references: $references")
             appendLine("shim package: ${toPrefix.get()}")
             appendLine("files with unshimmed ${fromPrefix.get()} references: ${violations.size}")
+            append(summaryText)
+            appendLine("all unshimmed references:")
             violations.forEach { (file, list) -> list.forEach { appendLine("  $file $it") } }
         })
+
+        if (logSummary.get()) {
+            logger.lifecycle(summaryText.trimEnd())
+            logger.lifecycle("Full list: $report")
+        }
 
         if (violations.isNotEmpty() && failOnViolation.get()) {
             val names = violations.values.flatten().map { it.name }.distinct().sorted()
@@ -126,6 +197,9 @@ abstract class RewriteShimImportsTask : DefaultTask() {
                     (if (names.size > 30) "\n  ... (${names.size - 30} more)" else "")
             )
         }
-        logger.lifecycle("Rewrote $references references in $changedFiles of $files files to ${toPrefix.get()}")
+        logger.lifecycle(
+            (if (writeSources.get()) "Rewrote" else "Would rewrite") +
+                " $references references in $changedFiles of $files files to ${toPrefix.get()}"
+        )
     }
 }

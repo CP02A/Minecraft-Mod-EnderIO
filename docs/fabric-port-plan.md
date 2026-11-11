@@ -1,11 +1,12 @@
 # Fabric port plan (Ender IO 26.3)
 
-Status: design and build-tool groundwork only. Nothing is moved and no Fabric project exists yet. Read together with
+Status: phases 0, 0b and 1 done (groundwork, dependency check, platform-service scaffolding). Nothing is moved and
+no Fabric project exists yet. Read together with
 `porting/PORT_STATUS.md` (NeoForge 26.3 port), `docs/Isolation-rules.md` (the eight isolation rules) and
 `docs/testing.md`.
 
-Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23,
-MDG 2.0.148. 26.x is unobfuscated, so there is no Parchment, no intermediary remapping and no refmaps.
+Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.20.0-alpha.28,
+MDG 2.0.148 (latest as of 2026-11-11, see section 6). 26.x is unobfuscated, so there is no Parchment, no intermediary remapping and no refmaps.
 
 ## 1. Decision: MultiLoader layout + a narrow import-rewrite shim
 
@@ -139,7 +140,7 @@ enderio-modded-conduits   NeoForge only (AE2, Mekanism and RS integrations; revi
 | NeoForge extension overrides (about 85) | per method | Block entity hooks (`onLoad`, `onDataPacket`, `handleUpdateTag`, `onChunkUnloaded`, `getModelData`) become methods on Ender IO's own `EnderBlockEntity`. The NeoForge override calls them; on Fabric, `ServerBlockEntityEvents` and vanilla call sites do. Item/block hooks (`onItemUseFirst`, `getAppearance`, `shouldCauseReequipAnimation`, ...) get Fabric API equivalents or prefixed (`enderio$`) mixin hooks. **No unprefixed injected NeoForge interfaces** unless listed in `allowedMembers` with a reason. |
 | Access transformer (41 lines) | per loader | Fabric class tweaker / access widener `enderio.classtweaker`, kept minimal (rule 5). |
 | Game tests | split | Test bodies use vanilla `GameTestHelper` + `EnderGameTestHelper` and are shared. Registration is per loader (NeoForge test framework / Fabric `fabric-gametest-api-v1`). Client tests: `fabric-client-gametest-api-v1` adapter, as described in `docs/testing.md`. |
-| Integrations | per loader | JEI has Fabric builds (same plugin, Fabric entry point). Jade has a Fabric build. Check Curios against Trinkets/Accessories. CC: Tweaked has a Fabric build. `enderio-modded-conduits` stays NeoForge only at first. |
+| Integrations | per loader | JEI, Jade and CC: Tweaked have Fabric 26.3 builds (section 6). Curios has no Fabric build; use **Trinkets Updated** (`trinkets_updated`, Fabric + NeoForge) behind an Ender IO accessory-slot interface. Accessories and the original Trinkets have no 26.x build. AE2 has no Fabric build since 1.20.1, so `enderio-modded-conduits` stays NeoForge only. |
 
 ### Shim allow-list (starting set)
 
@@ -153,7 +154,8 @@ Rewritten: `net.neoforged.api.distmarker`, `net.neoforged.fml.LogicalSide`, `net
 Passed through unchanged (provided by Forge Config API Port): `net.neoforged.neoforge.common.ModConfigSpec`,
 `net.neoforged.fml.config`.
 
-Adding an entry needs a reason: it must be a value type or a thin facade with no hooks into vanilla.
+Adding an entry needs a reason: it must be a value type or a thin facade with no hooks into vanilla. The list lives in
+`buildSrc/src/main/kotlin/ShimAllowList.kt` and is used by `shimReport` (section 5).
 
 ## 3. Isolation rules: how each is enforced
 
@@ -166,7 +168,7 @@ Adding an entry needs a reason: it must be a value type or a thin facade with no
 | 5. Unobtrusive mixins | The same task fails on `@Overwrite`. Review rule: `@Inject`/`@ModifyExpressionValue`/`@WrapOperation` over `@Redirect`. Mixin config, class tweaker and nested jar ids are named `enderio`/`endercore` (no refmaps on 26.x). Next step: a `@Redirect` warning in the same task. | `@Overwrite` check done. |
 | 6. Standard Fabric APIs | Transfer API, Team Reborn Energy, `c:` tags (see section 2). Bridge game tests in both directions, as the matrix in `docs/testing.md`. | Plan. |
 | 7. Declared incompatibilities | `fabric.mod.json` gets `"breaks": { "connector": "*" }` (Sinytra Connector: the NeoForge build should be used there). A unit test in the Fabric project parses the generated `fabric.mod.json` and asserts the entry. | Plan. |
-| 8. Verify | `checkJarPackages` for the Fabric jars (allowed: `com.enderio.core` incl. shim, `com.enderio.enderio`). A `runCompatGameTestServer` run launches with Fabric API, FCAP, TR Energy and at least one mod that ships its own NeoForge-style shim on Fabric (for example Create Fabric with Porting Lib; MineColonies if it has a Fabric 26.3 build), and runs the bridge tests. | Package check exists; launch test planned. |
+| 8. Verify | `checkJarPackages` for the Fabric jars (allowed: `com.enderio.core` incl. shim, `com.enderio.enderio`). A `runCompatGameTestServer` run launches with Fabric API, FCAP, TR Energy, JEI, Jade, CC: Tweaked and Create Fly, and runs the bridge tests. **FCAP is the shim partner**: on Fabric it ships real `net.neoforged.fml.config.*` and `net.neoforged.neoforge.common.*` classes (and `net.minecraftforge.*`), which is exactly the collision rule 1 guards against. Create Fabric/Porting Lib and MineColonies have no Fabric 26.3 build (section 6); Create Fly (unofficial Create port) is a large co-load test but keeps everything in `com.zurrtum.create`. | Package check exists; launch test planned. |
 
 ## 4. Phases, effort and order
 
@@ -176,10 +178,10 @@ starts, so the Fabric work never blocks or conflicts with the NeoForge stabilisa
 | # | Phase | Gate | Effort | Verifiable result |
 | --- | --- | --- | --- | --- |
 | 0 | Groundwork: this plan, `RewriteShimImportsTask`, `CheckInjectedInterfacesTask` | none | done | buildSrc unit tests (12) |
-| 0b | Check dependency availability for 26.3: Fabric API modules (transfer, model loading, client gametest), Team Reborn Energy, Forge Config API Port, Fabric JEI/Jade/CC:T | none | 0.25 | Versions in `libs.versions.toml` (commented out) |
-| 1 | Platform service scaffolding in **new files only**: `com.enderio.core.platform` interfaces + NeoForge impls (`isModLoaded`, environment, config registration, menu type/open helper, capability registrar, attachments accessor). New code uses them; old code stays. | none (new files) | 1 | `:endercore:check` green |
+| 0b | Check dependency availability for 26.3: Fabric API modules (transfer, model loading, client gametest), Team Reborn Energy, Forge Config API Port, Fabric JEI/Jade/CC:T | none | done | Section 6; versions in `libs.versions.toml` (commented out) |
+| 1 | Platform service scaffolding in **new files only**: `com.enderio.core.platform` interfaces + NeoForge impls (`isModLoaded`, environment, config registration, menu type/open helper, capability registrar, attachments accessor). New code uses them; old code stays. | none (new files) | done | Section 7; `:endercore:check` green (13 new unit tests) |
 | 2 | NeoForge stabilisation (main track, other agents) | — | — | enderio compiles fully, datagen run, game tests + screenshot tests green |
-| 3 | Decouple shared code, area by area, small PRs in files nobody is editing. Progress metric: unshimmed-reference count from `RewriteShimImportsTask` (`failOnViolation=false`), now endercore 21 / enderio 185 files. | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
+| 3 | Decouple shared code, area by area, small PRs in files nobody is editing, following the recipe in section 8. Progress metric: `./gradlew :endercore:shimReport :enderio:shimReport`, on 2026-11-11 **endercore 55 references in 21 files, enderio 419 references in 171 files**. | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
 | | 3a events: hooks + NeoForge subscribers (85 files) | | 3 | |
 | | 3b capabilities: `TransferAdapters.find*` + registrar (56 files) | | 2 | |
 | | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 | |
@@ -190,16 +192,18 @@ starts, so the Fabric work never blocks or conflicts with the NeoForge stabilisa
 | 7 | Transfer bridges (Transfer API items/fluids, TR Energy) + bridge game tests both directions | Phase 6 | 2.5 | test matrix from `docs/testing.md` passes |
 | 8 | Event hooks on Fabric (Fabric API events + prefixed mixins) and server game tests ported | Phase 6 | 3 | all shared server game tests pass on Fabric |
 | 9 | Fabric client: model loading (conduits, painted, facades), BE renderers, screens, HUD, keys, particles, fluids, item decorations | Phase 8 + NeoForge client rewrite done | 4–5 | client game test screenshots pass (same checks as NeoForge) |
-| 10 | Integrations on Fabric (JEI, Jade, CC:T; others as available) | Phase 9 | 1.5 | JEI categories open in client test |
+| 10 | Integrations on Fabric (JEI, Jade, CC:T, Trinkets Updated for the Curios slots) | Phase 9 | 2 | JEI categories open in client test |
 | 11 | Compat/launch tests (rule 8), CI jobs for Fabric, release packaging | Phase 10 | 1 | CI green, compat launch passes |
 
-**Total for Fabric after the NeoForge port: about 26–30 agent-sessions** (phases 1 and 3–11). Phase 3 (6–8) also
+**Total for Fabric after the NeoForge port: about 25–29 agent-sessions** (phases 3–11; phase 1 is done, phase 10 grew
+by 0.5 for the Curios-to-Trinkets-Updated adapter). The dependency check found no blocker, so the estimate does not
+change otherwise. Phase 3 (6–8) also
 helps the NeoForge build, because it separates hooks from logic. The client (phase 9) has the widest range, because
 it depends on how much of the NeoForge client rewrite lands on vanilla 26.x model APIs.
 
 ### Order and non-blocking rules
 
-1. Now: phases 0, 0b and 1 only. They add files and touch no existing source, so they do not conflict with the
+1. Now: phases 0, 0b and 1 only (all done). They add files and touch no existing source, so they do not conflict with the
    client-rewrite and modded-conduits agents.
 2. Phase 3 runs package by package after that package is stable on NeoForge (common/server code first, client
    last). Each PR keeps the NeoForge game tests green and lowers the unshimmed count. Never edit a file another agent
@@ -219,4 +223,160 @@ it depends on how much of the NeoForge client rewrite lands on vanilla 26.x mode
   `buildSrc/src/test/kotlin/InjectedInterfaceCheckerTest.kt`.
 - Run the tests with `./gradlew -p buildSrc test`. buildSrc tests do not run as part of the main build.
 
-Neither task is registered in any project yet; the usage snippets are in their KDoc.
+- `shimReport` (registered in `mod-common-conventions` for every mod project): `RewriteShimImportsTask` in report-only
+  mode (`writeSources=false`, `failOnViolation=false`) with the allow-list from `buildSrc/src/main/kotlin/ShimAllowList.kt`.
+  It prints the unshimmed `net.neoforged` references per package (depth 5 by default, `-PshimReportDepth=0` for full
+  packages) and the most used unshimmed names, and writes the full list to `build/reports/shimReport/report.txt`. It
+  excludes `com.enderio.core.platform.neoforge` (loader implementations). Nothing depends on it, so normal builds are
+  unchanged. Run: `./gradlew :endercore:shimReport :enderio:shimReport`.
+- `CheckInjectedInterfacesTask` is not registered yet (needs the Fabric jars); the usage snippet is in its KDoc.
+
+## 6. Dependency availability for 26.3 (phase 0b, checked 2026-11-11)
+
+Checked on the mavens' `maven-metadata.xml` and the Modrinth API; jar metadata (`fabric.mod.json`, packages) was read
+from the downloaded files. Coordinates are also listed, commented out, in `gradle/libs.versions.toml`.
+
+| Dependency | Coordinates | Repository | Status |
+| --- | --- | --- | --- |
+| Fabric Loader | `net.fabricmc:fabric-loader:0.20.1` | maven.fabricmc.net | available |
+| Loom | `net.fabricmc.fabric-loom` `1.20.0-alpha.28` | maven.fabricmc.net | available (plan used alpha.23) |
+| Fabric API | `net.fabricmc.fabric-api:fabric-api:0.166.2+26.3` | maven.fabricmc.net | available |
+| ↳ transfer | `fabric-transfer-api-v1` 8.0.27 (`Storage`, `ItemStorage.SIDED`, `FluidStorage`, `ContainerItemContext`, transactions) | in Fabric API | available |
+| ↳ networking | `fabric-networking-api-v1` 6.4.1 | in Fabric API | available |
+| ↳ attachments | `fabric-data-attachment-api-v1` 2.2.35 | in Fabric API | available |
+| ↳ model loading | `fabric-model-loading-api-v1` 8.1.1: `CustomUnbakedBlockStateModel`, `BlockStateResolver`, `ModelModifier`, `ExtraModelKey` | in Fabric API | available |
+| ↳ renderer | `fabric-renderer-api-v1` 17.0.19 + `fabric-renderer-indigo` 9.1.27 | in Fabric API | available |
+| ↳ menus | `fabric-menu-api-v1` 2.0.31 (extended menu types; replaces the screen handler API) | in Fabric API | available |
+| ↳ game tests | `fabric-gametest-api-v1` 4.0.36, `fabric-client-gametest-api-v1` 6.0.12 | in Fabric API | available |
+| ↳ data generation | `fabric-data-generation-api-v1` 27.4.3 | in Fabric API | available |
+| ↳ other modules the plan uses | `lifecycle-events-v1`, `events-interaction-v0`, `entity-events-v1`, `key-mapping-api-v1`, `rendering-v1`, `rendering-fluids-v1`, `loot-api-v3`, `resource-conditions-api-v1`, `resource-loader-v1`, `recipe-api-v1`, `convention-tags-v2`, `api-lookup-api-v1`, `particles-v1`, `object-builder-api-v1` | in Fabric API | available |
+| Forge Config API Port | `fuzs.forgeconfigapiport:forgeconfigapiport-fabric:26.3.1` (needs Fabric API ≥ 0.160.6) | `https://raw.githubusercontent.com/Fuzss/modresources/main/maven/`, also Modrinth `forge-config-api-port` | available. Ships `net.neoforged.fml.config.*`, `net.neoforged.neoforge.common.*` (28 classes) and `net.minecraftforge.*` on Fabric, nests night-config 3.8.4. |
+| Team Reborn Energy | `teamreborn:energy:5.0.0` | maven.fabricmc.net | available. Declares `minecraft >=26.1-`, Java ≥ 25, `fabric-transfer-api-v1 >=5.1.0`; built against transfer 7.0.0, and every transfer class it references exists in 8.0.27. Not on Modrinth: bundle with Loom `include`. |
+| JEI | `mezz.jei:jei-26.3-fabric:31.17.0.109`, `jei-26.3-fabric-api`, `jei-26.3-common-api` | maven.blamejared.com | available (same version as the NeoForge build; nests `mezz_config`) |
+| Jade | `maven.modrinth:jade:26.3.5+fabric` | Modrinth maven | available |
+| CC: Tweaked | `cc.tweaked:cc-tweaked-26.3-fabric:1.121.0`, `cc-tweaked-26.3-fabric-api`, `cc-tweaked-26.3-core-api` | maven.squiddev.cc | available |
+| Curios | `curios-fabric` stopped at 1.16.1 | maven.theillusivec4.top | **missing** (Curios 17 is NeoForge only) |
+| Trinkets (emi) / Accessories (wispforest) | latest builds are for 1.21.1 / 1.21.10 | Modrinth, maven.wispforest.io | **missing** |
+| Trinkets Updated | `maven.modrinth:trinkets-updated:4.2.1+26.3` (mod id `trinkets_updated`, Fabric + NeoForge, nests `yumi-mc-foundation`) | Modrinth maven | available: the Curios replacement on Fabric |
+| AE2 | Fabric stopped at 15.4.12 (1.20.1) | modmaven.dev | **missing**, not a blocker (`enderio-modded-conduits` stays NeoForge only) |
+| Mekanism, Refined Storage | NeoForge only | | n/a on Fabric |
+| Sodium / Iris (renderer compat testing) | `maven.modrinth:sodium:mc26.3-0.9.3-beta.4-fabric`, `maven.modrinth:iris:1.11.7+26.3-fabric` | Modrinth maven | available |
+| Almost Unified, FTB Ultimine, LaserIO | no 26.3 build for any loader | | missing (also stubbed on NeoForge) |
+| Compat partner that ships NeoForge classes on Fabric | FCAP (above). Create Fabric (last 1.20.1), Porting Lib and MineColonies have no Fabric 26.3 build. | | FCAP **available**, others missing |
+| Large co-load test | `maven.modrinth:create-fly:26.3-6.0.9-2` (unofficial Create port, mod id `create`, all classes in `com.zurrtum.create`) | Modrinth maven | available |
+
+**Blockers: none.** Changes to the plan: Curios integration becomes Trinkets Updated on Fabric (phase 10, +0.5); the
+rule 8 launch test uses FCAP as the shim partner plus Create Fly, JEI, Jade and CC: Tweaked.
+
+## 7. Platform services (phase 1, done)
+
+Package `com.enderio.core.platform` (endercore, shared). Implementations: `com.enderio.core.platform.neoforge`
+(moves to the endercore NeoForge project in phase 4), listed in `endercore/src/main/resources/META-INF/services`.
+`Services` loads each with `ServiceLoader` and fails if there are zero or several; a unit test shows the lookup works
+inside the FML module layer. Signatures use only vanilla, Ender IO and shim-allow-listed types.
+
+| Service | Covers | NeoForge implementation |
+| --- | --- | --- |
+| `Services.PLATFORM` (`PlatformInfo`) | loader name, `isModLoaded`, `modVersion`, physical client, dev environment, game/config dir | `ModList`, `FMLEnvironment`, `FMLPaths` |
+| `Services.EVENTS` (`PlatformEvents`) | common setup, server lifecycle, server/level/player tick (`TickPhase`), player login/logout, commands, tags loaded, server reload listeners | `NeoForge.EVENT_BUS` listeners; common setup through the mod bus |
+| `Services.TRANSFER` (`PlatformTransfer`, `Exposed`) | block lookups `findItems/findFluids/findEnergy(level, pos, side)`, item lookups `findEnergy/findFluids(stack)`, block entity exposure per type, component-backed item energy/fluid exposure | `TransferCapabilities`, `ItemTransfer`, `TransferAdapters.expose*`, `RegisterCapabilitiesEvent` |
+| `Services.MENUS` (`PlatformMenus`) | menu types with extra data, `openMenu(player, provider, writer)` | `IMenuTypeExtension.create`, `player.openMenu` |
+| `Services.ATTACHMENTS` (`PlatformAttachments`, `AttachmentSpec`, `EnderAttachment`) | attachment types (default, `MapCodec` serializer, copy on death, sync codec) and typed `get/getExisting/has/set/remove` on block entities, entities, chunks and levels | `AttachmentType` + `RegisterEvent` for `NeoForgeRegistries.ATTACHMENT_TYPES` |
+| `Services.NETWORKING` (`PlatformNetworking`, `PayloadRegistrations`) | payload registration (to client, to server, bidirectional) with handlers taking the shimmed `IPayloadContext` | `RegisterPayloadHandlersEvent` |
+| `Services.CONFIG` (`PlatformConfig`) | `ModConfigSpec` registration with the FML 12 types (`CLIENT`, `LOCAL`, `SYNCED`, `STARTUP`), optional file name | `ModContainer#registerConfig` |
+| `ClientServices.CLIENT` (`PlatformClient`) | client setup, client tick, block entity and entity renderers, key mappings, menu screens, block state model types, item model types, special model renderers | mod-bus client events; block state models are plain vanilla `BlockStateModel.Unbaked`s, wrapped as `CustomUnbakedBlockStateModel` by `BlockStateModelAdapter` |
+
+Rules for using them:
+
+- **Register during mod construction** (static initializers or the mod constructor). The NeoForge implementations
+  queue registrations (`PendingRegistrations`) and replay them in endercore's mod-bus events. A registration after
+  that event throws `IllegalStateException` instead of being lost (tested).
+- Sending packets is not a service: `PacketDistributor`/`ClientPacketDistributor` are in the shim.
+- Not covered yet, to decide in phase 3b: Ender IO's own capabilities (`EnderIOCapabilities.*`: filters, soul
+  handlers, side config; Fabric `BlockApiLookup`/`ItemApiLookup`), item fluid handlers with filters
+  (`StrictFluidHandlerItemStack`), entity capabilities, capability caches (`BlockCapabilityCache`) and block entity
+  hooks such as `onLoad`. Gameplay events (block break, interaction, teleport, spawn, ...) move to hook classes per
+  area (phase 3a), not into `PlatformEvents`.
+- Fabric notes for phase 6: menus need an `ExtendedMenuType` whose codec carries the bytes the writer produced;
+  client payload handlers register from the client initializer; level attachments only persist on server levels;
+  `onPlayerTick` needs an Ender IO mixin (`enderio$` prefix).
+
+## 8. How to migrate a call site (recipe for phase 3)
+
+1. Pick a package nobody else is working on (check `porting/PORT_STATUS.md`) and run
+   `./gradlew :enderio:shimReport -PshimReportDepth=0`. The full list of references is in
+   `enderio/build/reports/shimReport/report.txt`.
+2. Find the service for each unshimmed reference in section 7. If none fits, add a method to the service interface
+   and its NeoForge implementation (with a unit test if it has logic) in a separate commit.
+3. Replace the call. Keep the behaviour and the point in the load order (mod construction) the same. Don't change
+   payload ids, attachment ids, codecs or save formats.
+4. Verify: `./gradlew :enderio:compileJava`, the package's game tests, and a lower report count for the package.
+   One area per commit, e.g. `refactor(port): Move conduit capabilities to platform services`.
+
+**Example 1: mod presence** (`ModCompatHelper`, `IntegrationWrapper`, `EnderIO`)
+
+```java
+// before
+import net.neoforged.fml.ModList;
+hasJEI = ModList.get().isLoaded("jei");
+
+// after
+import com.enderio.core.platform.Services;
+hasJEI = Services.PLATFORM.isModLoaded("jei");
+```
+
+**Example 2: exposing energy from a block entity** (`SolarPanelBlockEntity`, registered in `EIOBlockEntities`)
+
+```java
+// before: NeoForge capability provider, attached by the block entity registration builder
+public static final ICapabilityProvider<SolarPanelBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER =
+    (be, side) -> side != Direction.UP ? TransferAdapters.exposeEnergy(be.energyStorage, be.node.getNetwork()) : null;
+// EIOBlockEntities: .capability(Capabilities.Energy.BLOCK, SolarPanelBlockEntity.ENERGY_STORAGE_PROVIDER)
+
+// after: Ender IO types only; the platform adapts to NeoForge capabilities or Team Reborn Energy
+public static final PlatformTransfer.SidedExposure<SolarPanelBlockEntity, IEnergyStorage> ENERGY_EXPOSURE =
+    (be, side) -> side != Direction.UP ? Exposed.of(be.energyStorage, be.node.getNetwork()) : null;
+// EIOBlockEntities, right after the holder is created (still during mod construction):
+Services.TRANSFER.exposeEnergy(holder, SolarPanelBlockEntity.ENERGY_EXPOSURE);
+```
+
+The state object passed to `Exposed.of` must be the same stable owner as before (here the network), see
+`TransferAdapters`. Inventories use `Exposed.items(view, inventory)`. Lookups change the same way:
+`TransferCapabilities.energy(level, pos, side)` becomes `Services.TRANSFER.findEnergy(level, pos, side)`. Users of
+`BlockCapabilityCache` need a small cache helper first (phase 3b).
+
+**Example 3: network payloads** (`CoreNetwork`)
+
+```java
+// before
+@EventBusSubscriber(modid = EnderCore.MOD_ID)
+public class CoreNetwork {
+    @SubscribeEvent
+    public static void register(final RegisterPayloadHandlersEvent event) {
+        final PayloadRegistrar registrar = event.registrar("1.0");
+        registrar.playToClient(EmitParticlePacket.TYPE, EmitParticlePacket.STREAM_CODEC,
+            ClientPayloadHandler.getInstance()::handleEmitParticle);
+        registrar.playToServer(ClientboundDataSlotChange.TYPE, ClientboundDataSlotChange.STREAM_CODEC,
+            ServerPayloadHandler.getInstance()::handleDataSlotChange);
+    }
+}
+
+// after: called once from the mod constructor
+public class CoreNetwork {
+    public static void register() {
+        Services.NETWORKING.register(PayloadRegistrations.create("1.0")
+            .toClient(EmitParticlePacket.TYPE, EmitParticlePacket.STREAM_CODEC,
+                ClientPayloadHandler.getInstance()::handleEmitParticle)
+            .toServer(ClientboundDataSlotChange.TYPE, ClientboundDataSlotChange.STREAM_CODEC,
+                ServerPayloadHandler.getInstance()::handleDataSlotChange));
+    }
+}
+```
+
+Handler methods keep their `(payload, IPayloadContext)` signature. Payload ids and codecs are unchanged, so the
+protocol stays compatible.
+
+**Attachments** follow the same pattern: `AttachmentType.builder(...)` in a `DeferredRegister` becomes
+`Services.ATTACHMENTS.register(AttachmentSpec.builder(id, default).serialize(sameMapCodec).build())`, and
+`be.getData(EIOAttachments.X)` becomes `EIOAttachments.X.get(be)`. Keep the same id and `MapCodec` so saved data
+still loads, and coordinate with the saved-data migration work before touching `EIOAttachments`.
