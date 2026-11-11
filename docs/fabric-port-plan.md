@@ -1,7 +1,8 @@
 # Fabric port plan (Ender IO 26.3)
 
-Status: phases 0, 0b and 1 done (groundwork, dependency check, platform-service scaffolding). Nothing is moved and
-no Fabric project exists yet. Read together with
+Status: phases 0, 0b and 1 done (groundwork, dependency check, platform-service scaffolding). Phase 3 is done for
+endercore (shared code on platform services; 18 references left, all listed and justified, see section 9). Nothing is
+moved and no Fabric project exists yet. Read together with
 `porting/PORT_STATUS.md` (NeoForge 26.3 port), `docs/Isolation-rules.md` (the eight isolation rules) and
 `docs/testing.md`.
 
@@ -181,7 +182,8 @@ starts, so the Fabric work never blocks or conflicts with the NeoForge stabilisa
 | 0b | Check dependency availability for 26.3: Fabric API modules (transfer, model loading, client gametest), Team Reborn Energy, Forge Config API Port, Fabric JEI/Jade/CC:T | none | done | Section 6; versions in `libs.versions.toml` (commented out) |
 | 1 | Platform service scaffolding in **new files only**: `com.enderio.core.platform` interfaces + NeoForge impls (`isModLoaded`, environment, config registration, menu type/open helper, capability registrar, attachments accessor). New code uses them; old code stays. | none (new files) | done | Section 7; `:endercore:check` green (13 new unit tests) |
 | 2 | NeoForge stabilisation (main track, other agents) | — | — | enderio compiles fully, datagen run, game tests + screenshot tests green |
-| 3 | Decouple shared code, area by area, small PRs in files nobody is editing, following the recipe in section 8. Progress metric: `./gradlew :endercore:shimReport :enderio:shimReport`, on 2026-11-11 **endercore 55 references in 21 files, enderio 419 references in 171 files**. | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
+| 3 | Decouple shared code, area by area, small PRs in files nobody is editing, following the recipe in section 8. Progress metric: `./gradlew :endercore:shimReport :enderio:shimReport`, on 2026-11-11 **endercore 55 references in 21 files, enderio 419 references in 171 files**; endercore after its
+pass: **18 in 9 files** (section 9). | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
 | | 3a events: hooks + NeoForge subscribers (85 files) | | 3 | |
 | | 3b capabilities: `TransferAdapters.find*` + registrar (56 files) | | 2 | |
 | | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 | |
@@ -277,14 +279,16 @@ inside the FML module layer. Signatures use only vanilla, Ender IO and shim-allo
 
 | Service | Covers | NeoForge implementation |
 | --- | --- | --- |
-| `Services.PLATFORM` (`PlatformInfo`) | loader name, `isModLoaded`, `modVersion`, physical client, dev environment, game/config dir | `ModList`, `FMLEnvironment`, `FMLPaths` |
+| `Services.PLATFORM` (`PlatformInfo`) | loader name, `isModLoaded`, `modVersion`, physical client, dev environment, game/config dir, `currentServer()` | `ModList`, `FMLEnvironment`, `FMLPaths`, `ServerLifecycleHooks` |
 | `Services.EVENTS` (`PlatformEvents`) | common setup, server lifecycle, server/level/player tick (`TickPhase`), player login/logout, commands, tags loaded, server reload listeners | `NeoForge.EVENT_BUS` listeners; common setup through the mod bus |
-| `Services.TRANSFER` (`PlatformTransfer`, `Exposed`) | block lookups `findItems/findFluids/findEnergy(level, pos, side)`, item lookups `findEnergy/findFluids(stack)`, block entity exposure per type, component-backed item energy/fluid exposure | `TransferCapabilities`, `ItemTransfer`, `TransferAdapters.expose*`, `RegisterCapabilitiesEvent` |
-| `Services.MENUS` (`PlatformMenus`) | menu types with extra data, `openMenu(player, provider, writer)` | `IMenuTypeExtension.create`, `player.openMenu` |
+| `Services.TRANSFER` (`PlatformTransfer`, `Exposed`) | block lookups `findItems/findFluids/findEnergy(level, pos, side)`, cached lookups `cacheItems/cacheFluids/cacheEnergy`, item lookups `findEnergy/findFluids/hasFluidHandler(stack)`, block entity exposure per type, component-backed item energy/fluid exposure (optionally restricted to some fluids, the `StrictFluidHandlerItemStack` behaviour) | `platform.neoforge.transfer.NeoForgeTransferAdapters`/`NeoForgeItemTransfer`, `BlockCapabilityCache`, `RegisterCapabilitiesEvent` |
+| `Services.MENUS` (`PlatformMenus`) | menu types with extra data (optionally with feature flags), `openMenu(player, provider, writer)` | `IMenuTypeExtension.create`, `player.openMenu` |
 | `Services.ATTACHMENTS` (`PlatformAttachments`, `AttachmentSpec`, `EnderAttachment`) | attachment types (default, `MapCodec` serializer, copy on death, sync codec) and typed `get/getExisting/has/set/remove` on block entities, entities, chunks and levels | `AttachmentType` + `RegisterEvent` for `NeoForgeRegistries.ATTACHMENT_TYPES` |
 | `Services.NETWORKING` (`PlatformNetworking`, `PayloadRegistrations`) | payload registration (to client, to server, bidirectional) with handlers taking the shimmed `IPayloadContext` | `RegisterPayloadHandlersEvent` |
+| `Services.LOOKUPS` (`PlatformLookups`, `BlockLookup`, `ItemLookup`, `BlockLookupCache`) | Ender IO's own API types ("capabilities"): sided/unsided block lookups and unsided item lookups with `find`, block entity / item registration and cached block lookups; `invalidate(level, pos)` | `BlockCapability`/`ItemCapability` (interned, so `EnderIOCapabilities.*` and lookups with the same id are the same capability), `BlockCapabilityCache`, `Level#invalidateCapabilities` |
+| `Services.BLOCK_ENTITIES` (`PlatformBlockEntities`) | what the NeoForge block entity hook defaults did (`requestModelDataUpdate`), for `EnderBlockEntity`'s own hooks | `IBlockEntityExtension#requestModelDataUpdate` |
 | `Services.CONFIG` (`PlatformConfig`) | `ModConfigSpec` registration with the FML 12 types (`CLIENT`, `LOCAL`, `SYNCED`, `STARTUP`), optional file name | `ModContainer#registerConfig` |
-| `ClientServices.CLIENT` (`PlatformClient`) | client setup, client tick, block entity and entity renderers, key mappings, menu screens, block state model types, item model types, special model renderers | mod-bus client events; block state models are plain vanilla `BlockStateModel.Unbaked`s, wrapped as `CustomUnbakedBlockStateModel` by `BlockStateModelAdapter` |
+| `ClientServices.CLIENT` (`PlatformClient`) | client setup, client tick, block entity and entity renderers, key mappings, menu screens, block state model types, item model types, special model renderers, fluid models, item decorators (`ItemDecorator`) | mod-bus client events; block state models are plain vanilla `BlockStateModel.Unbaked`s, wrapped as `CustomUnbakedBlockStateModel` by `BlockStateModelAdapter` |
 
 Rules for using them:
 
@@ -292,11 +296,19 @@ Rules for using them:
   queue registrations (`PendingRegistrations`) and replay them in endercore's mod-bus events. A registration after
   that event throws `IllegalStateException` instead of being lost (tested).
 - Sending packets is not a service: `PacketDistributor`/`ClientPacketDistributor` are in the shim.
-- Not covered yet, to decide in phase 3b: Ender IO's own capabilities (`EnderIOCapabilities.*`: filters, soul
-  handlers, side config; Fabric `BlockApiLookup`/`ItemApiLookup`), item fluid handlers with filters
-  (`StrictFluidHandlerItemStack`), entity capabilities, capability caches (`BlockCapabilityCache`) and block entity
-  hooks such as `onLoad`. Gameplay events (block break, interaction, teleport, spawn, ...) move to hook classes per
-  area (phase 3a), not into `PlatformEvents`.
+- Covered since the endercore pass (section 9): Ender IO's own capabilities (`Services.LOOKUPS`; Fabric
+  `BlockApiLookup`/`ItemApiLookup`), item fluid handlers with filters (`exposeItemFluids(..., Predicate, ...)`),
+  capability caches (`cache*`, `BlockLookup#createCache`) and block entity hooks (`EnderBlockEntity#onLoad`,
+  `onChunkUnloaded`, `onDataPacket`, `handleUpdateTag`). Still open: entity capabilities, `getModelData`/
+  `requestModelDataUpdate` called directly from enderio (client rewrite), proxyable capabilities
+  (`RegisterCapabilitiesEvent#setProxyable`, NeoForge only, stays in enderio's NeoForge code), and fluids
+  (`FluidType`, `BaseFlowingFluid`; phase 3c). Gameplay events (block break, interaction, teleport, spawn, ...) move
+  to hook classes per area (phase 3a), not into `PlatformEvents`.
+- Fabric notes for the new services: `BlockLookup` maps to `BlockApiLookup.get(id, type, Direction.class/Void.class)`,
+  `BlockLookupCache` to `BlockApiCache` (Fabric caches need no invalidation, so `invalidate` and the invalidation
+  listener are no-ops / never called), `requestModelDataUpdate` is a no-op, and the `EnderBlockEntity` hooks are
+  called from `ServerBlockEntityEvents`/`ClientBlockEntityEvents` (load/unload) and Ender IO mixins (update tag and
+  packet).
 - Fabric notes for phase 6: menus need an `ExtendedMenuType` whose codec carries the bytes the writer produced;
   client payload handlers register from the client initializer; level attachments only persist on server levels;
   `onPlayerTick` needs an Ender IO mixin (`enderio$` prefix).
@@ -342,8 +354,33 @@ Services.TRANSFER.exposeEnergy(holder, SolarPanelBlockEntity.ENERGY_EXPOSURE);
 
 The state object passed to `Exposed.of` must be the same stable owner as before (here the network), see
 `TransferAdapters`. Inventories use `Exposed.items(view, inventory)`. Lookups change the same way:
-`TransferCapabilities.energy(level, pos, side)` becomes `Services.TRANSFER.findEnergy(level, pos, side)`. Users of
-`BlockCapabilityCache` need a small cache helper first (phase 3b).
+`TransferCapabilities.energy(level, pos, side)` becomes `Services.TRANSFER.findEnergy(level, pos, side)`. A
+`BlockCapabilityCache` for a transfer capability becomes `Services.TRANSFER.cacheEnergy(level, pos, side, isValid,
+listener)` (call `get()` instead of `getCapability()`; the result is already an Ender IO handler). In block entities
+built on `EnderBlockEntity`, `TransferAdapters.wrapItems(getSelfCapability(Capabilities.Item.BLOCK, side))` becomes
+`getSelfItems(side)` (likewise `getNeighbouringItems`, `*Fluids`, `*Energy`). In `EIOBlockEntities`,
+`.capability(Capabilities.Energy.BLOCK, PROVIDER)` becomes `.exposeEnergy(EXPOSURE)` with an `Exposed`-returning
+provider as above.
+
+**Example 2b: Ender IO's own capabilities** (`EnderIOCapabilities`, `EIOCapabilityProviders`)
+
+```java
+// before
+public static final BlockCapability<SideConfig, Direction> SIDE_CONFIG =
+    BlockCapability.createSided(EnderIOAPI.rl("side_config"), SideConfig.class);
+builder.capability(EnderIOCapabilities.SIDE_CONFIG, MachineBlockEntity.SIDE_CONFIG_PROVIDER);
+SideConfig config = level.getCapability(EnderIOCapabilities.SIDE_CONFIG, pos, side);
+
+// after: same id and type, so on NeoForge it is the same BlockCapability object
+public static final BlockLookup<SideConfig, @Nullable Direction> SIDE_CONFIG =
+    Services.LOOKUPS.sidedBlock(EnderIOAPI.rl("side_config"), SideConfig.class);
+builder.lookup(EnderIOCapabilities.SIDE_CONFIG, MachineBlockEntity.SIDE_CONFIG_PROVIDER);
+SideConfig config = EnderIOCapabilities.SIDE_CONFIG.find(level, pos, side);
+```
+
+Item capabilities use `Services.LOOKUPS.item(id, type)`, `registerItems(provider, List.of(EIOItems.X, ...))` and
+`find(stack, null)`. NeoForge-only code that still needs the capability object (e.g. `setProxyable`) gets it from
+`((NeoForgeBlockLookup<?, ?>) lookup).capability()` inside `platform.neoforge`/the NeoForge project.
 
 **Example 3: network payloads** (`CoreNetwork`)
 
@@ -380,3 +417,66 @@ protocol stays compatible.
 `Services.ATTACHMENTS.register(AttachmentSpec.builder(id, default).serialize(sameMapCodec).build())`, and
 `be.getData(EIOAttachments.X)` becomes `EIOAttachments.X.get(be)`. Keep the same id and `MapCodec` so saved data
 still loads, and coordinate with the saved-data migration work before touching `EIOAttachments`.
+
+## 9. Progress: endercore decoupling (phase 3, endercore part, 2026-11-11)
+
+Result: `:endercore:shimReport` went from **55 references in 21 files to 18 in 9 files**. Every remaining reference
+is a deprecated NeoForge bridge that keeps `enderio` compiling unchanged, the decorators that `enderio` still
+registers through NeoForge, or the fluid builder API. `endercore/shared-sources-baseline.txt` lists each with its reason.
+
+What moved where:
+
+| Before (shared) | After |
+| --- | --- |
+| `@Mod` on `EnderCore` | `platform.neoforge.NeoForgeEnderCore` calls `EnderCore.init()` (registers `CoreNetwork`) |
+| `CoreNetwork` subscriber | `Services.NETWORKING` (same version and payloads) |
+| `RecipeSyncEvents`, `ClientRecipeEvents` | `platform.neoforge.NeoForgeRecipeSyncHooks`, `platform.neoforge.client.NeoForgeClientRecipeHooks` (state stays in `RecipeLookup`) |
+| `ServerLifecycleHooks` (`EnderBlockEntity`, `NbtSavedDataType`) | `Services.PLATFORM.currentServer()` |
+| `TransferAdapters`, `ItemTransfer` internals, `StrictFluidHandlerItemStack` | `platform.neoforge.transfer.NeoForgeTransferAdapters`, `NeoForgeItemTransfer`, `NeoForgeStrictItemFluidHandler`; `ItemTransfer`/`TransferCapabilities` delegate to `Services.TRANSFER` |
+| `ValueIOSerializable` on `EnergyStorage`/`ItemStackHandler` | dropped; `serialize(ValueOutput)`/`deserialize(ValueInput)` unchanged (nothing used the interface type) |
+| `BlockCapabilityCache` in `EnderBlockEntity` | `getSelfItems/Fluids/Energy`, `getNeighbouringItems/Fluids/Energy` over `Services.TRANSFER.cache*` |
+| NeoForge hook overrides in `EnderBlockEntity` | own `onLoad`, `onChunkUnloaded`, `onDataPacket`, `handleUpdateTag` (no `@Override`; NeoForge default bodies) |
+| `BlockEntityTypeDeferredRegister` capability listener on the caller's bus | `Builder.exposeItems/exposeFluids/exposeEnergy/lookup`; all registrations replay in endercore's `RegisterCapabilitiesEvent` listener |
+| `MenuDeferredRegister.register(name, IContainerFactory)` | `register(name, PlatformMenus.MenuFactory)` (source compatible: lambdas and method references retarget) |
+| `ItemDeferredRegister.register(IEventBus)` override | removed (it only called super) |
+| `FluidModelRegistration.register(event, fluids)` | `register(fluids)` through `ClientServices.CLIENT.registerFluidModel` |
+
+Deprecated bridges (remove once `enderio` has migrated, and before phase 4; three of them import
+`platform.neoforge`, which `checkSharedLoaderImports` tracks):
+
+- `common.transfer.TransferAdapters`: delegates to `NeoForgeTransferAdapters`. Use `Services.TRANSFER`.
+- `common.capability.StrictFluidHandlerItemStack`: subclass of `NeoForgeStrictItemFluidHandler`. Use
+  `exposeItemFluids(component, capacity, validFluid, items)`; `setFluid` has no loader dependency.
+- `BlockEntityTypeDeferredRegister.Builder#capability(BlockCapability, ICapabilityProvider)`: queued through
+  `NeoForgeCapabilityBridge`. Use `exposeItems/exposeFluids/exposeEnergy/lookup`.
+- `EnderBlockEntity#getSelfCapability/getNeighbouringCapability`: use `getSelf*/getNeighbouring*`.
+- `FluidModelRegistration.register(RegisterFluidModelsEvent, FluidDeferredRegister)`: use `register(fluids)`.
+- `EnergyBarDecorator`/`FluidBarDecorator` still implement `IItemDecorator`; register them with
+  `ClientServices.CLIENT.registerItemDecorator` and drop the interface.
+
+Not done (remainder): `FluidDeferredRegister`/`FluidDeferredHolders` keep `FluidType`, `BaseFlowingFluid`,
+`NeoForgeRegistries.FLUID_TYPES` and `register(IEventBus)`, because their public builder API takes and returns those
+types (`fluidProperties`, `customFluid`, `type()`), and `enderio` (`EIOFluids`, `FireWaterFluid`, datagen) uses them.
+This needs an Ender IO `FluidProperties` record and a platform fluid factory (phase 3c).
+
+Behaviour notes for NeoForge:
+
+- Capability providers added with `BlockEntityTypeDeferredRegister.Builder#capability` now register in endercore's
+  `RegisterCapabilitiesEvent` listener instead of one on `enderio`'s mod bus. Endercore's listener runs first (same
+  priority, dependency order). Only the order of providers for the same block entity type and capability could
+  differ, and `enderio` registers none twice. Holders of a deferred register that was never registered are skipped,
+  as before.
+- `RegisterFluidModelsEvent` and `RegisterItemDecorationsEvent` replays are new; nothing in `enderio` uses them yet.
+
+Guard: `./gradlew :endercore:checkSharedSources` runs `checkSharedNeoForgeReferences` (shim allow-list) and
+`checkSharedLoaderImports` (no `com.enderio.core.platform.neoforge` imports in shared code), both against the
+baseline. New references fail; fixed ones are reported as stale baseline entries. It is not part of `check` yet; add
+`tasks.check { dependsOn(checkSharedSources) }` in `endercore/build.gradle.kts` once the baseline is empty (or earlier,
+as a ratchet, if everyone working in endercore agrees).
+
+Next steps for `enderio` (phase 3b), in order of payoff: `EIOBlockEntities` to `expose*`/`lookup`;
+`EnderIOCapabilities` to `Services.LOOKUPS` (same ids, so it can be done one capability at a time);
+`TransferAdapters.wrap*(level.getCapability(...))` to `Services.TRANSFER.find*`; `BlockCapabilityCache` users
+(`CapacitorBankBlockEntity`, `SolarPanelBlockEntity`, `ConduitBundleBlockEntity`) to `cache*`/`createCache`; item
+capability registrations in `EIOCapabilityProviders` to `exposeItemEnergy`/`exposeItemFluids`/`ItemLookup`. Then
+delete the deprecated bridges above and their baseline entries.
