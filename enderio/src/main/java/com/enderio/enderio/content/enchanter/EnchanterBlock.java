@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.enchanter;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public class EnchanterBlock extends Block implements EntityBlock {
 
         var blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof MenuProvider menuProvider && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(menuProvider, pos);
+            Services.MENUS.openMenu(serverPlayer, menuProvider, buf -> buf.writeBlockPos(pos));
         }
 
         return InteractionResult.CONSUME;

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.menu;
 
+import com.enderio.core.platform.Services;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -42,7 +43,7 @@ public class ConduitMenu extends BaseEnderMenu {
 
     public static void openConduitMenu(ServerPlayer serverPlayer, ConduitBundleBlockEntity conduitBundle,
             Direction side, Holder<Conduit<?, ?>> conduit) {
-        serverPlayer.openMenu(new MenuProvider(conduitBundle, side, conduit), buf -> {
+        Services.MENUS.openMenu(serverPlayer, new MenuProvider(conduitBundle, side, conduit), buf -> {
             buf.writeBlockPos(conduitBundle.getBlockPos());
             buf.writeEnum(side);
             Conduit.STREAM_CODEC.encode(buf, conduit);

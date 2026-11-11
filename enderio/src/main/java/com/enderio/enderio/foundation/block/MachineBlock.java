@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.Soul;
@@ -81,7 +82,7 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
 //            var menuProvider = this.getMenuProvider(state, level, pos);
             if (level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
                 if (player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.openMenu(menuProvider, pos);
+                    Services.MENUS.openMenu(serverPlayer, menuProvider, buf -> buf.writeBlockPos(pos));
                 }
 
                 return InteractionResult.SUCCESS;

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import com.enderio.core.platform.Services;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.energy.ItemStackEnergy;
 import com.enderio.core.common.util.TooltipUtil;
@@ -72,7 +73,7 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
 
         if (level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.openMenu(menuProvider, pos);
+                Services.MENUS.openMenu(serverPlayer, menuProvider, buf -> buf.writeBlockPos(pos));
             }
 
             return InteractionResult.SUCCESS;
