@@ -5,3 +5,4 @@
 text eol=crlf
 **/src/generated/**/.cache/cache text eol=lf linguist-generated=true
 **/src/generated/**/*.json text eol=lf linguist-generated=true
+porting/tools/*.sh text eol=lf
