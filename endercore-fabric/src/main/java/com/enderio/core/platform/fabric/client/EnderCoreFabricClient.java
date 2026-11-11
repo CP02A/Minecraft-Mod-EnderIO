@@ -9,13 +9,20 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.item.crafting.RecipeMap;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
+
+import java.util.List;
 
 /**
  * endercore's Fabric client entry point. Fabric Loader runs it after every mod's {@code main} entry point, so this
  * is where the shared common setup tasks run on the physical client.
  */
 public final class EnderCoreFabricClient implements ClientModInitializer {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     @Override
     public void onInitializeClient() {
         EnderCoreFabric.afterAllMainEntryPoints();
@@ -41,5 +48,24 @@ public final class EnderCoreFabricClient implements ClientModInitializer {
         // NeoForge runs client setup after common setup, before the game is ready; Fabric's closest point after every
         // client entry point is the client start.
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> FabricPlatformClient.runClientSetup());
+
+        if (FabricLoader.getInstance().isDevelopmentEnvironment() && Boolean.getBoolean("endercore.fabric.stopAfterStart")) {
+            // Dev launch smoke test (runClient -PendercoreStopAfterStart): load the client mixin targets so their
+            // injection points are checked (defaultRequire = 1), then quit once the client is up.
+            ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+                for (String target : List.of("net.minecraft.client.multiplayer.ClientPacketListener",
+                    "net.minecraft.world.level.chunk.LevelChunk", "net.minecraft.world.item.crafting.RecipeManager",
+                    "net.minecraft.world.entity.player.Player")) {
+                    try {
+                        Class.forName(target, false, EnderCoreFabricClient.class.getClassLoader());
+                    } catch (ClassNotFoundException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+
+                LOGGER.info("endercore: client started, mixin targets loaded, stopping (endercore.fabric.stopAfterStart)");
+                client.stop();
+            });
+        }
     }
 }

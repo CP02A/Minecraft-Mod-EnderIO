@@ -155,6 +155,10 @@ loom {
             client()
             configName = "Fabric Client"
             runDir("runs/client")
+            // Dev only: quit once the client is up (launch smoke test; also loads the client mixin targets).
+            if (providers.gradleProperty("endercoreStopAfterStart").isPresent) {
+                vmArg("-Dendercore.fabric.stopAfterStart=true")
+            }
         }
         named("server") {
             server()
