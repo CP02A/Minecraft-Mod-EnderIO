@@ -1,8 +1,10 @@
 package com.enderio.enderio.screenshottests.scene;
 
 import com.enderio.enderio.screenshottests.api.ClientTestContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * Client-side helpers shared by the scenarios: deterministic world/client settings, camera placement, HUD and screens.
@@ -116,5 +119,33 @@ public final class Shots {
             }
         });
         context.waitFor(mc -> mc.gui.screen() == null, 100, "screen closed");
+    }
+
+    /** Opens a screen created on the client thread and waits until it is shown. */
+    public static void openScreen(ClientTestContext context, Function<Minecraft, Screen> factory) {
+        context.runOnClient(mc -> mc.gui.setScreen(factory.apply(mc)));
+        context.waitFor(mc -> mc.gui.screen() != null, 100, "screen opened");
+        context.waitTicks(5);
+    }
+
+    /**
+     * Puts the mouse cursor at a position in GUI coordinates (as screens see it), so hover effects are deterministic.
+     * Screens otherwise see wherever the real cursor is.
+     */
+    public static void mouse(ClientTestContext context, double guiX, double guiY) {
+        context.runOnClient(mc -> {
+            var window = mc.getWindow();
+            double x = guiX * window.getScreenWidth() / window.getGuiScaledWidth();
+            double y = guiY * window.getScreenHeight() / window.getGuiScaledHeight();
+            mc.mouseHandler.setIgnoreFirstMove();
+            mc.mouseHandler.onMove(window.handle(), x, y, 0, 0);
+        });
+        context.waitTicks(2);
+    }
+
+    /** Switches between first person and the third person views. */
+    public static void cameraType(ClientTestContext context, CameraType type) {
+        context.runOnClient(mc -> mc.options.setCameraType(type));
+        context.waitTicks(2);
     }
 }

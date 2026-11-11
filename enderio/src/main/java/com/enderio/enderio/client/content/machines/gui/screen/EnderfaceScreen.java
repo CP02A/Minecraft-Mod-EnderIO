@@ -34,8 +34,8 @@ import java.util.List;
 
 /**
  * Shows the blocks around an enderface. Since 26.x the blocks are drawn through a GUI picture-in-picture
- * ({@link BlockSceneRenderState}); the scene is extracted once and rebuilt on {@link #setWorldNeedsRebuild()}.
- * TODO(26.3-client): fluids are not drawn in the scene yet, and block entity animations are frozen between rebuilds.
+ * ({@link BlockSceneRenderState}); block models and fluids are extracted once and rebuilt on
+ * {@link #setWorldNeedsRebuild()}, block entities every frame (so their animations run).
  */
 public class EnderfaceScreen extends Screen {
     private static final Quaternionf ROT_180_Z = Axis.ZP.rotation((float) Math.PI);
@@ -79,6 +79,7 @@ public class EnderfaceScreen extends Screen {
 
     private boolean worldNeedsRebuild = true;
     private List<BlockSceneRenderState.Element> worldElements = List.of();
+    private List<BlockPos> blockEntityPositions = List.of();
 
     public EnderfaceScreen(BlockPos pos, ClientLevel world) {
         super(Component.literal("Ender IO"));
@@ -190,15 +191,30 @@ public class EnderfaceScreen extends Screen {
     private void renderWorld(GuiGraphicsExtractor graphics, float partialTick) {
         if (worldNeedsRebuild) {
             List<BlockSceneRenderState.Element> elements = new ArrayList<>();
-            getShownPositions().forEach(pos -> BlockSceneRenderState.extractBlock(elements, world, pos.immutable(),
-                    new Vector3f(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z), 255,
-                    partialTick));
+            List<BlockPos> blockEntities = new ArrayList<>();
+            getShownPositions().forEach(pos -> {
+                BlockSceneRenderState.extractBlock(elements, world, pos.immutable(), relative(pos), 255, partialTick,
+                        false);
+                if (world.getBlockEntity(pos) != null) {
+                    blockEntities.add(pos.immutable());
+                }
+            });
             worldElements = elements;
+            blockEntityPositions = blockEntities;
             worldNeedsRebuild = false;
         }
 
-        graphics.submitPictureInPictureRenderState(new BlockSceneRenderState(worldElements,
+        List<BlockSceneRenderState.Element> frame = new ArrayList<>(worldElements);
+        for (BlockPos pos : blockEntityPositions) {
+            BlockSceneRenderState.extractBlockEntityAt(frame, world, pos, relative(pos), partialTick);
+        }
+
+        graphics.submitPictureInPictureRenderState(new BlockSceneRenderState(frame,
                 getGuiWorldTransform(), 0, 0, width, height, distance, graphics.peekScissorStack()));
+    }
+
+    private Vector3f relative(BlockPos pos) {
+        return new Vector3f(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
     }
 
     private static Vec3 transform(Vec3 vec, Matrix4f transform) {
@@ -288,8 +304,8 @@ public class EnderfaceScreen extends Screen {
      */
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int par1, int par2, float partialTick) {
-        extractBackground(graphics, par1, par2, partialTick);
-
+        // The background (blur) is extracted by Screen#extractRenderStateWithTooltipAndSubtitles already; extracting it
+        // again here crashed ("Can only blur once per frame").
         drawEnderfaceBackground(graphics);
 
         if (!animateInX && !animateInY) {

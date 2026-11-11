@@ -17,7 +17,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 ## Current state (as of the merge a9ed07f27, 2026-11-11)
 
 `./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: 79/79
-(`runGameTestServer`). Client screenshot tests: 15/15 pass and match the committed references (only timing-dependent
+(`runGameTestServer`). Client screenshot tests: 41/41 (incl. JEI) pass and match the committed references (only timing-dependent
 pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `src/generated` exactly (0 files written).
 
 | Module | State |
@@ -273,11 +273,28 @@ lazily; resetting levers and silent pressure plates now use the id-bearing block
 
 ## Client port
 
-State: **runs; all 15 client screenshot tests pass** and the references are committed
+State: **runs; all 41 client screenshot tests pass** (29 world/item/GUI shots + 12 JEI) and the references are committed
 (`enderio/src/screenshotTest/resources/references`). Machines (facing, IO overlay, active state, enchanter), conduit
 bundles (connections, branch, tiers), glass (plain + dyed), painted blocks, decoration blocks, capacitor banks, solar
-panels, held/hotbar/inventory items and the six machine GUIs were checked by eye. Search for `TODO(26.3-client)` for
-known gaps.
+panels, held/hotbar/inventory items and the six machine GUIs were checked by eye. Added and checked by eye since: Ender IO
+fluids in the world (translucent), fluid tank contents (block and item), facades (all four types, grass tint, glass,
+breaking overlay, hidden while holding a yeta wrench), travel anchor outlines (incl. through a wall, named anchor with
+icon), range boxes (also from inside), enderman head (floor, wall, item), painted items with tinted paints, IO config
+overlay (PiP scene, ghost neighbours, hovered face), enderface screen, a falling player with a glider (third person).
+Search for `TODO(26.3-client)` for known gaps.
+
+Fixed while adding those scenarios:
+- **Enderface screen crashed the client** on the first frame ("Can only blur once per frame"): it extracted the blurred
+  background itself, which `Screen` already does in 26.x.
+- Enderface screen now draws **fluids** (`RecordedFluidGeometry`: vanilla `FluidRenderer` tessellation replayed into the
+  PiP scene; used by `BlockSceneRenderState.extractBlock`, so ghost-free IO config scenes get them too) and extracts
+  **block entities every frame** (animations run; models/fluids stay cached until `setWorldNeedsRebuild`).
+- **Range boxes** are no longer culled by their centre: `RangeParticle` uses its own particle group
+  (`RangeParticleGroup`, registered in `RegisterParticleGroupsEvent`) that culls by the box (`world_range_inside`).
+- **Conduit model modifier quads** are collected per cull face again (`createConnectionQuads` is called with each
+  `facing` and with `null`, as in 1.21). No modifier in this repo returns quads at the moment.
+- Screenshot harness: `Scene.origin()` is fixed for the run (it rose by one block whenever a scenario left a block at
+  (0, 0, 0), so scenes depended on the scenario order and filter).
 
 Fixed while running it:
 - `ClientSprites.blockAtlas()` looked the atlas up by texture location; `AtlasManager` is keyed by atlas id
@@ -329,7 +346,7 @@ are **no longer registered**.
   `RenderTypes.outline(...)`, which lands in the outline phase (replaces `OutlineBuffer`/`OutlineRenderType`).
 - **APIs changed (client-facing):** `TravelRenderer` is now extract -> `Submitter`; `ClientIntegration` hang glider hook
   is `extractHangGlider(player, partialTick)` -> `HangGliderSubmitter`; `ConduitModelModifier#createConnectionQuads`
-  lost the `RenderType` parameter and is called once with `facing == null`.
+  lost the `RenderType` parameter (it is called per cull face and with `facing == null` for unculled quads).
 - **World-in-GUI** (IO config overlay, enderface screen): `BlockSceneRenderState` + `BlockSceneRenderer` picture-in-
   picture (registered in `RegisterPictureInPictureRenderersEvent`); ghost neighbours are translucent quads.
 - **GUI**: no global shader colour. Fluids in GUIs via `FluidGuiRendering` (tint passed per blit); faded items are
@@ -352,17 +369,25 @@ are **no longer registered**.
 
 ### Known gaps / TODO(26.3-client)
 
-- Not covered by the screenshot scenarios yet: IO config overlay/PiP scenes, enderface screen, outline glow (travel
-  anchors), fluid tank contents (block + item), facades in world, painted item tints, glider rendering, JEI screens,
-  fluids in world (models are registered now but not looked at).
+- Not covered by the screenshot scenarios yet: JEI screens (separate work), enderface travel target outline (the
+  enderface block is behind the `enderface` feature flag and its in-world opening of the screen is commented out, as in
+  1.21.1), conduit facades on modded conduits.
+- **Hang glider is invisible** and the gliding pose is not applied: there are no `models/enderio_glider/<item>.json`
+  models. Same in 1.21.1 (its `GliderItemModel` datagen is commented out), so not a port regression; the render layer,
+  render state modifier and `GliderRotationMixin` are in place for when models exist.
 - Screens without labels (painting machine, stirling generator, capacitor bank, travel anchor) are like that in 1.21.1
   too (`shouldRenderLabels` is off), not a port bug.
-- Enderface screen: fluids not drawn, block entity animation frozen until the scene is rebuilt.
-- Range particle is culled by its centre point (box disappears when the machine is off screen).
-- Travel anchor item icons render normally plus outline (before: outline only); enderface line box is not glowing.
-- Fluid render layer for Ender IO fluids comes from the fluid model textures (registered, not visually checked).
-- Conduit model modifier quads are no longer collected per cull face.
-- Painted item tint uses the paint block's tint source without level (e.g. grass colour default).
+- Enderface screen default view: without a stored angle it looks at the scene from below (pitch -45, same numbers as
+  1.21.1); a drag turns it. Not changed.
+- IO config overlay ghost neighbours: blocks without a block model (chests, other block-entity-only renderers) are not
+  drawn as ghosts, and ghosts show no block entity (e.g. no fluid in a neighbouring tank). 1.21.1 also drew ghosts from
+  block models only.
+- Travel anchor icons render as the item plus a glowing outline in front of the diamond-shaped glowing backdrop
+  (1.21.1: outline only); looks fine in `world_travel_anchors`. Enderface line box glow not checked (see above).
+- Breaking overlay on a facade that is hidden (yeta wrench) shows on the faded facade (whitish); visible facades look
+  right.
+- Painted item tint uses the paint block's tint source without level: checked with grass and leaves paints
+  (`special_items_*`), the default colours look right.
 - Geometry keys are not implemented for the dynamic models (no section mesh caching across identical states).
 
 ## World migration (1.21.1 worlds -> 26.3)

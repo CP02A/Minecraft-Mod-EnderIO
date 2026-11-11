@@ -17,6 +17,10 @@ public final class Scenarios {
         new PowerScenario(),
         new ItemsScenario(),
         new MachineGuisScenario(),
+        new WorldRenderScenario(),
+        new SpecialItemsScenario(),
+        new WorldInGuiScenario(),
+        new GliderScenario(),
         new JeiScenario());
 
     private Scenarios() {

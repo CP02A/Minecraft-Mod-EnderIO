@@ -1,5 +1,9 @@
 package com.enderio.enderio.screenshottests.scene;
 
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.enderio.foundation.attachment.ActionRange;
+import com.enderio.enderio.foundation.attachment.FluidTankUser;
+import com.enderio.enderio.foundation.attachment.RangedActor;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.content.conduits.ConduitBlockItem;
@@ -21,9 +25,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -52,9 +58,27 @@ public final class Scene {
 
     public static Scene of(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0);
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        return new Scene(level, new BlockPos(0, groundY, 0), player);
+        return new Scene(level, origin(server, level), player);
+    }
+
+    @Nullable
+    private static MinecraftServer originServer;
+    @Nullable
+    private static BlockPos cachedOrigin;
+
+    /**
+     * The ground at world (0, 0) when the world was first used. Fixed for the whole run: computing it each time made the
+     * origin rise by one block whenever a scenario left a block at (0, 0, 0), so a scenario's scene depended on which
+     * scenarios ran before it (and on the {@code -PscreenshotTests} filter).
+     */
+    private static synchronized BlockPos origin(MinecraftServer server, ServerLevel level) {
+        if (originServer != server || cachedOrigin == null) {
+            originServer = server;
+            cachedOrigin = new BlockPos(0, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0), 0);
+        }
+
+        return cachedOrigin;
     }
 
     public ServerLevel level() {
@@ -177,5 +201,49 @@ public final class Scene {
         if (!remaining.isEmpty()) {
             throw new IllegalStateException("Machine at " + pos(x, y, z) + " did not accept " + stack);
         }
+    }
+
+    /** Uses an item on a block face the way a player does (e.g. a facade on a conduit bundle). */
+    public void useItemOn(int x, int y, int z, ItemStack stack, Direction face) {
+        BlockPos pos = pos(x, y, z);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
+        level.getBlockState(pos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    /** Places a fluid source block (no neighbour updates, so it does not flow before the walls are in place). */
+    public void fluid(int x, int y, int z, Fluid fluid) {
+        level.setBlock(pos(x, y, z), fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Fills the tank of a block that has an Ender IO fluid tank (fluid tanks, VAT, ...). */
+    public void fillTank(int x, int y, int z, FluidStack fluid) {
+        if (!(level.getBlockEntity(pos(x, y, z)) instanceof FluidTankUser tankUser)) {
+            throw new IllegalStateException("No fluid tank at " + pos(x, y, z));
+        }
+
+        int filled = tankUser.getFluidHandler().fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
+        if (filled != fluid.getAmount()) {
+            throw new IllegalStateException("Tank at " + pos(x, y, z) + " only took " + filled + " of " + fluid);
+        }
+
+        BlockState state = level.getBlockState(pos(x, y, z));
+        level.sendBlockUpdated(pos(x, y, z), state, state, FLAGS);
+    }
+
+    /** Shows the range of a ranged machine (obelisks, vacuum chest, ...) with the given radius. */
+    public void showRange(int x, int y, int z, int range) {
+        if (!(level.getBlockEntity(pos(x, y, z)) instanceof RangedActor actor)) {
+            throw new IllegalStateException("No ranged machine at " + pos(x, y, z));
+        }
+
+        actor.setActionRange(new ActionRange(range, true));
+    }
+
+    /** Shows the block breaking overlay on a block, as if another player was mining it ({@code stage} 0..9). */
+    public void breakingProgress(int x, int y, int z, int stage) {
+        // Any id other than the receiving player's: the server does not send a player its own progress.
+        level.destroyBlockProgress(-4242, pos(x, y, z), stage);
     }
 }
