@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 
+import com.google.common.base.Suppliers;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public class EmptySoulBindableIngredient implements ICustomIngredient {
@@ -31,31 +33,33 @@ public class EmptySoulBindableIngredient implements ICustomIngredient {
     public static final IngredientType<EmptySoulBindableIngredient> TYPE = new IngredientType<>(CODEC);
 
     private final Item item;
-    private final ItemStack itemStack;
-
+    // Built on first use: ingredients are decoded with recipes, before item components are bound.
+    private final Supplier<ItemStack> examples = Suppliers.memoize(this::computeExamples);
     public static Ingredient of(ItemLike item) {
         return new EmptySoulBindableIngredient(item.asItem()).toVanilla();
     }
 
     public EmptySoulBindableIngredient(Item item) {
         this.item = item;
+    }
 
+    private ItemStack computeExamples() {
         // Attempt to get the unbound item.
         var stack = item.getDefaultInstance();
         if (!SoulBoundUtils.canBindSoul(stack)) {
             SoulHandler soulHandler = stack.getCapability(EnderIOCapabilities.SOUL_HANDLER_ITEM);
             if (soulHandler != null && soulHandler.tryInsertSoul(Soul.EMPTY, true)) { //Can't bind a soul, but can store one
-                itemStack = stack;
-                return;
+                return stack;
             }
-            itemStack = new ItemStack(Blocks.BARRIER);
-            itemStack.set(DataComponents.CUSTOM_NAME, Component.literal("Item cannot be bound: " + stack.getHoverName()));
+            ItemStack errorStack = new ItemStack(Blocks.BARRIER);
+            errorStack.set(DataComponents.CUSTOM_NAME, Component.literal("Item cannot be bound: " + stack.getHoverName()));
+            return errorStack;
         } else if (SoulBoundUtils.tryBindSoul(stack, Soul.EMPTY)) {
-            itemStack = stack;
+            return stack;
         } else {
             ItemStack errorStack = new ItemStack(Blocks.BARRIER);
             errorStack.set(DataComponents.CUSTOM_NAME, Component.literal("Unable to empty binding of " + stack.getHoverName()));
-            itemStack = errorStack;
+            return errorStack;
         }
     }
 
@@ -68,12 +72,12 @@ public class EmptySoulBindableIngredient implements ICustomIngredient {
      * @return the example stacks shown for this ingredient.
      */
     public Stream<ItemStack> getItems() {
-        return Stream.of(itemStack);
+        return Stream.of(examples.get());
     }
 
     @Override
     public Stream<Holder<Item>> items() {
-        return getItems().map(ItemStack::typeHolder).distinct();
+        return Stream.of(item.builtInRegistryHolder());
     }
 
     @Override

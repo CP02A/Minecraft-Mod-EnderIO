@@ -25,12 +25,24 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import java.util.List;
 
 public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstReagent, TagKey<Item> secondReagent,
-        FluidStack output, int ticks) implements MachineRecipe<FermentingRecipe.Input> {
+        FluidStackTemplate result, int ticks) implements MachineRecipe<FermentingRecipe.Input> {
+
+    // Recipes are decoded before components are bound, so they hold a FluidStackTemplate.
+    public FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstReagent, TagKey<Item> secondReagent,
+            FluidStack output, int ticks) {
+        this(input, firstReagent, secondReagent, FluidStackTemplate.fromNonEmptyStack(output), ticks);
+    }
+
+    /** A new stack of the output. */
+    public FluidStack output() {
+        return result.create();
+    }
 
     @Override
     public int getBaseEnergyCost() {
@@ -52,12 +64,12 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
             modifier *= getModifier(firstInput, secondReagent);
         }
 
-        return List.of(OutputStack.of(new FluidStack(output.getFluid(), (int) (output.getAmount() * modifier))));
+        return List.of(OutputStack.of(result.apply((int) (result.amount() * modifier), net.minecraft.core.component.DataComponentPatch.EMPTY)));
     }
 
     @Override
     public List<OutputStack> getResultStacks(RegistryAccess registryAccess) {
-        return List.of(OutputStack.of(output().copy()));
+        return List.of(OutputStack.of(output()));
     }
 
     @Override
@@ -126,13 +138,13 @@ public record FermentingRecipe(SizedFluidIngredient input, TagKey<Item> firstRea
                 SizedFluidIngredient.CODEC.fieldOf("input").forGetter(FermentingRecipe::input),
                 TagKey.codec(Registries.ITEM).fieldOf("left_reagent").forGetter(FermentingRecipe::firstReagent),
                 TagKey.codec(Registries.ITEM).fieldOf("right_reagent").forGetter(FermentingRecipe::secondReagent),
-                FluidStack.CODEC.fieldOf("output").forGetter(FermentingRecipe::output),
+                FluidStackTemplate.CODEC.fieldOf("output").forGetter(FermentingRecipe::result),
                 Codec.INT.fieldOf("ticks").forGetter(FermentingRecipe::ticks)).apply(instance, FermentingRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, FermentingRecipe> STREAM_CODEC = StreamCodec.composite(
                 SizedFluidIngredient.STREAM_CODEC, FermentingRecipe::input, ITEM_TAG_STREAM_CODEC,
                 FermentingRecipe::firstReagent, ITEM_TAG_STREAM_CODEC, FermentingRecipe::secondReagent,
-                FluidStack.STREAM_CODEC, FermentingRecipe::output, ByteBufCodecs.INT, FermentingRecipe::ticks,
+                FluidStackTemplate.STREAM_CODEC, FermentingRecipe::result, ByteBufCodecs.INT, FermentingRecipe::ticks,
                 FermentingRecipe::new);
     }
 }

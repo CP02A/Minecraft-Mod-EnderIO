@@ -3,6 +3,10 @@
     "description": {
       "translate": "resourcePack.enderio.athena"
     },
-    "pack_format": 34
+    "max_format": 97,
+    "min_format": [
+      97,
+      1
+    ]
   }
 }

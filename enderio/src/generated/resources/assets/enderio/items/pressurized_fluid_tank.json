@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "enderio:item/pressurized_fluid_tank"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "enderio:item/pressurized_fluid_tank",
+        "model": {
+          "type": "enderio:fluid_tank_contents"
+        }
+      }
+    ]
+  }
+}

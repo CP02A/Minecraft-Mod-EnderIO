@@ -1,5 +1,5 @@
 {
-  "parent": "builtin/entity",
+  "parent": "enderio:block/pressurized_fluid_tank_body",
   "textures": {
     "particle": "enderio:block/pressurized_fluid_tank"
   },

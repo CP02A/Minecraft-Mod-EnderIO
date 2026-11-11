@@ -2,9 +2,7 @@
   "type": "enderio:sag_milling",
   "bonus": "chance_only",
   "energy": 2400,
-  "input": {
-    "item": "minecraft:glowstone"
-  },
+  "input": "minecraft:glowstone",
   "outputs": [
     {
       "item": {
@@ -15,7 +13,6 @@
     {
       "chance": 0.8,
       "item": {
-        "count": 1,
         "id": "minecraft:glowstone_dust"
       }
     }

@@ -1,9 +1,7 @@
 {
   "type": "enderio:sag_milling",
   "energy": 2400,
-  "input": {
-    "tag": "c:ores/lapis"
-  },
+  "input": "#c:ores/lapis",
   "outputs": [
     {
       "item": {
@@ -14,14 +12,12 @@
     {
       "chance": 0.2,
       "item": {
-        "count": 1,
         "id": "minecraft:lapis_lazuli"
       }
     },
     {
       "chance": 0.15,
       "item": {
-        "count": 1,
         "id": "minecraft:cobblestone"
       }
     }

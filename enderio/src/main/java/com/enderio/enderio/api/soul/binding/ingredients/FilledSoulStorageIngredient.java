@@ -20,6 +20,8 @@ import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 
 import java.util.Optional;
+import com.google.common.base.Suppliers;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public class FilledSoulStorageIngredient implements ICustomIngredient {
@@ -30,23 +32,25 @@ public class FilledSoulStorageIngredient implements ICustomIngredient {
     public static final IngredientType<FilledSoulStorageIngredient> TYPE = new IngredientType<>(CODEC);
 
     private final Item item;
-    private final ItemStack[] itemStacks;
-
+    // Built on first use: ingredients are decoded with recipes, before item components are bound.
+    private final Supplier<ItemStack[]> examples = Suppliers.memoize(this::computeExamples);
     public static Ingredient of(ItemLike item) {
         return new FilledSoulStorageIngredient(item.asItem()).toVanilla();
     }
 
     public FilledSoulStorageIngredient(Item item) {
         this.item = item;
+    }
 
+    private ItemStack[] computeExamples() {
         // Pre-compute
         var defaultStack = item.getDefaultInstance();
         if (!SoulBoundUtils.canBindSoul(defaultStack)) {
             var errorStack = new ItemStack(Blocks.BARRIER);
             errorStack.set(DataComponents.CUSTOM_NAME, Component.literal("Item cannot be bound: " + defaultStack.getHoverName()));
-            itemStacks = new ItemStack[] {errorStack};
+            return new ItemStack[] {errorStack};
         } else {
-            itemStacks = EntityCaptureUtils.getCapturableEntityTypes().stream().map(entityType -> {
+            return EntityCaptureUtils.getCapturableEntityTypes().stream().map(entityType -> {
                 var stack = item.getDefaultInstance();
                 if (SoulBoundUtils.tryBindSoul(stack, Soul.of(entityType))) {
                     return Optional.of(stack);
@@ -66,12 +70,12 @@ public class FilledSoulStorageIngredient implements ICustomIngredient {
      * @return the example stacks shown for this ingredient.
      */
     public Stream<ItemStack> getItems() {
-        return Stream.of(itemStacks);
+        return Stream.of(examples.get());
     }
 
     @Override
     public Stream<Holder<Item>> items() {
-        return getItems().map(ItemStack::typeHolder).distinct();
+        return Stream.of(item.builtInRegistryHolder());
     }
 
     @Override

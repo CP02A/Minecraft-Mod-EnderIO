@@ -1,7 +1,8 @@
 {
   "variants": {
     "": {
-      "model": "enderio:block/painted_slab"
+      "type": "enderio:painted_block",
+      "reference": "minecraft:oak_slab"
     }
   }
 }

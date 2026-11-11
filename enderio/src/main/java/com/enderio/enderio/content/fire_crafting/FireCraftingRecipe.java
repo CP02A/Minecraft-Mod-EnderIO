@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -116,17 +117,27 @@ public record FireCraftingRecipe(List<Result> results, List<Block> bases, List<T
                         FireCraftingRecipe::blockAfterBurning, FireCraftingRecipe::new);
     }
 
-    public record Result(ItemStack result, int minCount, int maxCount, float chance) {
+    // Recipes are decoded before item components are bound, so results are ItemStackTemplates.
+    public record Result(ItemStackTemplate template, int minCount, int maxCount, float chance) {
+        public Result(ItemStack result, int minCount, int maxCount, float chance) {
+            this(ItemStackTemplate.fromNonEmptyStack(result), minCount, maxCount, chance);
+        }
+
+        /** A new stack of the result. */
+        public ItemStack result() {
+            return template.create();
+        }
+
         public static final Codec<Result> CODEC = RecordCodecBuilder
                 .create(resultInstance -> resultInstance
-                        .group(ItemStack.CODEC.fieldOf("result").forGetter(Result::result),
+                        .group(ItemStackTemplate.CODEC.fieldOf("result").forGetter(Result::template),
                                 Codec.INT.fieldOf("min_count").forGetter(Result::minCount),
                                 Codec.INT.fieldOf("max_count").forGetter(Result::maxCount),
                                 Codec.FLOAT.fieldOf("chance").forGetter(Result::chance))
                         .apply(resultInstance, Result::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Result> STREAM_CODEC = StreamCodec.composite(
-                ItemStack.STREAM_CODEC, Result::result, ByteBufCodecs.INT, Result::minCount, ByteBufCodecs.INT,
+                ItemStackTemplate.STREAM_CODEC, Result::template, ByteBufCodecs.INT, Result::minCount, ByteBufCodecs.INT,
                 Result::maxCount, ByteBufCodecs.FLOAT, Result::chance, Result::new);
     }
 }

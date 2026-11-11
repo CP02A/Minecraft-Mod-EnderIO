@@ -274,28 +274,20 @@ neoForge {
             gameDirectory = project.file("run/server")
         }
 
-        // 26.x splits data generation: clientData fires GatherDataEvent.Client (models, client items, lang, sounds),
-        // serverData fires GatherDataEvent.Server (tags, data maps, ...). Datapack registry entries (recipes,
-        // advancements, loot tables, conduits) come from GatherDataRegistryEntriesEvent and are written by both.
-        // Run both with `./gradlew :enderio:runClientData :enderio:runServerData`.
-        val dataArgs = listOf(
-                "--mod", "enderio",
-                "--output", file("src/generated/resources").absolutePath,
-                "--existing", file("src/main/resources").absolutePath,
-        )
-
+        // 26.x splits data generation into a client and a server run. Both write to the same folder and each run deletes
+        // every file its own providers did not write (HashCache stale purge), so only one run may target it: clientData
+        // fires GatherDataEvent.Client, and EnderIODataGen adds the server providers (tags, data maps, ...) to that event
+        // too. Datapack registry entries (recipes, advancements, loot tables, conduits) come from
+        // GatherDataRegistryEntriesEvent. Run with `./gradlew :enderio:runClientData`.
         val clientData by creating {
             clientData()
             loadedMods = listOf(modEnderio)
-            programArguments.addAll(dataArgs)
-            programArguments.add("--client")
-        }
-
-        val serverData by creating {
-            serverData()
-            loadedMods = listOf(modEnderio)
-            programArguments.addAll(dataArgs)
-            programArguments.add("--server")
+            programArguments.addAll(listOf(
+                "--mod", "enderio",
+                "--output", file("src/generated/resources").absolutePath,
+                "--existing", file("src/main/resources").absolutePath,
+                "--client",
+            ))
         }
 
         val gameTestServer by creating {

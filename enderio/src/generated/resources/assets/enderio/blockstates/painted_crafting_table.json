@@ -1,7 +1,8 @@
 {
   "variants": {
     "": {
-      "model": "enderio:block/painted_crafting_table"
+      "type": "enderio:painted_block",
+      "reference": "minecraft:crafting_table"
     }
   }
 }

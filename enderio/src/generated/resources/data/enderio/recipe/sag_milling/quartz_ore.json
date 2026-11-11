@@ -1,9 +1,7 @@
 {
   "type": "enderio:sag_milling",
   "energy": 2400,
-  "input": {
-    "tag": "c:ores/quartz"
-  },
+  "input": "#c:ores/quartz",
   "outputs": [
     {
       "item": {
@@ -14,14 +12,12 @@
     {
       "chance": 0.1,
       "item": {
-        "count": 1,
         "id": "enderio:powdered_quartz"
       }
     },
     {
       "chance": 0.15,
       "item": {
-        "count": 1,
         "id": "minecraft:netherrack"
       }
     }

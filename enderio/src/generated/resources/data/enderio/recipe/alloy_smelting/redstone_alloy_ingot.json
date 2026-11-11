@@ -5,15 +5,14 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:dusts/redstone"
+      "ingredient": "#c:dusts/redstone"
     },
     {
       "count": 1,
-      "tag": "c:ingots/copper"
+      "ingredient": "#c:ingots/copper"
     }
   ],
   "output": {
-    "count": 1,
     "id": "enderio:redstone_alloy_ingot"
   }
 }

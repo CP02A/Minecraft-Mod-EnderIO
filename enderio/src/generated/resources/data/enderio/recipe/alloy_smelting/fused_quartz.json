@@ -5,11 +5,10 @@
   "inputs": [
     {
       "count": 4,
-      "tag": "c:gems/quartz"
+      "ingredient": "#c:gems/quartz"
     }
   ],
   "output": {
-    "count": 1,
     "id": "enderio:fused_quartz"
   }
 }

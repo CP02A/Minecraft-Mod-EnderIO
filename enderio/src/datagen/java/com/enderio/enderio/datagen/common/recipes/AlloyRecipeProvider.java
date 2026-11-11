@@ -19,6 +19,7 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
@@ -40,38 +41,38 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
 
         // region Metal Alloys
 
-        build(new ItemStack(EIOItems.CONDUCTIVE_ALLOY_INGOT.get(), 2),
+        build(new ItemStackTemplate(EIOItems.CONDUCTIVE_ALLOY_INGOT.get(), 2),
                 List.of(sized(Tags.Items.INGOTS_IRON, 1),
                     sized(Tags.Items.INGOTS_COPPER, 1)),
                 3200, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.ENERGETIC_ALLOY_INGOT.get(), 2),
+        build(new ItemStackTemplate(EIOItems.ENERGETIC_ALLOY_INGOT.get(), 2),
                 List.of(sized(Tags.Items.DUSTS_REDSTONE, 1),
                         sized(EIOTags.Items.INGOTS_CONDUCTIVE_ALLOY, 1),
                         sized(Tags.Items.INGOTS_GOLD, 1)),
                 4800, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.VIBRANT_ALLOY_INGOT.get(), 2),
+        build(new ItemStackTemplate(EIOItems.VIBRANT_ALLOY_INGOT.get(), 2),
                 List.of(sized(EIOTags.Items.INGOTS_ENERGETIC_ALLOY, 1),
                         sized(Tags.Items.ENDER_PEARLS, 1),
                         sized(Tags.Items.DUSTS_GLOWSTONE, 1)),
                 5600, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.REDSTONE_ALLOY_INGOT.get()),
+        build(new ItemStackTemplate(EIOItems.REDSTONE_ALLOY_INGOT.get()),
                 List.of(sized(Tags.Items.DUSTS_REDSTONE, 1), sized(Tags.Items.INGOTS_COPPER, 1)),
                 3200, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.PULSATING_ALLOY_INGOT.get(), 2),
+        build(new ItemStackTemplate(EIOItems.PULSATING_ALLOY_INGOT.get(), 2),
                 List.of(sized(Tags.Items.INGOTS_IRON, 1), sized(Tags.Items.ENDER_PEARLS, 1)),
                 4800, 0.3f, recipeOutput);
         build(EnderIO.rl("dark_steel_ingot_with_coal"),
                 List.of(sized(Tags.Items.INGOTS_IRON, 1), sized(Items.COAL, 2),
                         sized(Tags.Items.OBSIDIANS, 1)),
-                new ItemStack(EIOItems.DARK_STEEL_INGOT.get(), 2), 3200, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.DARK_STEEL_INGOT.get(), 2), List.of(sized(Tags.Items.INGOTS_IRON, 1),
+                new ItemStackTemplate(EIOItems.DARK_STEEL_INGOT.get(), 2), 3200, 0.3f, recipeOutput);
+        build(new ItemStackTemplate(EIOItems.DARK_STEEL_INGOT.get(), 2), List.of(sized(Tags.Items.INGOTS_IRON, 1),
                 sized(EIOTags.Items.DUSTS_COAL, 1), sized(Tags.Items.OBSIDIANS, 1)), 3200,
                 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.SOULARIUM_INGOT.get()),
+        build(new ItemStackTemplate(EIOItems.SOULARIUM_INGOT.get()),
                 List.of(new SizedIngredient(Ingredient.of(Items.SOUL_SAND, Items.SOUL_SOIL), 1),
                         sized(Tags.Items.INGOTS_GOLD, 1)),
                 5600, 0.3f, recipeOutput);
-        build(new ItemStack(EIOItems.END_STEEL_INGOT.get(), 2), List.of(sized(Tags.Items.END_STONES, 1),
+        build(new ItemStackTemplate(EIOItems.END_STEEL_INGOT.get(), 2), List.of(sized(Tags.Items.END_STONES, 1),
                 sized(EIOTags.Items.INGOTS_DARK_STEEL, 1), sized(Tags.Items.OBSIDIANS, 1)),
                 6400, 0.3f, recipeOutput);
 
@@ -81,30 +82,30 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
 
         // region Dyes
 
-        build(new ItemStack(Items.DYE.pick(DyeColor.GREEN)), "clippings",
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.GREEN)), "clippings",
                 List.of(sized(EIOItems.PLANT_MATTER_GREEN.get(), 6), sized(Items.EGG, 1)),
                 1000, 0.3f, recipeOutput);
-        build(new ItemStack(Items.DYE.pick(DyeColor.GREEN), 2), "double_clippings",
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.GREEN), 2), "double_clippings",
                 List.of(sized(EIOItems.PLANT_MATTER_GREEN.get(), 12),
                         sized(Tags.Items.SLIME_BALLS, 1)),
                 1600, 0.3f, recipeOutput);
 
-        build(new ItemStack(Items.DYE.pick(DyeColor.BROWN)), "twigs",
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.BROWN)), "twigs",
                 List.of(sized(EIOItems.PLANT_MATTER_BROWN.get(), 6), sized(Items.EGG, 1)),
                 1000, 0.3f, recipeOutput);
-        build(new ItemStack(Items.DYE.pick(DyeColor.BROWN), 2), "twigs_double",
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.BROWN), 2), "twigs_double",
                 List.of(sized(EIOItems.PLANT_MATTER_BROWN.get(), 12),
                         sized(Tags.Items.SLIME_BALLS, 1)),
                 1600, 0.3f, recipeOutput);
 
-        build(new ItemStack(Items.DYE.pick(DyeColor.BLACK)),
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.BLACK)),
                 List.of(sized(EIOTags.Items.DUSTS_COAL, 1), sized(Items.EGG, 1)), 1000, 0.3f,
                 recipeOutput);
-        build(new ItemStack(Items.DYE.pick(DyeColor.BLACK), 2), "double",
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.BLACK), 2), "double",
                 List.of(sized(EIOTags.Items.DUSTS_COAL, 2), sized(Tags.Items.SLIME_BALLS, 1)),
                 1600, 0.3f, recipeOutput);
 
-        build(new ItemStack(Items.DYE.pick(DyeColor.RED), 12), List.of(sized(Items.BEETROOT, 1),
+        build(new ItemStackTemplate(Items.DYE.pick(DyeColor.RED), 12), List.of(sized(Items.BEETROOT, 1),
                 sized(Items.CLAY_BALL, 3), sized(Items.EGG, 6)), 1600, 0.3f, recipeOutput);
 
         // endregion
@@ -149,20 +150,20 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
 
         // region Misc
 
-        build(new ItemStack(EIOItems.PHOTOVOLTAIC_PLATE.get()),
+        build(new ItemStackTemplate(EIOItems.PHOTOVOLTAIC_PLATE.get()),
                 List.of(sized(EIOItems.PHOTOVOLTAIC_COMPOSITE.get(), 2)), 5600, 0.3f, recipeOutput);
 
-        build(new ItemStack(Items.ENDER_PEARL), List.of(sized(EIOTags.Items.DUSTS_ENDER, 9)), 2000, 0.3f,
+        build(new ItemStackTemplate(Items.ENDER_PEARL), List.of(sized(EIOTags.Items.DUSTS_ENDER, 9)), 2000, 0.3f,
                 recipeOutput);
 
 //        build(new ItemStack(), List.of(EnderIngredient.of(EIOItems.GRAINS_OF_INFINITY.get()), Endertag(EIOTags.Items.DUSTS_COAL)), 5000, 0.3f, recipeOutput);
 
-        build(new ItemStack(Items.DEAD_BUSH), List.of(sized(ItemTags.SAPLINGS, 1)), 500, 0.3f,
+        build(new ItemStackTemplate(Items.DEAD_BUSH), List.of(sized(ItemTags.SAPLINGS, 1)), 500, 0.3f,
                 recipeOutput);
 
 //        build(new ItemStack(EIOItems.DARK_STEEL_UPGRADE_BLANK.get()), List.of(sized(EIOBlocks.DARK_STEEL_BARS.get()), sized(Items.CLAY_BALL), sized(4, Tags.Items.STRING)), 30000, 0.3f, recipeOutput);
 
-        build(new ItemStack(EIOBlocks.INDUSTRIAL_INSULATION.get()),
+        build(new ItemStackTemplate(EIOBlocks.INDUSTRIAL_INSULATION.get().asItem()),
                 List.of(sized(EIOTags.Items.DUSTS_LAPIS, 1), sized(ItemTags.WOOL, 1),
                         sized(EIOTags.Items.INSULATION_METAL, 1)),
                 3200, 0.5f, recipeOutput);
@@ -172,37 +173,37 @@ public class AlloyRecipeProvider extends SubRecipeProvider {
 
     protected void glass(FusedQuartzBlock block, SizedIngredient input, int energy, float experience,
             RecipeOutput recipeOutput) {
-        build(new ItemStack(block), List.of(input), energy, experience, recipeOutput);
+        build(new ItemStackTemplate(block.asItem()), List.of(input), energy, experience, recipeOutput);
     }
 
     protected void glass(FusedQuartzBlock block, SizedIngredient input, @Nullable SizedIngredient inputAlt, int energy,
             float experience, RecipeOutput recipeOutput) {
-        build(new ItemStack(block), List.of(input), energy, experience, recipeOutput);
+        build(new ItemStackTemplate(block.asItem()), List.of(input), energy, experience, recipeOutput);
         if (inputAlt != null) {
-            build(new ItemStack(block), "alt", List.of(inputAlt), energy, experience, recipeOutput);
+            build(new ItemStackTemplate(block.asItem()), "alt", List.of(inputAlt), energy, experience, recipeOutput);
         }
     }
 
     protected void compositeGlass(FusedQuartzBlock block, String suffix, SizedIngredient inputA, SizedIngredient inputB,
             SizedIngredient inputBAlt, int energy, float experience, RecipeOutput recipeOutput) {
-        build(new ItemStack(block), suffix, List.of(inputA, inputB), energy, experience, recipeOutput);
-        build(new ItemStack(block), suffix + "_alt", List.of(inputA, inputBAlt), energy, experience, recipeOutput);
+        build(new ItemStackTemplate(block.asItem()), suffix, List.of(inputA, inputB), energy, experience, recipeOutput);
+        build(new ItemStackTemplate(block.asItem()), suffix + "_alt", List.of(inputA, inputBAlt), energy, experience, recipeOutput);
     }
 
-    protected void build(ItemStack output, List<SizedIngredient> inputs, int energy, float experience,
+    protected void build(ItemStackTemplate output, List<SizedIngredient> inputs, int energy, float experience,
             RecipeOutput recipeOutput) {
-        build(EnderIO.rl("alloy_smelting/" + BuiltInRegistries.ITEM.getKey(output.getItem()).getPath()), inputs,
+        build(EnderIO.rl("alloy_smelting/" + BuiltInRegistries.ITEM.getKey(output.item().value()).getPath()), inputs,
                 output, energy, experience, recipeOutput);
     }
 
-    protected void build(ItemStack output, String suffix, List<SizedIngredient> inputs, int energy, float experience,
+    protected void build(ItemStackTemplate output, String suffix, List<SizedIngredient> inputs, int energy, float experience,
             RecipeOutput recipeOutput) {
         build(EnderIOAPI
-                .rl("alloy_smelting/" + BuiltInRegistries.ITEM.getKey(output.getItem()).getPath() + "_" + suffix),
+                .rl("alloy_smelting/" + BuiltInRegistries.ITEM.getKey(output.item().value()).getPath() + "_" + suffix),
                 inputs, output, energy, experience, recipeOutput);
     }
 
-    protected void build(Identifier id, List<SizedIngredient> inputs, ItemStack output, int energy,
+    protected void build(Identifier id, List<SizedIngredient> inputs, ItemStackTemplate output, int energy,
             float experience, RecipeOutput recipeOutput) {
         recipeOutput.accept(recipeKey(id), new AlloySmeltingRecipe(inputs, output, energy, experience), null);
     }

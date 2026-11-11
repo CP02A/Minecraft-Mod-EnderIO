@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "P": {
-      "item": "minecraft:acacia_pressure_plate"
-    },
-    "W": {
-      "tag": "minecraft:wool"
-    }
+    "P": "minecraft:acacia_pressure_plate",
+    "W": "#minecraft:wool"
   },
   "pattern": [
     "W",
     "P"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:silent_acacia_pressure_plate"
   }
 }

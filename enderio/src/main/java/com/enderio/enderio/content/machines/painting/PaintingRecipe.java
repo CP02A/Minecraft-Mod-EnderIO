@@ -15,6 +15,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -24,7 +25,17 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 
-public record PaintingRecipe(Ingredient input, ItemStack output) implements MachineRecipe<PaintingRecipe.Input> {
+public record PaintingRecipe(Ingredient input, ItemStackTemplate result) implements MachineRecipe<PaintingRecipe.Input> {
+    // Recipes are decoded before item components are bound, so they hold an ItemStackTemplate.
+    public PaintingRecipe(Ingredient input, ItemStack output) {
+        this(input, ItemStackTemplate.fromNonEmptyStack(output));
+    }
+
+    /** A new stack of the output. */
+    public ItemStack output() {
+        return result.create();
+    }
+
 
         public List<Ingredient> getIngredients() {
         return List.of( input);
@@ -43,7 +54,7 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
     @Override
     public List<OutputStack> craft(Input recipeInput, RegistryAccess registryAccess) {
         List<OutputStack> outputs = new ArrayList<>();
-        ItemStack outputStack = output.copy();
+        ItemStack outputStack = result.create();
 
         var paintItem = recipeInput.getItem(1);
         if (!(paintItem.getItem() instanceof BlockItem blockItem)) {
@@ -59,7 +70,7 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
 
     @Override
     public List<OutputStack> getResultStacks(RegistryAccess registryAccess) {
-        return List.of(OutputStack.of(output.copy()));
+        return List.of(OutputStack.of(result.create()));
     }
 
     @Override
@@ -69,7 +80,7 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
 
     
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
-        return output.copy();
+        return result.create();
     }
 
     @Override
@@ -103,11 +114,11 @@ public record PaintingRecipe(Ingredient input, ItemStack output) implements Mach
 
         public static final MapCodec<PaintingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(Ingredient.CODEC.fieldOf("input").forGetter(PaintingRecipe::input),
-                        ItemStack.CODEC.fieldOf("output").forGetter(PaintingRecipe::output))
+                        ItemStackTemplate.CODEC.fieldOf("output").forGetter(PaintingRecipe::result))
                 .apply(instance, PaintingRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, PaintingRecipe> STREAM_CODEC = StreamCodec.composite(
-                Ingredient.CONTENTS_STREAM_CODEC, PaintingRecipe::input, ItemStack.STREAM_CODEC, PaintingRecipe::output,
+                Ingredient.CONTENTS_STREAM_CODEC, PaintingRecipe::input, ItemStackTemplate.STREAM_CODEC, PaintingRecipe::result,
                 PaintingRecipe::new);
     }
 }

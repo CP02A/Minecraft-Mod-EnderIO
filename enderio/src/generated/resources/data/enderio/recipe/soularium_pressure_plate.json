@@ -2,15 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "tag": "c:ingots/soularium"
-    }
+    "#": "#c:ingots/soularium"
   },
   "pattern": [
     "##"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:soularium_pressure_plate"
   }
 }

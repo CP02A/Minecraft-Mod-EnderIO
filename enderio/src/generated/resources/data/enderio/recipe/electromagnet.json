@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "C": {
-      "tag": "c:ingots/conductive_alloy"
-    },
-    "E": {
-      "tag": "c:ingots/energetic_alloy"
-    },
-    "V": {
-      "tag": "c:gems/vibrant_crystal"
-    }
+    "C": "#c:ingots/conductive_alloy",
+    "E": "#c:ingots/energetic_alloy",
+    "V": "#c:gems/vibrant_crystal"
   },
   "pattern": [
     "EVE",
@@ -18,7 +12,6 @@
     "C C"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:electromagnet"
   }
 }

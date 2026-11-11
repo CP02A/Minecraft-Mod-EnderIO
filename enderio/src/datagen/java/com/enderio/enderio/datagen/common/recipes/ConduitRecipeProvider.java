@@ -51,7 +51,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
         buildFacadeCraftingRecipes(recipeOutput);
         buildFacadePaintingRecipes(recipeOutput);
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(itemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(itemConduit, 8))
                 .pattern("BBB")
                 .pattern("CIC")
                 .pattern("BBB")
@@ -61,7 +61,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("item_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticItemConduit, 8))
                 .pattern("BBB")
                 .pattern("IAI")
                 .pattern("BBB")
@@ -71,7 +71,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("energetic_item_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticItemConduit, 8))
             .pattern("BBB")
             .pattern("ICI")
             .pattern("BBB")
@@ -81,7 +81,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, recipeKey(EnderIO.rl("energetic_item_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantItemConduit, 8))
             .pattern("BBB")
             .pattern("IAI")
             .pattern("BBB")
@@ -91,7 +91,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, recipeKey(EnderIO.rl("vibrant_item_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantItemConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantItemConduit, 8))
             .pattern("BBB")
             .pattern("ICI")
             .pattern("BBB")
@@ -101,7 +101,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
             .save(recipeOutput, recipeKey(EnderIO.rl("vibrant_item_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(fluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(fluidConduit, 8))
                 .pattern("BBB")
                 .pattern("CGC")
                 .pattern("BBB")
@@ -111,7 +111,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("fluid_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("IGI")
                 .pattern("BBB")
@@ -121,7 +121,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("pressurized_fluid_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("ICI")
                 .pattern("BBB")
@@ -131,7 +131,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("pressurized_fluid_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("IGI")
                 .pattern("BBB")
@@ -141,7 +141,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("ender_fluid")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantFluidConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantFluidConduit, 8))
                 .pattern("BBB")
                 .pattern("ICI")
                 .pattern("BBB")
@@ -151,7 +151,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("ender_fluid_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energyConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -160,7 +160,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("energy_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticEnergyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticEnergyConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -169,7 +169,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("enhanced_energy_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(energeticEnergyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(energeticEnergyConduit, 8))
                 .pattern("BBB")
                 .pattern("ICI")
                 .pattern("BBB")
@@ -179,7 +179,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("enhanced_energy_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantEnergyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantEnergyConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -188,7 +188,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("ender_energy_conduit")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(vibrantEnergyConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(vibrantEnergyConduit, 8))
                 .pattern("BBB")
                 .pattern("ICI")
                 .pattern("BBB")
@@ -198,7 +198,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
                 .save(recipeOutput, recipeKey(EnderIO.rl("ender_energy_conduit_upgrade")));
 
-        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.getStackFor(redstoneConduit, 8))
+        shaped(RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(redstoneConduit, 8))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
@@ -407,7 +407,7 @@ public class ConduitRecipeProvider extends SubRecipeProvider {
     // TODO: I want to have a builder for all EIO recipes in the API.
     protected void paintingRecipe(ItemLike output, Ingredient input, RecipeOutput recipeOutput) {
         recipeOutput.accept(recipeKey(EnderIO.rl("painting/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
-                new PaintingRecipe(input, output.asItem().getDefaultInstance()), null,
+                new PaintingRecipe(input, new net.minecraft.world.item.ItemStackTemplate(output.asItem())), null,
                 new ModLoadedCondition(EnderIO.MOD_ID));
     }
 

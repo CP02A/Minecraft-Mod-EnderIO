@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "enderio:vibrant_capacitor_bank_upgrade"
+        "recipes": "enderio:vibrant_capacitor_bank_upgrade"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

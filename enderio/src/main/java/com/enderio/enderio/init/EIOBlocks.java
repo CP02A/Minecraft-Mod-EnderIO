@@ -215,7 +215,7 @@ public class EIOBlocks {
     public static final DeferredBlock<ResettingLeverBlock> RESETTING_LEVER_THREE_HUNDRED_INV = registerResettingLever("resetting_lever_three_hundred_inv", 300, true);
 
     private static DeferredBlock<ResettingLeverBlock> registerResettingLever(String name, int delay, boolean inverted) {
-        var blockHolder = registerWithItem(name, p -> new ResettingLeverBlock(delay, inverted), BlockBehaviour.Properties.of());
+        var blockHolder = registerWithItem(name, p -> new ResettingLeverBlock(p, delay, inverted), BlockBehaviour.Properties.ofFullCopy(Blocks.LEVER));
         RESETTING_LEVERS.add(blockHolder);
         return blockHolder;
     }
@@ -278,12 +278,12 @@ public class EIOBlocks {
 
     private static DeferredBlock<SilentPressurePlateBlock> silentPressurePlateBlock(final PressurePlateBlock block) {
         Identifier upModelLoc = Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(block));
-        return registerWithItem("silent_" + upModelLoc.getPath(), props -> new SilentPressurePlateBlock(block), BlockBehaviour.Properties.of());
+        return registerWithItem("silent_" + upModelLoc.getPath(), props -> new SilentPressurePlateBlock(props), BlockBehaviour.Properties.ofFullCopy(block));
     }
 
     private static DeferredBlock<SilentWeightedPressurePlateBlock> silentWeightedPressurePlateBlock(WeightedPressurePlateBlock block) {
         Identifier upModelLoc = Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(block));
-        return registerWithItem("silent_" + upModelLoc.getPath(), props -> new SilentWeightedPressurePlateBlock(block), BlockBehaviour.Properties.of());
+        return registerWithItem("silent_" + upModelLoc.getPath(), props -> new SilentWeightedPressurePlateBlock(block.maxWeight, props), BlockBehaviour.Properties.ofFullCopy(block));
     }
 
     // endregion

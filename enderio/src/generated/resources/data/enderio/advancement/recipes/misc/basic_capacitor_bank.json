@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "enderio:basic_capacitor_bank"
+        "recipes": "enderio:basic_capacitor_bank"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

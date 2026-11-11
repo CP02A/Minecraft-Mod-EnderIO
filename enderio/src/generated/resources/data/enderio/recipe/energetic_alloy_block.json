@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "I": {
-      "item": "enderio:energetic_alloy_ingot"
-    }
+    "I": "enderio:energetic_alloy_ingot"
   },
   "pattern": [
     "III",
@@ -12,7 +9,6 @@
     "III"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:energetic_alloy_block"
   }
 }

@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/template_glass_pane_side",
-  "render_type": "minecraft:cutout_mipped",
+  "parent": "minecraft:block/template_bars_side",
   "textures": {
-    "edge": "enderio:block/dark_steel_bars",
-    "pane": "enderio:block/dark_steel_bars"
+    "bars": "enderio:block/dark_steel_bars",
+    "edge": "enderio:block/dark_steel_bars"
   }
 }

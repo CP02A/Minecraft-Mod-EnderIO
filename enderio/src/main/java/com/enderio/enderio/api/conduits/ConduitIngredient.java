@@ -6,6 +6,7 @@ import net.minecraft.world.item.Item;
 import com.enderio.enderio.api.EnderIODataComponents;
 import com.enderio.enderio.content.conduits.ConduitBlockItem;
 import com.enderio.enderio.init.EIOBlocks;
+import com.enderio.enderio.init.EIOItems;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -67,7 +68,8 @@ public class ConduitIngredient implements ICustomIngredient {
 
     @Override
     public Stream<Holder<Item>> items() {
-        return getItems().map(ItemStack::typeHolder).distinct();
+        // No stacks here: ingredients are decoded with recipes, before item components are bound.
+        return Stream.of(EIOItems.CONDUIT.get().builtInRegistryHolder());
     }
 
     @Override

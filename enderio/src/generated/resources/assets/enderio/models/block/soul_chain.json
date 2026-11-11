@@ -1,8 +1,6 @@
 {
-  "parent": "minecraft:block/chain",
-  "render_type": "minecraft:cutout_mipped",
+  "parent": "minecraft:block/template_chain",
   "textures": {
-    "all": "enderio:block/soul_chain",
-    "particle": "enderio:block/soul_chain"
+    "texture": "enderio:block/soul_chain"
   }
 }

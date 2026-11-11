@@ -2,14 +2,11 @@
   "type": "enderio:tank",
   "fluid": {
     "amount": 1000,
-    "fluid": "minecraft:water"
+    "ingredient": "minecraft:water"
   },
-  "input": {
-    "item": "minecraft:sponge"
-  },
+  "input": "minecraft:sponge",
   "mode": "fill",
   "output": {
-    "count": 1,
     "id": "minecraft:wet_sponge"
   }
 }

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "enderio:conduit",
+    "model": "enderio:item/conduit"
+  }
+}

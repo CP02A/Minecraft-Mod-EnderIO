@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -33,9 +34,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, int experience,
+public record SoulBindingRecipe(ItemStackTemplate result, Ingredient input, int energy, int experience,
         Optional<Identifier> entityType, Optional<MobCategory> mobCategory, Optional<String> soulData,
         boolean copyInputComponents) implements MachineRecipe<SoulBindingRecipe.Input> {
+    // Recipes are decoded before item components are bound, so they hold an ItemStackTemplate.
+    /** A new stack of the output. */
+    public ItemStack output() {
+        return result.create();
+    }
+
 
     public Ingredient getInput() {
         return input;
@@ -69,7 +76,7 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
 
     @Override
     public List<OutputStack> getResultStacks(RegistryAccess registryAccess) {
-        return List.of(OutputStack.of(output.copy()), OutputStack.of(EIOItems.SOUL_VIAL.get().getDefaultInstance()));
+        return List.of(OutputStack.of(result.create()), OutputStack.of(EIOItems.SOUL_VIAL.get().getDefaultInstance()));
     }
 
         public List<Ingredient> getIngredients() {
@@ -164,7 +171,7 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
     public static final class Serializer {
 
         public static final MapCodec<SoulBindingRecipe> CODEC = RecordCodecBuilder.<SoulBindingRecipe>mapCodec(instance -> instance
-                .group(ItemStack.CODEC.fieldOf("output").forGetter(SoulBindingRecipe::output),
+                .group(ItemStackTemplate.CODEC.fieldOf("output").forGetter(SoulBindingRecipe::result),
                         Ingredient.CODEC.fieldOf("input").forGetter(SoulBindingRecipe::input),
                         Codec.INT.fieldOf("energy").forGetter(SoulBindingRecipe::energy),
                         Codec.INT.fieldOf("experience").forGetter(SoulBindingRecipe::experience),
@@ -185,7 +192,7 @@ public record SoulBindingRecipe(ItemStack output, Ingredient input, int energy, 
                 });
 
         public static final StreamCodec<RegistryFriendlyByteBuf, SoulBindingRecipe> STREAM_CODEC = MassiveStreamCodec
-                .composite(ItemStack.STREAM_CODEC, SoulBindingRecipe::output, Ingredient.CONTENTS_STREAM_CODEC,
+                .composite(ItemStackTemplate.STREAM_CODEC, SoulBindingRecipe::result, Ingredient.CONTENTS_STREAM_CODEC,
                         SoulBindingRecipe::input, ByteBufCodecs.INT, SoulBindingRecipe::energy, ByteBufCodecs.INT,
                         SoulBindingRecipe::experience, Identifier.STREAM_CODEC.apply(ByteBufCodecs::optional),
                         SoulBindingRecipe::entityType,

@@ -5,15 +5,14 @@
   "inputs": [
     {
       "count": 6,
-      "item": "enderio:plant_matter_green"
+      "ingredient": "enderio:plant_matter_green"
     },
     {
       "count": 1,
-      "item": "minecraft:egg"
+      "ingredient": "minecraft:egg"
     }
   ],
   "output": {
-    "count": 1,
     "id": "minecraft:green_dye"
   }
 }

@@ -32,18 +32,19 @@ import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
  * <ul>
  *     <li>{@link GatherDataRegistryEntriesEvent}: datapack registry entries. Recipes, advancements and loot tables are
  *     registry entries now, so their providers are registry bootstraps rather than {@code DataProvider}s.</li>
- *     <li>{@link GatherDataEvent.Server}: server data (tags, data maps, loot modifiers, ...), fired by the
- *     {@code serverData} run.</li>
- *     <li>{@link GatherDataEvent.Client}: client assets (models, client items, language, sounds), fired by the
- *     {@code clientData} run.</li>
+ *     <li>Server data (tags, data maps, loot modifiers, ...).</li>
+ *     <li>{@link GatherDataEvent.Client}: client assets (models, client items, language, sounds).</li>
  * </ul>
+ * Only the {@code clientData} run is used: it adds the server providers as well, because separate client and server
+ * runs into one output folder delete each other's files.
  */
 @Mod(EnderIOAPI.MOD_ID)
 public class EnderIODataGen {
 
     public EnderIODataGen(IEventBus eventBus) {
         eventBus.addListener(this::gatherRegistryEntries);
-        eventBus.addListener(this::gatherServerData);
+        eventBus.addListener(GatherDataEvent.Server.class, this::gatherServerData);
+        eventBus.addListener(GatherDataEvent.Client.class, this::gatherServerData);
         // Lambda keeps client-only classes unlinked on the server data run.
         eventBus.addListener(GatherDataEvent.Client.class, event -> EnderIOClientDataGen.gather(event));
     }
@@ -56,7 +57,7 @@ public class EnderIODataGen {
                 new LootTableProvider.SubProviderEntry(ChestLootProvider::new, LootContextParamSets.CHEST));
     }
 
-    private void gatherServerData(GatherDataEvent.Server event) {
+    private void gatherServerData(GatherDataEvent event) {
         event.createBlockAndItemTags(EIOBlockTagsProvider::new, EIOItemTagsProvider::new);
         event.createProvider(EIOFluidTagsProvider::new);
         event.createProvider(EIOEntityTagsProvider::new);

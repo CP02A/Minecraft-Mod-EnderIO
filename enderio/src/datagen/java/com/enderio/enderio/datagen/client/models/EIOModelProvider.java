@@ -5,9 +5,14 @@ import com.enderio.enderio.content.conduits.probe.ConduitProbeItem;
 import com.enderio.enderio.content.machines.solar_panel.SolarPanelBlock;
 import com.enderio.enderio.content.machines.solar_panel.SolarPanelTier;
 import com.enderio.enderio.content.paint.block.PaintedStairBlock;
-import com.enderio.enderio.datagen.client.models.block.ConduitModelBuilder;
-import com.enderio.enderio.datagen.client.models.block.PaintedBlockModelBuilder;
-import com.enderio.enderio.datagen.client.models.item.FacadeItemModelBuilder;
+import com.enderio.enderio.client.content.conduits.model.ConduitItemModel;
+import com.enderio.enderio.client.content.conduits.model.bundle.ConduitBundleModel;
+import com.enderio.enderio.client.content.conduits.model.facades.FacadeItemModel;
+import com.enderio.enderio.client.content.fluid_tank.FluidTankContentsRenderer;
+import com.enderio.enderio.client.content.paint.model.PaintedBlockModel;
+import com.enderio.enderio.client.content.paint.model.PaintedItemModel;
+import com.enderio.enderio.content.misc_blocks.skull.EnderSkullBlock;
+import com.enderio.enderio.datagen.client.models.block.IOOverlayModelBuilder;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIODataComponents;
 import com.enderio.enderio.init.EIOFluids;
@@ -42,13 +47,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
-import net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplate;
-import net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplateBuilder;
+import net.neoforged.neoforge.client.model.generators.blockstate.CustomBlockStateModelBuilder;
 import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -68,10 +72,9 @@ import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant
  * Replaces the NeoForge {@code BlockStateProvider} / {@code ItemModelProvider} pair, which no longer exist.
  * Render types are no longer part of model JSON in 26.x, so the old {@code renderType(...)} calls are gone.
  * <p>
- * Coordination with the client port: the custom loaders written here ({@code enderio:painted_block},
- * {@code enderio:conduit}, {@code enderio:facades_item}) and the item models that used to rely on BEWLRs (fluid tanks,
- * enderman head) must match whatever the client port registers. See the "Datagen" section of
- * {@code porting/PORT_STATUS.md}.
+ * Dynamic models are written with the client's own unbaked model records (block state models {@code enderio:painted_block},
+ * {@code enderio:conduit}, {@code enderio:io_overlay}; item models {@code enderio:painted_block}, {@code enderio:conduit},
+ * {@code enderio:facade}, special model {@code enderio:fluid_tank_contents}), so the JSON always matches their codecs.
  */
 public class EIOModelProvider extends ModelProvider {
 
@@ -146,16 +149,22 @@ public class EIOModelProvider extends ModelProvider {
             for (var block : glassBlocks.getAllBlocks().toList()) {
                 Identifier model = block.get().glassIdentifier().explosionResistance() ? fusedQuartzModel : clearGlassModel;
                 existingModelBlock(block.get(), model);
-                blockModels.registerSimpleItemModel(block.get(), model);
+            }
+            var clear = glassBlocks.CLEAR.get();
+            blockModels.registerSimpleItemModel(clear,
+                clear.glassIdentifier().explosionResistance() ? fusedQuartzModel : clearGlassModel);
+            // Dyed glass: block tints are registered in code, item tints are data driven.
+            for (var entry : glassBlocks.COLORS.entrySet()) {
+                var block = entry.getValue().get();
+                Identifier model = block.glassIdentifier().explosionResistance() ? fusedQuartzModel : clearGlassModel;
+                itemModels.itemModelOutput.accept(block.asItem(),
+                    ItemModelUtils.tintedModel(model, ItemModelUtils.constantTint(entry.getKey().getMapColor().col)));
             }
         }
 
-        // Miscellaneous
-        Identifier conduitModel = ExtendedModelTemplateBuilder.builder()
-            .customLoader(ConduitModelBuilder::new, loader -> {})
-            .build()
-            .create(EIOBlocks.CONDUIT_BUNDLE.get(), new TextureMapping(), blockModels.modelOutput);
-        blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(EIOBlocks.CONDUIT_BUNDLE.get(), plainVariant(conduitModel)));
+        // Miscellaneous: the conduit bundle is a dynamic block state model (facades included).
+        blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(EIOBlocks.CONDUIT_BUNDLE.get(),
+            custom(new ConduitBundleModel.Unbaked())));
 
         MultiVariant chain = plainVariant(TexturedModel.CHAIN.create(EIOBlocks.SOUL_CHAIN.get(), blockModels.modelOutput));
         blockModels.createAxisAlignedPillarBlockCustomModel(EIOBlocks.SOUL_CHAIN.get(), chain);
@@ -168,12 +177,10 @@ public class EIOModelProvider extends ModelProvider {
                 .create(EnderIO.rl("block/" + name), new TextureMapping(), blockModels.modelOutput);
         }
 
-        // TODO(26.3): Skull items render through SkullSpecialRenderer now. Ender IO's enderman skull type needs a client-side
-        //  special model registration before this can use ItemModelUtils.specialModel(...); until then the item uses the
-        //  (element-less) skull template.
-        existingModelBlock(EIOBlocks.ENDERMAN_HEAD.get(), Identifier.withDefaultNamespace("block/skull"));
-        existingModelBlock(EIOBlocks.WALL_ENDERMAN_HEAD.get(), Identifier.withDefaultNamespace("block/skull"));
-        blockModels.registerSimpleItemModel(EIOBlocks.ENDERMAN_HEAD.get(), Identifier.withDefaultNamespace("item/template_skull"));
+        // Skull items render through vanilla's minecraft:head special model; the skull model for the enderman type is
+        // registered in EnderIOClient (CreateSkullModels).
+        blockModels.createHead(EIOBlocks.ENDERMAN_HEAD.get(), EIOBlocks.WALL_ENDERMAN_HEAD.get(), EnderSkullBlock.EIOSkulls.ENDERMAN,
+            ModelLocationUtils.decorateItemModelLocation("template_skull"));
 
         blockModels.createTrivialCube(EIOBlocks.INDUSTRIAL_INSULATION.get());
 
@@ -200,8 +207,8 @@ public class EIOModelProvider extends ModelProvider {
 
     private void registerMachineBlocks() {
         // Fluid Tanks
-        fluidTank(EIOBlocks.FLUID_TANK.get(), false);
-        fluidTank(EIOBlocks.PRESSURIZED_FLUID_TANK.get(), true);
+        fluidTank(EIOBlocks.FLUID_TANK.get());
+        fluidTank(EIOBlocks.PRESSURIZED_FLUID_TANK.get());
 
         // Enchanter
         machineBlock(EIOBlocks.ENCHANTER.get(), false);
@@ -246,16 +253,9 @@ public class EIOModelProvider extends ModelProvider {
         // Capacitor Banks
         for (var capacitorBank : EIOBlocks.CAPACITOR_BANKS.values()) {
             Block block = capacitorBank.get();
-            Material texture = TextureMapping.getBlockTexture(block);
-            Identifier model = ExtendedModelTemplateBuilder.builder()
-                .parent(Identifier.withDefaultNamespace("block/block"))
-                .requiredTextureSlot(TextureSlot.PARTICLE)
-                .customLoader(CompositeModelBuilder::new, composite -> composite
-                    .child("overlay", EnderIO.rl("block/io_overlay"))
-                    .inlineChild("block", ModelTemplates.CUBE_ALL, TextureMapping.cube(texture)))
-                .build()
-                .create(block, TextureMapping.particle(texture), blockModels.modelOutput);
-            blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, plainVariant(model)));
+            Identifier model = ModelTemplates.CUBE_ALL.create(block, TextureMapping.cube(block), blockModels.modelOutput);
+            blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
+                IOOverlayModelBuilder.wrap(plainVariant(model))));
             // Hand-written blockbench item model in src/main/resources.
             blockModels.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block.asItem()));
         }
@@ -295,12 +295,26 @@ public class EIOModelProvider extends ModelProvider {
         blockModels.registerSimpleFlatItemModel(block);
     }
 
+    /**
+     * Item geometry of the painted blocks' reference blocks (the model their vanilla item definition points at).
+     * Blocks not listed use their block model.
+     */
+    private static final Map<Block, String> REFERENCE_ITEM_MODEL_SUFFIX = Map.of(
+        Blocks.OAK_FENCE, "_inventory",
+        Blocks.COBBLESTONE_WALL, "_inventory",
+        Blocks.OAK_TRAPDOOR, "_bottom");
+
     private void paintedBlock(Block block, Block reference, Direction itemTextureRotation) {
-        Identifier model = ExtendedModelTemplateBuilder.builder()
-            .customLoader(PaintedBlockModelBuilder::new, loader -> loader.reference(reference).itemTextureRotation(itemTextureRotation))
-            .build()
-            .create(block, new TextureMapping(), blockModels.modelOutput);
-        blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, plainVariant(model)));
+        blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
+            custom(new PaintedBlockModel.Unbaked(reference))));
+
+        Identifier itemGeometry = ModelLocationUtils.getModelLocation(reference, REFERENCE_ITEM_MODEL_SUFFIX.getOrDefault(reference, ""));
+        itemModels.itemModelOutput.accept(block.asItem(), new PaintedItemModel.Unbaked(itemGeometry,
+            itemTextureRotation == Direction.NORTH ? Optional.empty() : Optional.of(itemTextureRotation)));
+    }
+
+    private static MultiVariant custom(net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel model) {
+        return MultiVariant.of(new CustomBlockStateModelBuilder.Simple(model));
     }
 
     private void resettingLever(Block lever) {
@@ -351,36 +365,30 @@ public class EIOModelProvider extends ModelProvider {
         blockModels.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(vanillaBlock));
     }
 
-    private void fluidTank(Block block, boolean withBlockParent) {
+    private void fluidTank(Block block) {
         String name = name(block);
-        ExtendedModelTemplateBuilder builder = ExtendedModelTemplateBuilder.builder();
-        if (withBlockParent) {
-            builder.parent(Identifier.withDefaultNamespace("block/block"));
-        }
-        Identifier model = builder
-            .requiredTextureSlot(TextureSlot.PARTICLE)
-            .customLoader(CompositeModelBuilder::new, composite -> composite
-                .child("tank", EnderIO.rl("block/" + name + "_body"))
-                .child("overlay", EnderIO.rl("block/io_overlay")))
-            .build()
-            .create(block, TextureMapping.particle(new Material(EnderIO.rl("block/machine_side"))), blockModels.modelOutput);
-        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(ROTATION_HORIZONTAL_FACING));
+        MultiVariant body = plainVariant(EnderIO.rl("block/" + name + "_body"));
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, IOOverlayModelBuilder.wrap(body))
+            .with(ROTATION_HORIZONTAL_FACING));
 
-        // TODO(26.3): The tank item was a BEWLR ("builtin/entity" parent). It needs a special item model from the client
-        //  port; until then point at the hand-written item model.
-        blockModels.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block.asItem()));
+        // The tank item was a BEWLR. Now: the hand-written item model (tank body geometry + display transforms) with the
+        // fluid drawn by the enderio:fluid_tank_contents special model.
+        Identifier itemModel = ModelLocationUtils.getModelLocation(block.asItem());
+        itemModels.itemModelOutput.accept(block.asItem(), ItemModelUtils.composite(
+            ItemModelUtils.plainModel(itemModel),
+            ItemModelUtils.specialModel(itemModel, new FluidTankContentsRenderer.Unbaked())));
     }
 
     /**
-     * Machine with the IO overlay composited on top. Progress machines switch to the {@code _active} model when powered.
+     * Machine with the IO overlay drawn on top (enderio:io_overlay block state model wrapping the machine model).
+     * Progress machines switch to the {@code _active} model when powered.
      */
     private void machineBlock(Block block, boolean progress) {
-        Identifier unpowered = ModelLocationUtils.getModelLocation(block);
-        MultiVariant unpoweredModel = plainVariant(wrapMachineModel(block, unpowered));
+        MultiVariant unpoweredModel = IOOverlayModelBuilder.wrap(plainVariant(ModelLocationUtils.getModelLocation(block)));
 
         MultiVariantGenerator generator;
         if (progress) {
-            MultiVariant poweredModel = plainVariant(wrapMachineModel(block, ModelLocationUtils.getModelLocation(block, "_active")));
+            MultiVariant poweredModel = IOOverlayModelBuilder.wrap(plainVariant(ModelLocationUtils.getModelLocation(block, "_active")));
             generator = MultiVariantGenerator.dispatch(block)
                 .with(BlockModelGenerators.createBooleanModelDispatch(BlockStateProperties.POWERED, poweredModel, unpoweredModel));
         } else {
@@ -388,22 +396,6 @@ public class EIOModelProvider extends ModelProvider {
         }
 
         blockModels.blockStateOutput.accept(generator.with(ROTATION_HORIZONTAL_FACING));
-    }
-
-    private Identifier wrapMachineModel(Block block, Identifier model) {
-        String blockName = name(block);
-        Material particle = blockName.equals("enchanter")
-            ? new Material(EnderIO.rl("block/dark_steel_pressure_plate"))
-            : new Material(Identifier.fromNamespaceAndPath(model.getNamespace(), "block/" + blockName + "_front"));
-
-        ExtendedModelTemplate template = ExtendedModelTemplateBuilder.builder()
-            .parent(Identifier.withDefaultNamespace("block/block"))
-            .requiredTextureSlot(TextureSlot.PARTICLE)
-            .customLoader(CompositeModelBuilder::new, composite -> composite
-                .child("machine", model)
-                .child("overlay", EnderIO.rl("block/io_overlay")))
-            .build();
-        return template.create(model.withSuffix("_combined"), TextureMapping.particle(particle), blockModels.modelOutput);
     }
 
     private void solarPanel(SolarPanelBlock block, SolarPanelTier tier) {
@@ -585,9 +577,9 @@ public class EIOModelProvider extends ModelProvider {
 
         itemModels.generateFlatItem(EIOItems.DARK_STEEL_SWORD.get(), ModelTemplates.FLAT_HANDHELD_ITEM);
 
-        // Conduit item: hand-written model in src/main/resources (custom "enderio:conduit_item" loader).
-        // TODO(26.3): The conduit item model likely becomes a custom ItemModel in the client port.
-        plain(EIOItems.CONDUIT.get(), ModelLocationUtils.getModelLocation(EIOItems.CONDUIT.get()));
+        // Conduit item: enderio:conduit item model around the hand-written geometry in src/main/resources.
+        itemModels.itemModelOutput.accept(EIOItems.CONDUIT.get(),
+            new ConduitItemModel.Unbaked(ModelLocationUtils.getModelLocation(EIOItems.CONDUIT.get())));
 
         // Filters
         flat(EIOItems.BASIC_ITEM_FILTER.get());
@@ -661,11 +653,8 @@ public class EIOModelProvider extends ModelProvider {
     }
 
     private void facade(Item item) {
-        Identifier model = ExtendedModelTemplateBuilder.builder()
-            .customLoader(FacadeItemModelBuilder::new, loader -> loader.model(BuiltInRegistries.ITEM.getKey(item).getPath()))
-            .build()
-            .create(item, new TextureMapping(), itemModels.modelOutput);
-        plain(item, model);
+        itemModels.itemModelOutput.accept(item, new FacadeItemModel.Unbaked(
+            EnderIO.rl("block/" + BuiltInRegistries.ITEM.getKey(item).getPath()), EnderIO.rl("block/conduit_facade_overlay")));
     }
 
     private void bucketItem(BucketItem item) {
