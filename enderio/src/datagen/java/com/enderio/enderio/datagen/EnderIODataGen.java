@@ -1,13 +1,8 @@
 package com.enderio.enderio.datagen;
 
-import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.api.EnderIORegistries;
-import com.enderio.enderio.datagen.client.EIOLanguageProvider;
-import com.enderio.enderio.datagen.client.models.AthenaCapacitorBankBlockStateProvider;
-import com.enderio.enderio.datagen.client.models.EIOBlockStateProvider;
-import com.enderio.enderio.datagen.client.models.EIOItemModelProvider;
-import com.enderio.enderio.datagen.client.models.block.AthenaProvider;
+import com.enderio.enderio.datagen.client.EnderIOClientDataGen;
 import com.enderio.enderio.datagen.common.advancement.EIOAdvancementGenerator;
 import com.enderio.enderio.datagen.common.advancement.MachinesAdvancementGenerator;
 import com.enderio.enderio.datagen.common.data_maps.GrindingBallDataMapProvider;
@@ -19,96 +14,58 @@ import com.enderio.enderio.datagen.common.loot.EIOBlockLootProvider;
 import com.enderio.enderio.datagen.common.loot.EIOLootModifiersProvider;
 import com.enderio.enderio.datagen.common.recipes.EnderIORecipeProvider;
 import com.enderio.enderio.datagen.common.souldata.SoulDataProvider;
-import com.enderio.enderio.datagen.client.sounds.EIOSoundDefinitionProvider;
 import com.enderio.enderio.datagen.common.tags.EIOBlockTagsProvider;
 import com.enderio.enderio.datagen.common.tags.EIOEntityTagsProvider;
 import com.enderio.enderio.datagen.common.tags.EIOFluidTagsProvider;
 import com.enderio.enderio.datagen.common.tags.EIOItemTagsProvider;
-import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import net.minecraft.DetectedVersion;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
-import net.minecraft.data.metadata.PackMetadataGenerator;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.data.AdvancementProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-
+/**
+ * Data generation entrypoint.
+ * <p>
+ * 26.x splits data generation in three:
+ * <ul>
+ *     <li>{@link GatherDataRegistryEntriesEvent}: datapack registry entries. Recipes, advancements and loot tables are
+ *     registry entries now, so their providers are registry bootstraps rather than {@code DataProvider}s.</li>
+ *     <li>{@link GatherDataEvent.Server}: server data (tags, data maps, loot modifiers, ...), fired by the
+ *     {@code serverData} run.</li>
+ *     <li>{@link GatherDataEvent.Client}: client assets (models, client items, language, sounds), fired by the
+ *     {@code clientData} run.</li>
+ * </ul>
+ */
 @Mod(EnderIOAPI.MOD_ID)
 public class EnderIODataGen {
 
     public EnderIODataGen(IEventBus eventBus) {
-        // Temp: Runs after Regilite.
-        eventBus.addListener(EventPriority.LOWEST, this::onGatherData);
+        eventBus.addListener(this::gatherRegistryEntries);
+        eventBus.addListener(this::gatherServerData);
+        // Lambda keeps client-only classes unlinked on the server data run.
+        eventBus.addListener(GatherDataEvent.Client.class, event -> EnderIOClientDataGen.gather(event));
     }
 
-    public void onGatherData(GatherDataEvent event) {
-        // Create datapack registry objects
-        event.createDatapackRegistryObjects(createDatapackEntriesBuilder(), Set.of(EnderIO.MOD_ID));
-
-        DataGenerator generator = event.getGenerator();
-        PackOutput packOutput = event.getGenerator().getPackOutput();
-        CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-        ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
-
-        var b = new EIOBlockTagsProvider(packOutput, lookupProvider, existingFileHelper);
-        generator.addProvider(event.includeServer(), b);
-        generator.addProvider(event.includeServer(),
-            new EIOItemTagsProvider(packOutput, lookupProvider, b.contentsGetter(), existingFileHelper));
-        generator.addProvider(event.includeServer(),
-            new EIOFluidTagsProvider(packOutput, lookupProvider, existingFileHelper));
-        generator.addProvider(event.includeServer(),
-            new EIOEntityTagsProvider(packOutput, lookupProvider, existingFileHelper));
-
-        generator.addProvider(event.includeServer(), new AdvancementProvider(packOutput, lookupProvider,
-            existingFileHelper, List.of(new EIOAdvancementGenerator(), new MachinesAdvancementGenerator())));
-
-        generator.addProvider(event.includeServer(), new EnderIORecipeProvider(packOutput, lookupProvider));
-
-        generator.addProvider(event.includeServer(), new GrindingBallDataMapProvider(packOutput, lookupProvider));
-        generator.addProvider(event.includeServer(), new ReagentDataMapProvider(packOutput, lookupProvider));
-        generator.addProvider(event.includeServer(), new RangeExtenderDataMapProvider(packOutput, lookupProvider));
-
-        generator.addProvider(event.includeServer(), new SoulDataProvider(packOutput));
-
-        generator.addProvider(event.includeServer(), new EIOLootModifiersProvider(packOutput, lookupProvider));
-
-        generator.addProvider(event.includeServer(),
-            new LootTableProvider(packOutput, Collections.emptySet(), List.of(
-                new LootTableProvider.SubProviderEntry(EIOBlockLootProvider::new, LootContextParamSets.BLOCK),
-                new LootTableProvider.SubProviderEntry(ChestLootProvider::new, LootContextParamSets.CHEST)
-            ), lookupProvider));
-
-        generator.addProvider(event.includeClient(), new EIOItemModelProvider(packOutput, existingFileHelper));
-        generator.addProvider(event.includeClient(), new EIOBlockStateProvider(packOutput, existingFileHelper));
-        generator.addProvider(event.includeClient(), new EIOLanguageProvider(packOutput));
-        generator.addProvider(event.includeClient(), new EIOSoundDefinitionProvider(packOutput, existingFileHelper));
-
-        var athenaPack = generator.getPackGenerator(event.includeClient(), "enderio_athena", EnderIO.ATHENA_RESOURCE_PACK_PATH);
-        athenaPack.addProvider(output -> new AthenaCapacitorBankBlockStateProvider(output, existingFileHelper));
-        athenaPack.addProvider(AthenaProvider::new);
-        athenaPack.addProvider(output -> new PackMetadataGenerator(output).add(PackMetadataSection.TYPE,
-            new PackMetadataSection(EIOCommonLang.RESOURCE_PACK_ATHENA,
-                DetectedVersion.BUILT_IN.getPackVersion(PackType.CLIENT_RESOURCES), Optional.empty())));
+    private void gatherRegistryEntries(GatherDataRegistryEntriesEvent event) {
+        event.add(EnderIORegistries.Keys.CONDUIT, ConduitsBootstrap::bootstrap)
+            .recipe(EnderIORecipeProvider::new)
+            .advancement(EIOAdvancementGenerator::new, MachinesAdvancementGenerator::new)
+            .lootTable(new LootTableProvider.SubProviderEntry(EIOBlockLootProvider::new, LootContextParamSets.BLOCK),
+                new LootTableProvider.SubProviderEntry(ChestLootProvider::new, LootContextParamSets.CHEST));
     }
 
-    private static RegistrySetBuilder createDatapackEntriesBuilder() {
-        return new RegistrySetBuilder()
-            .add(EnderIORegistries.Keys.CONDUIT, ConduitsBootstrap::bootstrap);
+    private void gatherServerData(GatherDataEvent.Server event) {
+        event.createBlockAndItemTags(EIOBlockTagsProvider::new, EIOItemTagsProvider::new);
+        event.createProvider(EIOFluidTagsProvider::new);
+        event.createProvider(EIOEntityTagsProvider::new);
+
+        event.createProvider(GrindingBallDataMapProvider::new);
+        event.createProvider(ReagentDataMapProvider::new);
+        event.createProvider(RangeExtenderDataMapProvider::new);
+
+        event.createProvider(SoulDataProvider::new);
+        event.createProvider(EIOLootModifiersProvider::new);
     }
 }

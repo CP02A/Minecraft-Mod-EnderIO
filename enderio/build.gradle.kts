@@ -27,6 +27,11 @@ sourceSets {
             listOf("laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
             }
+            // TODO(26.3): Porting aid. `-PeioDatagenInMain` compiles the datagen sources together with main so datagen
+            //  errors can be counted while main does not compile yet (see porting/tools/compile_datagen.sh).
+            if (project.hasProperty("eioDatagenInMain")) {
+                srcDir("src/datagen/java")
+            }
         }
     }
 
@@ -269,18 +274,28 @@ neoForge {
             gameDirectory = project.file("run/server")
         }
 
-        val data by creating {
-            data()
-            loadedMods = listOf(modEnderio)
+        // 26.x splits data generation: clientData fires GatherDataEvent.Client (models, client items, lang, sounds),
+        // serverData fires GatherDataEvent.Server (tags, data maps, ...). Datapack registry entries (recipes,
+        // advancements, loot tables, conduits) come from GatherDataRegistryEntriesEvent and are written by both.
+        // Run both with `./gradlew :enderio:runClientData :enderio:runServerData`.
+        val dataArgs = listOf(
+                "--mod", "enderio",
+                "--output", file("src/generated/resources").absolutePath,
+                "--existing", file("src/main/resources").absolutePath,
+        )
 
-            programArguments.addAll(
-                    "--mod", "enderio",
-                    // TODO: Fix missing models...
-                    //"--all",
-                    "--server", "--client",
-                    "--output", file("src/generated/resources").absolutePath,
-                    "--existing", file("src/main/resources").absolutePath,
-            )
+        val clientData by creating {
+            clientData()
+            loadedMods = listOf(modEnderio)
+            programArguments.addAll(dataArgs)
+            programArguments.add("--client")
+        }
+
+        val serverData by creating {
+            serverData()
+            loadedMods = listOf(modEnderio)
+            programArguments.addAll(dataArgs)
+            programArguments.add("--server")
         }
 
         val gameTestServer by creating {

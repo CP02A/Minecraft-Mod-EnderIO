@@ -20,7 +20,7 @@ public class GlassIconDecorator implements IItemDecorator {
         if (stack.getItem() instanceof BlockItem blockItem) {
             if (blockItem.getBlock() instanceof FusedQuartzBlock block) {
                 guiGraphics.pose().pushMatrix();
-                guiGraphics.pose().translate(xOffset, yOffset, COUNT_BLIT_HEIGHT - 1);
+                guiGraphics.pose().translate(xOffset, yOffset);
 
                 Identifier collisionSprite = EIOEnumIcons.GLASS_COLLISION_PREDICATE.get(block.getCollisionPredicate());
                 if (collisionSprite != null) {

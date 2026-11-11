@@ -32,35 +32,13 @@ public class FluidStackStaticWidget extends EIOWidget {
     @Override
     public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
         FluidStorageInfo fluidTank = fluidStorageSupplier.get();
         if (!fluidTank.contents().isEmpty()) {
             FluidStack fluidStack = fluidTank.contents();
-            IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-            Identifier still = props.getStillTexture(fluidStack);
-            if (still != null) {
-                AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-                if (texture instanceof TextureAtlas atlas) {
-                    TextureAtlasSprite sprite = atlas.getSprite(still);
-
-                    int color = props.getTintColor();
-                    RenderSystem.setShaderColor(ARGB.red(color) / 255.0F,
-                            ARGB.green(color) / 255.0F, ARGB.blue(color) / 255.0F,
-                            ARGB.alpha(color) / 255.0F);
-                    RenderSystem.enableBlend();
-
-                    int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
-                    int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x, y, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, width, height, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
-                    RenderSystem.setShaderColor(1, 1, 1, 1);
-
-                }
-            }
+            FluidGuiRendering.drawStretched(guiGraphics, fluidStack, getX(), getY(), width, height);
             renderToolTip(guiGraphics, mouseX, mouseY);
         }
 
-        RenderSystem.disableDepthTest();
     }
 
     @Override
@@ -72,7 +50,7 @@ public class FluidStackStaticWidget extends EIOWidget {
         if (isHovered(mouseX, mouseY)) {
             Minecraft minecraft = Minecraft.getInstance();
             guiGraphics.setTooltipForNextFrame(minecraft.font, Arrays.asList(
-                    fluidStorageSupplier.get().contents().getDisplayName().getVisualOrderText(),
+                    fluidStorageSupplier.get().contents().getHoverName().getVisualOrderText(),
                     Component.literal(fluidStorageSupplier.get().contents().getAmount() + "mB").getVisualOrderText()), mouseX, mouseY);
         }
     }

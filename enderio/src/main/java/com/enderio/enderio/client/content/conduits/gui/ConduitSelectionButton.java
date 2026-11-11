@@ -1,5 +1,7 @@
 package com.enderio.enderio.client.content.conduits.gui;
 
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -44,26 +46,23 @@ public class ConduitSelectionButton extends AbstractButton {
     }
 
     @Override
-    protected boolean isValidClickButton(int button) {
+    protected boolean isValidClickButton(MouseButtonInfo button) {
         var conduit = getConduit();
         return super.isValidClickButton(button) && conduit != null && conduit != currentConduit.get();
     }
 
     @Override
-    public void onPress() {
+    public void onPress(InputWithModifiers input) {
         onPressed.accept(conduitButtonIndex);
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         var conduit = getConduit();
         if (conduit == null) {
             return;
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ConduitScreen.TEXTURE, getX(), getY(), 227, 0, this.width, this.height, 256, 256);
         if (currentConduit.get() == conduit) {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ConduitScreen.TEXTURE, getX() - 3, getY(), 224, 0, 3, this.height, 256, 256);
@@ -71,7 +70,7 @@ public class ConduitSelectionButton extends AbstractButton {
 
         // TODO: This shouldn't be a hard-coded path.
         Identifier iconLocation = MissingTextureAtlasSprite.getLocation();
-        Identifier conduitKey = conduit.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier conduitKey = conduit.unwrapKey().map(ResourceKey::identifier).orElse(null);
         if (conduitKey != null) {
             iconLocation = Identifier.fromNamespaceAndPath(conduitKey.getNamespace(),
                     "conduit_icon/" + conduitKey.getPath());
@@ -79,8 +78,6 @@ public class ConduitSelectionButton extends AbstractButton {
 
         guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, iconLocation, getX() + 3, getY() + 6, 12, 12);
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
     }
 
     @Override

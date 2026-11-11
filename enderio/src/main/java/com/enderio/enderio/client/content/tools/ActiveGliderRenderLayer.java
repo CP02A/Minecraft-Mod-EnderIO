@@ -1,66 +1,113 @@
 package com.enderio.enderio.client.content.tools;
 
+import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.integration.ClientIntegration;
 import com.enderio.enderio.api.integration.Integration;
 import com.enderio.enderio.api.integration.IntegrationManager;
 import com.enderio.enderio.content.tools.hang_glider.PlayerMovementHandler;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.player.Player;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
-public class ActiveGliderRenderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+/**
+ * Renders active hang gliders on players and poses gliding players.
+ * <p>
+ * Player data is captured into the render state by {@link #extract(Player, AvatarRenderState)} (registered as an
+ * avatar render state modifier); the layer and {@link #setupRotations} only read the render state.
+ */
+public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
-    public ActiveGliderRenderLayer(PlayerRenderer renderer) {
+    public static final ContextKey<GliderRenderData> GLIDER_DATA = new ContextKey<>(EnderIO.rl("hang_glider"));
+
+    public record GliderRenderData(List<ClientIntegration.HangGliderSubmitter> gliders, boolean gliding,
+            float headYawOffset) {
+    }
+
+    public ActiveGliderRenderLayer(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {
         super(renderer);
     }
 
-    @Override
-    public void render(PoseStack posestack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,
-            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw,
-            float headPitch) {
-        List<ClientIntegration> workingGliders = getActiveGliders(player);
-        if (!workingGliders.isEmpty()) { // && PlayerMovementHandler.isGliding(player)) {
-            posestack.pushPose();
-            posestack.mulPose(Axis.ZP.rotationDegrees(180));
-            posestack.translate(0, 0.5, -0.2);
-            int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0F);
-            workingGliders.forEach(workingGlider -> workingGlider.renderHangGlider(posestack, buffer, packedLight,
-                    overlay, player, partialTick));
-            posestack.popPose();
+    /**
+     * Capture glider rendering data for the player. Also neutralises walking and attack animations while gliding.
+     */
+    public static void extract(Player player, AvatarRenderState state) {
+        List<ClientIntegration> clientIntegrations = getActiveGliders(player);
+        if (clientIntegrations.isEmpty()) {
+            state.setRenderData(GLIDER_DATA, null);
+            return;
+        }
+
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        List<ClientIntegration.HangGliderSubmitter> gliders = new ArrayList<>();
+        for (ClientIntegration integration : clientIntegrations) {
+            var submitter = integration.extractHangGlider(player, partialTick);
+            if (submitter != null) {
+                gliders.add(submitter);
+            }
+        }
+
+        boolean gliding = PlayerMovementHandler.isGliding(player);
+        state.setRenderData(GLIDER_DATA, new GliderRenderData(gliders, gliding,
+                Mth.clamp(player.yHeadRot - player.yBodyRot, -360, 360)));
+
+        if (gliding) {
+            state.swingAnimation = 0;
+            state.walkAnimationPos = 0;
+            state.walkAnimationSpeed = 0;
+            state.capeFlap = 0;
+            state.capeLean = 0;
+            state.capeLean2 = 0;
         }
     }
 
-    private static @NotNull List<ClientIntegration> getActiveGliders(Player player) {
+    @Override
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords,
+            AvatarRenderState state, float yRot, float xRot) {
+        GliderRenderData data = state.getRenderData(GLIDER_DATA);
+        if (data == null || data.gliders().isEmpty()) {
+            return;
+        }
+
+        poseStack.pushPose();
+        poseStack.rotate(Axis.ZP.rotationDegrees(180));
+        poseStack.translate(0, 0.5, -0.2);
+        int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
+        for (var glider : data.gliders()) {
+            glider.submit(poseStack, submitNodeCollector, lightCoords, overlay);
+        }
+        poseStack.popPose();
+    }
+
+    private static List<ClientIntegration> getActiveGliders(Player player) {
         return IntegrationManager.getIf(integration -> integration.getGliderMovementInfo(player).isPresent(),
                 Integration::getClientIntegration);
     }
 
-    public static void setupAnim(Player player, PoseStack poseStack) {
-        if (getActiveGliders(player).isEmpty() || !PlayerMovementHandler.isGliding(player)) {
+    /**
+     * Called from {@code GliderRotationMixin} after the vanilla body rotations were applied.
+     */
+    public static void setupRotations(LivingEntityRenderState state, PoseStack poseStack) {
+        @Nullable
+        GliderRenderData data = state.getRenderData(GLIDER_DATA);
+        if (data == null || data.gliders().isEmpty() || !data.gliding()) {
             return;
         }
-        player.oAttackAnim = 0;
-        player.attackAnim = 0;
-        player.walkAnimation.position(0);
-        player.walkAnimation.setSpeed(0);
-        player.walkAnimation.update(0, 0);
-        poseStack.mulPose(Axis.ZN.rotationDegrees(Mth.clamp(player.yHeadRot - player.yBodyRot, -360, 360)));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-100));
-        player.xCloakO = 0;
-        player.xCloak = 0;
-        player.yCloakO = 0;
-        player.yCloak = 0;
-        player.zCloakO = 0;
-        player.zCloak = 0;
+
+        poseStack.rotate(Axis.ZN.rotationDegrees(data.headYawOffset()));
+        poseStack.rotate(Axis.XP.rotationDegrees(-100));
     }
 }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.travel;
 
+import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.travel.RegisterTravelRenderersEvent;
 import com.enderio.enderio.api.travel.TravelRenderer;
 import com.enderio.enderio.api.travel.TravelTarget;
@@ -12,20 +13,30 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class TravelTargetRendering {
+
+    private static final ContextKey<List<Extracted>> EXTRACTED_TARGETS = new ContextKey<>(EnderIO.rl("travel_targets"));
+
+    private record Extracted(BlockPos pos, TravelRenderer.Submitter submitter) {
+    }
 
     private static Map<TravelTargetType<?>, TravelRenderer<?>> RENDERERS;
 
@@ -38,23 +49,29 @@ public class TravelTargetRendering {
         factories.forEach((t, f) -> RENDERERS.put(t, f.createRenderer()));
     }
 
+    @Nullable
     public static <T extends TravelTarget> TravelRenderer<T> getRenderer(TravelTargetType<T> type) {
         // noinspection unchecked
         return (TravelRenderer<T>) RENDERERS.get(type);
     }
 
-    private static <T extends TravelTarget> void render(T target, LevelRenderer levelRender, PoseStack poseStack,
+    @Nullable
+    private static <T extends TravelTarget> TravelRenderer.Submitter extract(T target, ClientLevel level, Camera camera,
             double distanceSquared, boolean isActive, float partialTick) {
         // noinspection unchecked
-        getRenderer((TravelTargetType<T>) target.type()).render(target, levelRender, poseStack, distanceSquared,
-                isActive, partialTick);
+        TravelRenderer<T> renderer = getRenderer((TravelTargetType<T>) target.type());
+        if (renderer == null) {
+            return null;
+        }
+
+        return renderer.extract(target, level, camera, distanceSquared, isActive, partialTick);
     }
 
     @SubscribeEvent
-    public static void renderLevel(RenderLevelStageEvent event) {
-        ClientLevel level = Minecraft.getInstance().level;
+    public static void extractLevel(ExtractLevelRenderStateEvent event) {
+        ClientLevel level = event.getLevel();
         LocalPlayer player = Minecraft.getInstance().player;
-        if (level == null || player == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
+        if (player == null || RENDERERS == null) {
             return;
         }
 
@@ -64,6 +81,12 @@ public class TravelTargetRendering {
 
         boolean itemTeleport = TravelHandler.canItemTeleport(player) || KeymapHandler.showTravelTargets();
 
+        // needed for smooth rendering
+        // the boolean value controls whether it's still smooth while the game world is
+        // paused (e.g. /tick freeze)
+        float partialTick = event.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+
+        List<Extracted> extracted = new ArrayList<>();
         @Nullable
         TravelTarget activeTarget = TravelHandler.getTeleportAnchorTarget(player).orElse(null);
         for (TravelTarget target : TravelTargetApi.INSTANCE.getAll(level)) {
@@ -74,23 +97,31 @@ public class TravelTargetRendering {
                 continue;
             }
 
-            PoseStack poseStack = event.getPoseStack();
-            poseStack.pushPose();
-            Camera mainCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
-            Vec3 projectedView = mainCamera.getPosition();
-            poseStack.translate(
-                target.pos().getX() - projectedView.x,
-                target.pos().getY() - projectedView.y,
-                target.pos().getZ() - projectedView.z);
-
             boolean active = activeTarget == target;
+            var submitter = extract(target, level, event.getCamera(), distanceSquared, active, partialTick);
+            if (submitter != null) {
+                extracted.add(new Extracted(target.pos(), submitter));
+            }
+        }
 
-            // needed for smooth rendering
-            // the boolean value controls whether it's still smooth while the game world is
-            // paused (e.g. /tick freeze)
-            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        event.getRenderState().setRenderData(EXTRACTED_TARGETS, extracted.isEmpty() ? null : extracted);
+    }
 
-            render(target, event.getLevelRenderer(), poseStack, distanceSquared, active, partialTick);
+    @SubscribeEvent
+    public static void submit(SubmitCustomGeometryEvent event) {
+        List<Extracted> extracted = event.getLevelRenderState().getRenderData(EXTRACTED_TARGETS);
+        if (extracted == null) {
+            return;
+        }
+
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
+        PoseStack poseStack = event.getPoseStack();
+        for (Extracted target : extracted) {
+            poseStack.pushPose();
+            poseStack.translate(target.pos().getX() - cameraPos.x, target.pos().getY() - cameraPos.y,
+                    target.pos().getZ() - cameraPos.z);
+            target.submitter().submit(poseStack, event.getSubmitNodeCollector(), camera);
             poseStack.popPose();
         }
     }

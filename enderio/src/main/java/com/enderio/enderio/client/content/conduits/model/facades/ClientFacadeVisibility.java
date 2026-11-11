@@ -2,7 +2,6 @@ package com.enderio.enderio.client.content.conduits.model.facades;
 
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
 import net.neoforged.api.distmarker.Dist;
@@ -39,13 +38,13 @@ public class ClientFacadeVisibility {
 
     private static void setFacadesVisible(boolean visible) {
         if (visible != FACADES_VISIBLE) {
-            RenderSystem.recordRenderCall(() -> {
+            Minecraft.getInstance().execute(() -> {
                 var level = Minecraft.getInstance().level;
                 if (level != null) {
                     var chunkFacadesForDim = ConduitBundleBlockEntity.CHUNK_FACADES.get(level.dimension());
                     if (chunkFacadesForDim != null) {
                         chunkFacadesForDim.keySet().forEach((section) -> {
-                            Minecraft.getInstance().levelRenderer.setSectionDirty(
+                            level.setSectionDirtyWithNeighbors(
                                 SectionPos.x(section), 
                                 SectionPos.y(section),
                                 SectionPos.z(section));

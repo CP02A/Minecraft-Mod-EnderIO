@@ -61,10 +61,10 @@ public class StirlingGeneratorScreen extends MachineScreen<StirlingGeneratorMenu
         float efficiency = menu.getBlockEntity().getFuelEfficiency();
         MutableComponent gen = TooltipUtil.withArgs(MachinesLang.GENERATING, FORMAT.format(genRate));
         MutableComponent eff = TooltipUtil.withArgs(MachinesLang.FUEL_EFFICIENCY, (int) efficiency);
-        guiGraphics.text(font, gen, imageWidth / 2 - font.width(gen.getString()) / 2, 9, 0, false);
+        guiGraphics.text(font, gen, imageWidth / 2 - font.width(gen.getString()) / 2, 9, 0xFF000000, false);
         if (menu.getBlockEntity().isCapacitorInstalled()) {
             guiGraphics.text(font, eff, imageWidth / 2 - font.width(eff.getString()) / 2, 9 + font.lineHeight + 2,
-                    0, false);
+                    0xFF000000, false);
         }
     }
 }

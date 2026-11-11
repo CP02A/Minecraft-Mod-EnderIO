@@ -107,12 +107,12 @@ public class PoweredSpawnerScreen extends MachineScreen<PoweredSpawnerMenu> {
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         String modeLabel = Objects.requireNonNull(menu.getMode().getComponent()).getString();
-        guiGraphics.text(font, modeLabel, imageWidth / 2f - font.width(modeLabel) / 2f, 25, 0xFFFFFFFF, true);
+        guiGraphics.text(font, modeLabel, imageWidth / 2 - font.width(modeLabel) / 2, 25, 0xFFFFFFFF, true);
 
         var entityType = getMenu().getBlockEntity().getEntityType();
         if (entityType != null) {
             String name = entityType.getDescription().getString();
-            guiGraphics.text(font, name, imageWidth / 2f - font.width(name) / 2f, 65, 0xFFFFFFFF, true);
+            guiGraphics.text(font, name, imageWidth / 2 - font.width(name) / 2, 65, 0xFFFFFFFF, true);
         }
 
         super.extractLabels(guiGraphics, mouseX, mouseY);

@@ -1,57 +1,50 @@
 package com.enderio.enderio.client.content.enderface;
 
-import net.minecraft.util.ARGB;
 import com.enderio.enderio.api.travel.TravelRenderer;
-import com.enderio.enderio.client.foundation.renderer.OutlineBuffer;
-import com.enderio.enderio.client.foundation.renderer.OutlineRenderType;
+import com.enderio.enderio.client.foundation.renderer.OutlineRendering;
 import com.enderio.enderio.content.enderface.EnderfaceTravelTarget;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.Shapes;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
+/**
+ * Draws an enderface travel target as a glowing silhouette with a line box around it.
+ */
 public class EnderfaceRenderer implements TravelRenderer<EnderfaceTravelTarget> {
-    public static final RenderType BOLD_LINES = OutlineRenderType.createLines("bold_lines", 3);
-    public static final RenderType VERY_BOLD_LINES = OutlineRenderType.createLines("very_bold_lines", 5);
 
     @Override
-    public void render(EnderfaceTravelTarget travelData, LevelRenderer levelRenderer, PoseStack poseStack,
+    @Nullable
+    public Submitter extract(EnderfaceTravelTarget travelData, ClientLevel level, Camera camera,
             double distanceSquared, boolean active, float partialTick) {
-        Minecraft minecraft = Minecraft.getInstance();
-        OutlineBuffer buffer = OutlineBuffer.INSTANCE;
         int color = 0xFFFFFF;
         if (active) {
-            color = ChatFormatting.GOLD.getColor() == null ? 0xFFFFFF : ChatFormatting.GOLD.getColor();
+            color = 0xFFAA00; // ChatFormatting.GOLD
         }
+        int argb = 0xFF000000 | color;
 
-        // Render Model
-        BlockState blockState = minecraft.level.getBlockState(travelData.pos());
+        BlockState blockState = level.getBlockState(travelData.pos());
+        List<OutlineRendering.ColoredQuad> quads = OutlineRendering.blockQuads(blockState, level, travelData.pos())
+                .stream()
+                .map(quad -> new OutlineRendering.ColoredQuad(quad.quad(), argb))
+                .toList();
 
-        BakedModel blockModel = minecraft.getBlockRenderer().getBlockModel(blockState);
-        VertexConsumer solid = buffer.getBuffer(RenderType.solid());
-        minecraft.getBlockRenderer()
-                .getModelRenderer()
-                .renderModel(poseStack.last(), solid, blockState, blockModel, 1, 1, 1, 0xF000F0,
-                        OverlayTexture.NO_OVERLAY);
-
-        // Render line
-        RenderType lineType;
+        float lineWidth;
         if (distanceSquared > 85 * 85) {
-            lineType = RenderType.lines();
+            lineWidth = 1;
         } else if (distanceSquared > 38 * 38) {
-            lineType = BOLD_LINES;
+            lineWidth = 3;
         } else {
-            lineType = VERY_BOLD_LINES;
+            lineWidth = 5;
         }
-        VertexConsumer lines = buffer.getBuffer(lineType);
-        LevelRenderer.renderLineBox(poseStack, lines, 0, 0, 0, 1, 1, 1, ARGB.red(color) / 255F,
-                ARGB.green(color) / 255F, ARGB.blue(color) / 255F, 1);
 
-        minecraft.renderBuffers().bufferSource().endBatch();
+        return (poseStack, collector, camera1) -> {
+            OutlineRendering.submitQuads(poseStack, collector, quads);
+            collector.submitShapeOutline(poseStack, Shapes.block(), RenderTypes.lines(), argb, lineWidth, false);
+        };
     }
 }

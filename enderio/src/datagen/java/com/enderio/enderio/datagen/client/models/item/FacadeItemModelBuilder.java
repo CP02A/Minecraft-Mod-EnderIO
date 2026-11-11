@@ -3,33 +3,39 @@ package com.enderio.enderio.datagen.client.models.item;
 import com.enderio.enderio.EnderIO;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.client.model.generators.template.CustomLoaderBuilder;
 
-public class FacadeItemModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T> {
+import java.util.Objects;
+
+/**
+ * Writes {@code "loader": "enderio:facades_item"} with the wrapped facade model.
+ * TODO(26.3): Facade items probably become a custom {@code ItemModel} in the client port; keep in sync with it.
+ */
+public class FacadeItemModelBuilder extends CustomLoaderBuilder {
 
     private Identifier model;
 
-    public static <T extends ModelBuilder<T>> FacadeItemModelBuilder<T> begin(T parent,
-            ExistingFileHelper existingFileHelper) {
-        return new FacadeItemModelBuilder<>(parent, existingFileHelper);
+    public FacadeItemModelBuilder() {
+        super(EnderIO.rl("facades_item"), false);
     }
 
-    protected FacadeItemModelBuilder(T parent, ExistingFileHelper existingFileHelper) {
-        super(EnderIO.rl("facades_item"), parent, existingFileHelper, false);
-    }
-
-    public FacadeItemModelBuilder<T> model(String name) {
+    public FacadeItemModelBuilder model(String name) {
         this.model = EnderIO.rl("block/" + name);
         return this;
+    }
+
+    @Override
+    protected CustomLoaderBuilder copyInternal() {
+        var copy = new FacadeItemModelBuilder();
+        copy.model = this.model;
+        return copy;
     }
 
     @Override
     public JsonObject toJson(JsonObject json) {
         json = super.toJson(json);
         JsonObject model = new JsonObject();
-        model.addProperty("parent", this.model.toString());
+        model.addProperty("parent", Objects.requireNonNull(this.model, "Facade model not set").toString());
         json.add("model", model);
         return json;
     }

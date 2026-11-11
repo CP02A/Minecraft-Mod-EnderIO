@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EIOWidget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import com.enderio.enderio.client.foundation.widgets.FluidGuiRendering;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -34,15 +35,12 @@ public class FermentationWidget extends EIOWidget {
 
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
 
         if (shouldShow.get() && !first.get().isEmpty()) {
             renderFluid(guiGraphics, first.get(), 1 - progress.get());
             renderFluid(guiGraphics, second.get(), progress.get());
         }
 
-        RenderSystem.disableDepthTest();
     }
 
     @Override
@@ -52,23 +50,6 @@ public class FermentationWidget extends EIOWidget {
         if (fluid.isEmpty()) {
             return;
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid.getFluid());
-        Identifier loc = props.getStillTexture();
-
-        AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-        if (texture instanceof TextureAtlas atlas) {
-            TextureAtlasSprite sprite = atlas.getSprite(loc);
-
-            int color = props.getTintColor();
-            RenderSystem.setShaderColor(ARGB.red(color) / 255.0F, ARGB.green(color) / 255.0F, ARGB.blue(color) / 255.0F,
-                ARGB.alpha(color) * opacity / 255.0F);
-            RenderSystem.enableBlend();
-
-            int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
-            int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, x, y, sprite.getU0() * atlasWidth, sprite.getV0() * atlasHeight, width, height, sprite.contents().width(), sprite.contents().height(), atlasWidth, atlasHeight);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-        }
+        FluidGuiRendering.drawStretched(guiGraphics, fluid, getX(), getY(), width, height, opacity);
     }
 }

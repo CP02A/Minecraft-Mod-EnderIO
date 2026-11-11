@@ -1,7 +1,9 @@
 package com.enderio.enderio.client.content.travel;
 
 import com.enderio.enderio.content.travel.TravelHandler;
-import net.minecraft.client.player.Input;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -20,12 +22,13 @@ public class TravelClientEventHandler {
 
     @SubscribeEvent
     public static void movementInputUpdate(MovementInputUpdateEvent event) {
-        Input input = event.getInput();
+        ClientInput clientInput = event.getInput();
+        Input input = clientInput.keyPresses;
         Player player = event.getEntity();
-        boolean isNewJump = input.jumping && !LAST_JUMPING;
-        LAST_JUMPING = input.jumping;
-        boolean isNewCrouch = input.shiftKeyDown && !LAST_SNEAKING;
-        LAST_SNEAKING = input.shiftKeyDown;
+        boolean isNewJump = input.jump() && !LAST_JUMPING;
+        LAST_JUMPING = input.jump();
+        boolean isNewCrouch = input.shift() && !LAST_SNEAKING;
+        LAST_SNEAKING = input.shift();
 
         if (!player.onGround() || !TravelHandler.canBlockTeleport(player)) {
             JUMP_COOLDOWN = 0;
@@ -50,7 +53,8 @@ public class TravelClientEventHandler {
 
         if (JUMP_COOLDOWN > 0) {
             JUMP_COOLDOWN -= 1;
-            input.jumping = false;
+            clientInput.keyPresses = new Input(input.forward(), input.backward(), input.left(), input.right(), false,
+                    input.shift(), input.sprint());
         }
     }
 
@@ -63,7 +67,7 @@ public class TravelClientEventHandler {
             .getItemInHand(InteractionHand.OFF_HAND)
             .isEmpty() && event.getItemStack().isEmpty()) {
             if (TravelHandler.blockTeleport(event.getLevel(), event.getEntity(), true)) {
-                player.swing(event.getHand(), true);
+                player.swing(event.getHand(), SwingAnimation.DEFAULT, true);
                 // TODO: 20.6: Is this important?
                 //event.setCancellationResult(InteractionResult.SUCCESS);
             }

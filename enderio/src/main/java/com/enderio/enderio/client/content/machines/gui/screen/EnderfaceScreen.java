@@ -1,43 +1,27 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.minecraft.client.input.MouseButtonEvent;
+import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderState;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import com.enderio.enderio.content.enderface.EnderfaceBlockEntity;
 import com.enderio.enderio.foundation.network.packets.ServerboundEnderfaceInteractPacket;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -48,14 +32,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Shows the blocks around an enderface. Since 26.x the blocks are drawn through a GUI picture-in-picture
+ * ({@link BlockSceneRenderState}); the scene is extracted once and rebuilt on {@link #setWorldNeedsRebuild()}.
+ * TODO(26.3-client): fluids are not drawn in the scene yet, and block entity animations are frozen between rebuilds.
+ */
 public class EnderfaceScreen extends Screen {
     private static final Quaternionf ROT_180_Z = Axis.ZP.rotation((float) Math.PI);
-    private static final Object2ObjectOpenHashMap<RenderType, ByteBufferBuilder> ENDERFACE_BUFFERS = new Object2ObjectOpenHashMap<>();
-    private static final List<RenderType> LAYERS_BEFORE_BLOCK_ENTITIES = RenderType.chunkBufferLayers()
-            .stream()
-            .filter(l -> l != RenderType.translucent())
-            .toList();
-    private static final List<RenderType> LAYERS_AFTER_BLOCK_ENTITIES = List.of(RenderType.translucent());
     private static final boolean DEBUG_SELECTION_POSITION = false;
     private static final Vec3 RAY_ORIGIN = new Vec3(1.5, 1.5, 1.5);
     private static final Vec3 RAY_START = new Vec3(1.5, 1.5, -1);
@@ -94,12 +77,8 @@ public class EnderfaceScreen extends Screen {
 
     private Vec3 eyePosition;
 
-    private final Object2ObjectOpenHashMap<RenderType, BufferBuilder> worldBufferBuilders = new Object2ObjectOpenHashMap<>();
-    private final Object2ObjectOpenHashMap<RenderType, VertexBuffer> worldGeometry = new Object2ObjectOpenHashMap<>();
-    private final Object2ObjectOpenHashMap<RenderType, MeshData.SortState> worldSortStates = new Object2ObjectOpenHashMap<>();
-
     private boolean worldNeedsRebuild = true;
-    private final List<BlockEntity> worldBlockEntities = new ArrayList<>();
+    private List<BlockSceneRenderState.Element> worldElements = List.of();
 
     public EnderfaceScreen(BlockPos pos, ClientLevel world) {
         super(Component.literal("Ender IO"));
@@ -162,13 +141,11 @@ public class EnderfaceScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
-        long window = Minecraft.getInstance().getWindow().getWindow();
 
         double dx = dragX / (double) Minecraft.getInstance().getWindow().getGuiScaledWidth();
         double dy = dragY / (double) Minecraft.getInstance().getWindow().getGuiScaledHeight();
 
-        if (InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)) {
+        if (Minecraft.getInstance().hasControlDown() || Minecraft.getInstance().hasShiftDown()) {
             distance -= dy * 15;
         } else {
             yaw -= dx * 180;
@@ -191,64 +168,6 @@ public class EnderfaceScreen extends Screen {
                 enderfacePos.offset(range, range, range));
     }
 
-    private BufferBuilder getBuilderForLayer(RenderType renderType) {
-        var builder = worldBufferBuilders.get(renderType);
-
-        if (builder != null) {
-            return builder;
-        }
-
-        var byteBuilder = ENDERFACE_BUFFERS.computeIfAbsent(renderType, k -> new ByteBufferBuilder(2097152));
-        builder = new BufferBuilder(byteBuilder, renderType.mode(), renderType.format());
-        worldBufferBuilders.put(renderType, builder);
-        return builder;
-    }
-
-    private void uploadCompiledLayer(RenderType type) {
-        var builder = worldBufferBuilders.get(type);
-        MeshData meshdata = builder != null ? builder.build() : null;
-        if (meshdata != null) {
-            if (type.sortOnUpload()) {
-                var sortState = meshdata.sortQuads(ENDERFACE_BUFFERS.get(type), RenderSystem.getVertexSorting());
-
-                worldSortStates.put(type, sortState);
-            }
-
-            VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            buffer.bind();
-            buffer.upload(meshdata);
-
-            worldGeometry.put(type, buffer);
-        }
-    }
-
-    private void renderCompiledLayer(PoseStack.Pose pose, RenderType type) {
-        var vertexBuffer = worldGeometry.get(type);
-
-        if (vertexBuffer != null) {
-            var sortState = worldSortStates.get(type);
-            vertexBuffer.bind();
-
-            if (sortState != null) {
-                // Resort
-                // TODO not working properly, eye position is probably wrong
-                var byteBuilder = ENDERFACE_BUFFERS.get(type);
-                var indexBuffer = sortState.buildSortedIndexBuffer(byteBuilder,
-                        VertexSorting.byDistance((float) eyePosition.x, (float) eyePosition.y, (float) eyePosition.z));
-                vertexBuffer.uploadIndexBuffer(indexBuffer);
-                byteBuilder.clear();
-            }
-
-            type.setupRenderState();
-            var chunkOffset = RenderSystem.getShader().CHUNK_OFFSET;
-            chunkOffset.set((float) 0, (float) 0, (float) 0);
-            var modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-            modelView.mul(pose.pose());
-            vertexBuffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-            type.clearRenderState();
-        }
-    }
-
     private Quaternionf getGuiWorldTransform() {
         Quaternionf rotPitch = Axis.XN.rotationDegrees(pitch);
         Quaternionf rotYaw = Axis.YP.rotationDegrees(yaw);
@@ -269,121 +188,17 @@ public class EnderfaceScreen extends Screen {
     }
 
     private void renderWorld(GuiGraphicsExtractor graphics, float partialTick) {
-        Quaternionf blockTransform = getGuiWorldTransform();
-
-        // Flush out all previously rendered GUI content
-        graphics.flush();
-
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(width / 2f, height / 2f, 1000);
-        graphics.pose().scale(distance, distance, -distance);
-        graphics.pose().mulPose(blockTransform);
-
-        var dispatcher = Minecraft.getInstance().getBlockRenderer();
-        var randomSource = new SingleThreadedRandomSource(42L);
-
-        var blockEntityDispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
-
         if (worldNeedsRebuild) {
-            worldGeometry.values().forEach(VertexBuffer::close);
-            worldGeometry.clear();
-            worldBlockEntities.clear();
-
-            var pose = new PoseStack();
-
-            getShownPositions().forEach(pos -> {
-                var state = world.getBlockState(pos);
-
-                if (state.getRenderShape() != RenderShape.INVISIBLE) {
-                    randomSource.setSeed(42L);
-
-                    var model = dispatcher.getBlockModel(state);
-                    var data = model.getModelData(world, pos, state, world.getModelData(pos));
-                    for (RenderType type : model.getRenderTypes(state, randomSource, data)) {
-                        randomSource.setSeed(42L);
-                        var buffer = getBuilderForLayer(type);
-                        pose.pushMatrix();
-                        pose.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
-                        dispatcher.renderBatched(state, pos, world, pose, buffer, true, randomSource, data, type);
-                        pose.popMatrix();
-                    }
-                }
-
-                var fluidState = state.getFluidState();
-
-                if (!fluidState.isEmpty()) {
-                    float xTransform = (pos.getX() & 15);
-                    float yTransform = (pos.getY() & 15);
-                    float zTransform = (pos.getZ() & 15);
-                    pose.pushMatrix();
-                    pose.translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
-                    var offset = pose.last();
-                    // Use wrapper to make fluid rendering conform to PoseStack matrices
-                    var buffer = new VertexConsumerWrapper(
-                            getBuilderForLayer(ItemBlockRenderTypes.getRenderLayer(fluidState))) {
-                        @Override
-                        public VertexConsumer addVertex(float x, float y, float z) {
-                            parent.addVertex(offset, x - xTransform, y - yTransform, z - zTransform);
-                            return this;
-                        }
-                    };
-                    dispatcher.renderLiquid(pos, world, buffer, state, fluidState);
-                    pose.popMatrix();
-                }
-
-                var blockEntity = world.getBlockEntity(pos);
-
-                if (blockEntity != null && blockEntityDispatcher.getRenderer(blockEntity) != null) {
-                    worldBlockEntities.add(blockEntity);
-                }
-            });
-
-            worldBufferBuilders.keySet().forEach(this::uploadCompiledLayer);
-            worldBufferBuilders.clear();
-
-            ENDERFACE_BUFFERS.values().forEach(ByteBufferBuilder::clear);
-
+            List<BlockSceneRenderState.Element> elements = new ArrayList<>();
+            getShownPositions().forEach(pos -> BlockSceneRenderState.extractBlock(elements, world, pos.immutable(),
+                    new Vector3f(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z), 255,
+                    partialTick));
+            worldElements = elements;
             worldNeedsRebuild = false;
         }
 
-        for (var layer : LAYERS_BEFORE_BLOCK_ENTITIES) {
-            this.renderCompiledLayer(graphics.pose().last(), layer);
-        }
-
-        VertexBuffer.unbind();
-
-        for (var blockEntity : worldBlockEntities) {
-            var renderer = blockEntityDispatcher.getRenderer(blockEntity);
-            if (renderer != null) {
-                var pos = blockEntity.getBlockPos();
-                graphics.pose().pushMatrix();
-                graphics.pose().translate(pos.getX() - origin.x, pos.getY() - origin.y, pos.getZ() - origin.z);
-                blockEntityDispatcher.render(blockEntity, partialTick, graphics.pose(), graphics.bufferSource());
-                graphics.pose().popMatrix();
-            }
-        }
-
-        // Force block entities to be flushed
-        graphics.bufferSource().endBatch();
-
-        for (var layer : LAYERS_AFTER_BLOCK_ENTITIES) {
-            this.renderCompiledLayer(graphics.pose().last(), layer);
-        }
-
-        if (DEBUG_SELECTION_POSITION && selectedLocation != null) {
-            graphics.pose().pushMatrix();
-            graphics.pose()
-                    .translate(selectedLocation.x - origin.x, selectedLocation.y - origin.y,
-                            selectedLocation.z - origin.z);
-            graphics.pose().scale(0.3f, 0.3f, 0.3f);
-            graphics.pose().translate(-0.5, -0.5, -0.5);
-            dispatcher.renderSingleBlock(Blocks.OAK_PLANKS.defaultBlockState(), graphics.pose(),
-                    graphics.bufferSource(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            graphics.bufferSource().endBatch();
-            graphics.pose().popMatrix();
-        }
-
-        graphics.pose().popMatrix();
+        graphics.submitPictureInPictureRenderState(new BlockSceneRenderState(worldElements,
+                getGuiWorldTransform(), 0, 0, width, height, distance, graphics.peekScissorStack()));
     }
 
     private static Vec3 transform(Vec3 vec, Matrix4f transform) {

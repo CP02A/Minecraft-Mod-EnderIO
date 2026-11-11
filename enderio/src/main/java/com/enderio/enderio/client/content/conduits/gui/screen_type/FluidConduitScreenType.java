@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.conduits.gui.screen_type;
 
+import net.minecraft.client.Minecraft;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.screen.ConduitMenuDataAccess;
 import com.enderio.enderio.api.conduits.screen.ConduitScreenHelper;
@@ -30,16 +31,16 @@ public class FluidConduitScreenType extends IOConduitScreenType<FluidConduitConn
         super.renderLabels(dataAccess, guiGraphics, startX, startY, font, mouseX, mouseY);
 
         String priority = String.valueOf(dataAccess.getConnectionConfig().insertPriority());
-        guiGraphics.text(font, ConduitLang.PRIORITY, 22, 7 + 4 + 4 + 8 + 16 + 12, 0x000000, false);
-        guiGraphics.text(font, priority, 90 - font.width(priority), 7 + 4 + 4 + 8 + 16 + 12, 0x000000, false);
+        guiGraphics.text(font, ConduitLang.PRIORITY, 22, 7 + 4 + 4 + 8 + 16 + 12, 0xFF000000, false);
+        guiGraphics.text(font, priority, 90 - font.width(priority), 7 + 4 + 4 + 8 + 16 + 12, 0xFF000000, false);
     }
 
     private int getIncrement() {
-        if (Screen.hasControlDown()) {
+        if (Minecraft.getInstance().hasControlDown()) {
             return 100;
         }
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             return 10;
         }
 

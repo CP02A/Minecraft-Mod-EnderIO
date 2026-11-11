@@ -4,7 +4,7 @@ import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.conduits.ConduitType;
 import com.enderio.enderio.api.conduits.model.ConduitModelModifier;
 import com.enderio.enderio.api.conduits.model.RegisterConduitModelModifiersEvent;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.ModLoader;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +34,7 @@ public class ConduitModelModifiers {
     }
 
     @UseOnly(LogicalSide.CLIENT)
-    public static Set<ModelResourceLocation> getAllModelDependencies() {
+    public static Set<Identifier> getAllModelDependencies() {
         return MODIFIERS.values()
                 .stream()
                 .flatMap(modifier -> modifier.getModelDependencies().stream())

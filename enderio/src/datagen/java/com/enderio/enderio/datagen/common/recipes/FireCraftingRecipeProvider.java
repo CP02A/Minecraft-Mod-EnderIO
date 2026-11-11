@@ -14,8 +14,8 @@ import java.util.Optional;
 
 public class FireCraftingRecipeProvider extends SubRecipeProvider {
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
-        recipeOutput.accept(EnderIO.rl("fire_crafting/bedrock_infinity"),
+    protected void buildRecipes(RecipeOutput recipeOutput) {
+        recipeOutput.accept(recipeKey(EnderIO.rl("fire_crafting/bedrock_infinity")),
                 new FireCraftingRecipe(List.of(
                         new FireCraftingRecipe.Result(EIOItems.GRAINS_OF_INFINITY.get().getDefaultInstance(), 1, 3,
                                 0.8f),
@@ -23,7 +23,7 @@ public class FireCraftingRecipeProvider extends SubRecipeProvider {
                         List.of(Blocks.BEDROCK), List.of(), List.of(Level.OVERWORLD), Optional.empty()),
                 null);
 
-        recipeOutput.accept(EnderIO.rl("fire_crafting/deepslate_infinity"),
+        recipeOutput.accept(recipeKey(EnderIO.rl("fire_crafting/deepslate_infinity")),
                 new FireCraftingRecipe(
                         List.of(new FireCraftingRecipe.Result(EIOItems.GRAINS_OF_INFINITY.get().getDefaultInstance(), 1,
                                 1, 0.4f)),

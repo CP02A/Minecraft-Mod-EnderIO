@@ -1,13 +1,12 @@
 package com.enderio.enderio.datagen.client;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.enderio.core.common.registries.FluidDeferredHolders;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitApi;
 import com.enderio.enderio.api.io.RedstoneControl;
 import com.enderio.enderio.client.content.keymaps.KeymapHandler;
-import com.enderio.enderio.compat.jade.EIOJadePlugin;
-import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.content.advancements.AdvancementsLang;
 import com.enderio.enderio.content.armory.ArmoryLang;
 import com.enderio.enderio.content.capacitors.CapacitorLang;
@@ -28,7 +27,7 @@ import com.enderio.enderio.init.EIOConduits;
 import com.enderio.enderio.init.EIOEntities;
 import com.enderio.enderio.init.EIOFluids;
 import com.enderio.enderio.init.EIOItems;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -289,22 +288,28 @@ public class EIOLanguageProvider extends LanguageProvider {
         add(FiltersLang.GUI_CONFIRM, "Confirm");
     }
 
-    private void addJeiLang() {
-        add(JEILang.FIRE_CRAFTING_TITLE, "Fire Crafting");
-        add(JEILang.FIRE_CRAFTING_VALID_BLOCKS, "Valid Blocks:");
-        add(JEILang.FIRE_CRAFTING_VALID_DIMENSIONS, "Valid Dimensions:");
-        add(JEILang.FIRE_CRAFTING_CHANCE, "%s%% Chance");
-        add(JEILang.FIRE_CRAFTING_DROPS, "Drops %s");
+    // TODO(26.3): The JEI and Jade integrations are excluded from compilation, so their lang keys are spelled out here
+    //  (same keys as JEILang / EIOJadePlugin). Switch back to the constants once the integrations compile again.
+    private static String jeiKey(String path) {
+        return Util.makeDescriptionId("jei", EnderIO.rl(path));
+    }
 
-        add(JEILang.ALLOY_SMELTING_TITLE, "Alloy Smelting");
-        add(JEILang.ENCHANTER_TITLE, "Enchanting");
-        add(JEILang.SAG_MILL_TITLE, "SAG Milling");
-        add(JEILang.SLICING_TITLE, "Slicing");
-        add(JEILang.SOUL_BINDING_TITLE, "Soul Binding");
-        add(JEILang.TANK_TITLE, "Fluid Tank");
-        add(JEILang.SOUL_ENGINE_TITLE, "Soul Engine");
-        add(JEILang.VAT_TITLE, "VAT Fermentation");
-        add(JEILang.WEATHER_CHANGE_TITLE, "Weather Obelisk");
+    private void addJeiLang() {
+        add(jeiKey("fire_crafting/title"), "Fire Crafting");
+        add(jeiKey("fire_crafting/valid_blocks"), "Valid Blocks:");
+        add(jeiKey("fire_crafting/valid_dimensions"), "Valid Dimensions:");
+        add(jeiKey("fire_crafting/chance"), "%s%% Chance");
+        add(jeiKey("fire_crafting/drops"), "Drops %s");
+
+        add(jeiKey("alloy_smelting/title"), "Alloy Smelting");
+        add(jeiKey("enchanter/title"), "Enchanting");
+        add(jeiKey("sag_mill/title"), "SAG Milling");
+        add(jeiKey("slicing/title"), "Slicing");
+        add(jeiKey("soul_binding/title"), "Soul Binding");
+        add(jeiKey("tank/title"), "Fluid Tank");
+        add(jeiKey("soul_engine/title"), "Soul Engine");
+        add(jeiKey("vat/title"), "VAT Fermentation");
+        add(jeiKey("weather_change/title"), "Weather Obelisk");
     }
 
     private void addGlassLang() {
@@ -753,7 +758,7 @@ public class EIOLanguageProvider extends LanguageProvider {
     }
 
     private void addKeybindsLang(){
-        add(KeymapHandler.ENDERIO_KEYBIND_CATEGORY, "EnderIO");
+        add(KeymapHandler.ENDERIO_KEYBIND_CATEGORY.id().toLanguageKey("key.category"), "EnderIO");
         add(KeymapHandler.TOGGLE_MAGNET_KEY.get().getName(), "Toggle Electromagnet");
         add(KeymapHandler.TRAVEL_STAFF_KEY.get().getName(), "Staff of Travelling");
     }
@@ -775,7 +780,7 @@ public class EIOLanguageProvider extends LanguageProvider {
 
     private void addJadeLang() {
         final String configPrefix = "config.jade.plugin_";
-        add(configPrefix + EIOJadePlugin.SOUL_BOUND_COMPONENT.toLanguageKey(), "Soul Bound");
+        add(configPrefix + EnderIO.rl("soul_bound").toLanguageKey(), "Soul Bound");
     }
 
     private void add(ResourceKey<Conduit<?, ?>> key, String translation) {

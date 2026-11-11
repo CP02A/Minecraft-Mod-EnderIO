@@ -17,7 +17,7 @@ public class RedstoneDoubleChannelFilterScreen extends EIOScreen<RedstoneDoubleC
 
     public RedstoneDoubleChannelFilterScreen(RedstoneDoubleChannelFilterMenu menu, Inventory playerInventory,
             Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, BG_SIZE);
     }
 
     @Override

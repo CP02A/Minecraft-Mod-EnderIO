@@ -1,15 +1,14 @@
 package com.enderio.enderio.foundation.integrations;
 
 import com.enderio.enderio.api.integration.ClientIntegration;
-import com.enderio.enderio.client.EnderIOClient;
-import com.enderio.enderio.init.EIOItems;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.resources.model.BakedModel;
+import com.enderio.enderio.client.content.tools.GliderModels;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -17,33 +16,37 @@ public class EnderIOSelfClientIntegration implements ClientIntegration {
 
     public static final ClientIntegration INSTANCE = new EnderIOSelfClientIntegration();
 
+    private static final int[] NO_TINTS = new int[0];
+
     @Override
-    public void renderHangGlider(PoseStack posestack, MultiBufferSource buffer, int light, int overlay,
-            AbstractClientPlayer player, float partialTick) {
+    @Nullable
+    public HangGliderSubmitter extractHangGlider(Player player, float partialTick) {
         Optional<Item> activeGliderItem = EnderIOSelfIntegration.INSTANCE.getActiveGliderItem(player);
         if (activeGliderItem.isEmpty()) {
-            return;
-        }
-        BakedModel bakedModel = EnderIOClient.GLIDER_MODELS.get(activeGliderItem.get());
-        if (bakedModel == null) {
-            return;
+            return null;
         }
 
-        posestack.pushPose();
-        posestack.scale(1.5f, 1.5f, 1.5f);
-        posestack.translate(0, -0.6f, 0.7f);
-
-        if (player.isShiftKeyDown()) {
-            posestack.translate(0, 0.05, 0);
+        QuadCollection model = GliderModels.get(activeGliderItem.get());
+        if (model == null) {
+            return null;
         }
-        Minecraft.getInstance()
-                .getItemRenderer()
-                .render(EIOItems.GLIDER.asItem().getDefaultInstance(), ItemDisplayContext.NONE, false, posestack,
-                        buffer, light, overlay, bakedModel);
 
-        posestack.scale(0.2f, 0.2f, 0.2f);
-        posestack.translate(0, -1f, .5 - 0.06f);
-        posestack.popPose();
+        ItemQuads quads = ItemQuads.split(model.getAll());
+        boolean crouching = player.isShiftKeyDown();
+        return (poseStack, collector, light, overlay) -> {
+            poseStack.pushPose();
+            poseStack.scale(1.5f, 1.5f, 1.5f);
+            poseStack.translate(0, -0.6f, 0.7f);
+
+            if (crouching) {
+                poseStack.translate(0, 0.05, 0);
+            }
+
+            // The glider models are authored like item models centred on the origin.
+            poseStack.translate(-0.5f, -0.5f, -0.5f);
+            collector.submitItem(poseStack, ItemDisplayContext.NONE, light, overlay, 0, NO_TINTS, quads,
+                    ItemStackRenderState.FoilType.NONE);
+            poseStack.popPose();
+        };
     }
-
 }

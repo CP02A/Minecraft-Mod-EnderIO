@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.filters.redstone;
 
+import net.minecraft.client.input.CharacterEvent;
 import com.enderio.core.client.gui.screen.EIOScreen;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.foundation.widgets.DyeColorPickerWidget;
@@ -18,7 +19,7 @@ public class RedstoneCountFilterScreen extends EIOScreen<RedstoneCountFilterMenu
     private static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/40/item_filter.png");
 
     public RedstoneCountFilterScreen(RedstoneCountFilterMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, BG_SIZE);
     }
 
     @Override
@@ -30,8 +31,8 @@ public class RedstoneCountFilterScreen extends EIOScreen<RedstoneCountFilterMenu
         EditBox widget = new EditBox(this.font, this.leftPos + 60, this.topPos + 20, 60, 20,
                 Component.literal("" + getMenu().getFilter().getMaxCount())) {
             @Override
-            public boolean charTyped(char codePoint, int modifiers) {
-                return Character.isDigit(codePoint) && super.charTyped(codePoint, modifiers);
+            public boolean charTyped(CharacterEvent event) {
+                return Character.isDigit(event.codepoint()) && super.charTyped(event);
             }
         };
         widget.setValue("" + getMenu().getFilter().getMaxCount());

@@ -70,11 +70,11 @@ public class RedstoneConduitScreenType extends IOConduitScreenType<RedstoneCondu
         super.renderLabels(dataAccess, guiGraphics, startX, startY, font, mouseX, mouseY);
 
         guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR, startX + PADDED_SLOT_SIZE,
-                startY + 20 + 4, 4210752, false);
+                startY + 20 + 4, 0xFF404040, false);
         guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_SIGNAL_COLOR,
-                startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 20 + 4, 4210752, false);
+                startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 20 + 4, 0xFF404040, false);
 
         guiGraphics.text(font, ConduitLang.REDSTONE_CONDUIT_STRONG_SIGNAL,
-                startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 40 + 4, 4210752, false);
+                startX + RIGHT_START_X + PADDED_SLOT_SIZE, startY + 40 + 4, 0xFF404040, false);
     }
 }

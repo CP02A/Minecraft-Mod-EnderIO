@@ -3,13 +3,12 @@ package com.enderio.enderio.datagen.client.sounds;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.init.EIOSounds;
 import net.minecraft.data.PackOutput;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 
 public class EIOSoundDefinitionProvider extends SoundDefinitionsProvider {
 
-    public EIOSoundDefinitionProvider(PackOutput output, ExistingFileHelper helper) {
-        super(output, EnderIO.MOD_ID, helper);
+    public EIOSoundDefinitionProvider(PackOutput output) {
+        super(output, EnderIO.MOD_ID);
     }
 
     @Override

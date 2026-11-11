@@ -28,7 +28,7 @@ import java.util.function.Supplier;
 public class MiscBlockRecipeProvider extends SubRecipeProvider {
 
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         addPressurePlateRecipes(recipeOutput);
         addLeverRecipes(recipeOutput);
         addConstructionBlockRecipes(recipeOutput);
@@ -38,7 +38,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
     }
 
     private void buildChassisRecipes(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.VOID_CHASSIS.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.VOID_CHASSIS.get())
                 .define('G', EIOTags.Items.DUSTS_GRAINS_OF_INFINITY)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .pattern("IGI")
@@ -48,7 +48,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.GRAINS_OF_INFINITY.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.ENSOULED_CHASSIS.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.ENSOULED_CHASSIS.get())
                 .define('C', EIOBlocks.SOUL_CHAIN.get())
                 .define('Q', Tags.Items.GEMS_QUARTZ)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
@@ -61,7 +61,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
     }
 
     private void buildBuildingRecipes(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.SOUL_CHAIN.get(), 2)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.SOUL_CHAIN.get(), 2)
                 .define('Q', EIOTags.Items.DUSTS_QUARTZ)
                 .define('N', EIOTags.Items.NUGGETS_SOULARIUM)
                 .define('I', EIOTags.Items.INGOTS_SOULARIUM)
@@ -75,7 +75,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
 
     private void addConstructionBlockRecipes(RecipeOutput recipeOutput) {
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_LADDER.get(), 12)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_LADDER.get(), 12)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .pattern(" I ")
                 .pattern(" I ")
@@ -84,7 +84,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_BARS.get(), 16)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_BARS.get(), 16)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .pattern("III")
                 .pattern("III")
@@ -92,7 +92,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_TRAPDOOR, 1)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_TRAPDOOR, 1)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .pattern("II")
                 .pattern("II")
@@ -100,7 +100,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_DOOR, 3)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.DARK_STEEL_DOOR, 3)
                 .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
                 .pattern("II")
                 .pattern("II")
@@ -109,7 +109,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.DARK_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.END_STEEL_BARS, 12)
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.END_STEEL_BARS, 12)
                 .define('I', EIOTags.Items.INGOTS_END_STEEL)
                 .pattern("III")
                 .pattern("III")
@@ -117,7 +117,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.END_STEEL_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.REINFORCED_OBSIDIAN.get())
+        shaped(RecipeCategory.BUILDING_BLOCKS, EIOBlocks.REINFORCED_OBSIDIAN.get())
                 .define('B', EIOBlocks.DARK_STEEL_BARS)
                 .define('G', EIOTags.Items.DUSTS_GRAINS_OF_INFINITY)
                 .define('O', Tags.Items.OBSIDIANS)
@@ -167,7 +167,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
 
     private void addPressurePlateRecipe(RecipeOutput recipeOutput, Supplier<? extends Block> result,
             TagKey<Item> ingredient, ItemLike trigger) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
+        shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
                 .define('#', ingredient)
                 .pattern("##")
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(trigger))
@@ -176,7 +176,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
 
     private void addPressurePlateRecipe(RecipeOutput recipeOutput, Supplier<? extends Block> result,
             ItemLike ingredient) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
+        shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
                 .define('#', ingredient)
                 .pattern("##")
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ingredient))
@@ -185,7 +185,7 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
 
     private void addSilentPressurePlateRecipe(RecipeOutput recipeOutput, Supplier<? extends Block> result,
             ItemLike ingredient) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
+        shaped(RecipeCategory.BUILDING_BLOCKS, result.get().asItem())
                 .define('W', ItemTags.WOOL)
                 .define('P', ingredient)
                 .pattern("W")
@@ -217,56 +217,56 @@ public class MiscBlockRecipeProvider extends SubRecipeProvider {
         String invertedName = BuiltInRegistries.BLOCK.getKey(inverted.get()).getPath();
 
         // Main recipe.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, base.get())
+        shapeless(RecipeCategory.REDSTONE, base.get())
                 .requires(Blocks.LEVER)
-                .requires(Ingredient.of(Tags.Items.DUSTS_REDSTONE), numRedstone)
+                .requires(tag(Tags.Items.DUSTS_REDSTONE), numRedstone)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
                 .save(recipeOutput);
 
         // Un-invert inverted.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, base.get())
+        shapeless(RecipeCategory.REDSTONE, base.get())
                 .requires(inverted.get())
                 .requires(Blocks.REDSTONE_TORCH)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                .save(recipeOutput, EnderIO.rl(baseName + "_from_inv"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(baseName + "_from_inv")));
 
         // Previous upgrade recipe
         if (previous != null) {
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, base.get())
+            shapeless(RecipeCategory.REDSTONE, base.get())
                     .requires(previous.get())
                     .requires(Tags.Items.DUSTS_REDSTONE)
                     .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                    .save(recipeOutput, EnderIO.rl(baseName + "_from_prev"));
+                    .save(recipeOutput, recipeKey(EnderIO.rl(baseName + "_from_prev")));
         }
 
         // Main inverted recipe.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, inverted.get())
+        shapeless(RecipeCategory.REDSTONE, inverted.get())
                 .requires(Blocks.LEVER)
-                .requires(Ingredient.of(Tags.Items.DUSTS_REDSTONE), numRedstone)
+                .requires(tag(Tags.Items.DUSTS_REDSTONE), numRedstone)
                 .requires(Blocks.REDSTONE_TORCH)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
                 .save(recipeOutput);
 
         // Invert base.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, inverted.get())
+        shapeless(RecipeCategory.REDSTONE, inverted.get())
                 .requires(base.get())
                 .requires(Blocks.REDSTONE_TORCH)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                .save(recipeOutput, EnderIO.rl(invertedName + "_from_base"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(invertedName + "_from_base")));
 
         // Previous upgrade recipe
         if (previousInverted != null) {
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, inverted.get())
+            shapeless(RecipeCategory.REDSTONE, inverted.get())
                     .requires(previousInverted.get())
-                    .requires(Ingredient.of(Tags.Items.DUSTS_REDSTONE))
+                    .requires(tag(Tags.Items.DUSTS_REDSTONE))
                     .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.LEVER))
-                    .save(recipeOutput, EnderIO.rl(invertedName + "_from_prev"));
+                    .save(recipeOutput, recipeKey(EnderIO.rl(invertedName + "_from_prev")));
         }
     }
 
     private void buildMiscRecipes(RecipeOutput recipeOutput){
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOBlocks.BLOCK_DETECTOR.get())
+        shaped(RecipeCategory.MISC, EIOBlocks.BLOCK_DETECTOR.get())
             .define('G', EIOTags.Items.DUSTS_GRAINS_OF_INFINITY)
             .define('S', Tags.Items.STONES)
             .define('R', Tags.Items.DUSTS_REDSTONE)
