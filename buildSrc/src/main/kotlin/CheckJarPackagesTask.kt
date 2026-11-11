@@ -2,6 +2,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputFile
@@ -33,6 +34,17 @@ abstract class CheckJarPackagesTask : DefaultTask() {
     @get:Input
     abstract val allowedEntries: ListProperty<String>
 
+    /**
+     * Also check nested jars (`META-INF/jars/`, `META-INF/jarjar/`): each must start with one of [allowedNestedJars].
+     * Off by default (the NeoForge jars bundle what their build declares).
+     */
+    @get:Input
+    abstract val checkNestedJars: Property<Boolean>
+
+    /** Allowed nested jar entry prefixes, e.g. `META-INF/jars/energy-` (only with [checkNestedJars]). */
+    @get:Input
+    abstract val allowedNestedJars: ListProperty<String>
+
     /** Report written on every run, also makes the task cacheable / up-to-date. */
     @get:OutputFile
     abstract val reportFile: RegularFileProperty
@@ -41,6 +53,8 @@ abstract class CheckJarPackagesTask : DefaultTask() {
         group = "verification"
         description = "Checks that the jar only contains classes in the mod's own packages."
         allowedEntries.convention(listOf("module-info.class"))
+        checkNestedJars.convention(false)
+        allowedNestedJars.convention(emptyList())
     }
 
     @TaskAction
@@ -48,10 +62,20 @@ abstract class CheckJarPackagesTask : DefaultTask() {
         val prefixes = allowedPackages.get().map { it.trim('.').replace('.', '/') + "/" }
         val exact = allowedEntries.get().toSet()
         val violations = mutableListOf<String>()
+        val nested = mutableListOf<String>()
+        val nestedViolations = mutableListOf<String>()
         var classes = 0
 
         ZipFile(jarFile.get().asFile).use { zip ->
             for (entry in zip.entries()) {
+                if (!entry.isDirectory && entry.name.endsWith(".jar")
+                    && (entry.name.startsWith("META-INF/jars/") || entry.name.startsWith("META-INF/jarjar/"))
+                ) {
+                    nested += entry.name
+                    if (checkNestedJars.get() && allowedNestedJars.get().none { entry.name.startsWith(it) }) {
+                        nestedViolations += entry.name
+                    }
+                }
                 if (entry.isDirectory || !entry.name.endsWith(".class")) continue
                 val name = entry.name.replace(Regex("^META-INF/versions/\\d+/"), "")
                 classes++
@@ -68,7 +92,21 @@ abstract class CheckJarPackagesTask : DefaultTask() {
             appendLine("classes checked: $classes")
             appendLine("violations: ${violations.size}")
             violations.forEach { appendLine("  $it") }
+            appendLine("nested jars: ${nested.size}")
+            nested.forEach { appendLine("  $it") }
+            if (checkNestedJars.get()) {
+                appendLine("allowed nested jars: ${allowedNestedJars.get()}")
+                appendLine("undeclared nested jars: ${nestedViolations.size}")
+                nestedViolations.forEach { appendLine("  $it") }
+            }
         })
+
+        if (nestedViolations.isNotEmpty()) {
+            throw GradleException(
+                "${jarFile.get().asFile.name} bundles nested jars that are not declared in allowedNestedJars " +
+                    "${allowedNestedJars.get()}:\n" + nestedViolations.joinToString("\n") { "  $it" }
+            )
+        }
 
         if (violations.isNotEmpty()) {
             val packages = violations.map { it.substringBeforeLast('/', "<default package>").replace('/', '.') }.distinct().sorted()
@@ -79,6 +117,9 @@ abstract class CheckJarPackagesTask : DefaultTask() {
             )
         }
 
-        logger.lifecycle("${jarFile.get().asFile.name}: $classes classes, all inside ${allowedPackages.get()}")
+        logger.lifecycle(
+            "${jarFile.get().asFile.name}: $classes classes, all inside ${allowedPackages.get()}" +
+                (if (nested.isEmpty()) "" else "; nested jars: ${nested.joinToString { it.substringAfterLast('/') }}")
+        )
     }
 }

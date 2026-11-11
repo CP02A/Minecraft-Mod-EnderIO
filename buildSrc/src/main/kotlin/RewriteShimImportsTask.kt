@@ -84,6 +84,14 @@ abstract class RewriteShimImportsTask : DefaultTask() {
     @get:Input
     abstract val excludedPackages: ListProperty<String>
 
+    /**
+     * Single files to leave out, as paths relative to the source root with `/`
+     * (e.g. `com/enderio/core/common/transfer/TransferAdapters.java`). For shared files a loader cannot compile yet;
+     * each one needs a documented reason.
+     */
+    @get:Input
+    abstract val excludedFiles: ListProperty<String>
+
     /** Print the per-package summary of unshimmed references to the build log. */
     @get:Input
     abstract val logSummary: Property<Boolean>
@@ -115,6 +123,7 @@ abstract class RewriteShimImportsTask : DefaultTask() {
         summaryDepth.convention(0)
         logSummary.convention(false)
         excludedPackages.convention(emptyList())
+        excludedFiles.convention(emptyList())
     }
 
     /** Unshimmed references in one package: [files] files with [references] references. */
@@ -189,10 +198,16 @@ abstract class RewriteShimImportsTask : DefaultTask() {
         val violations = sortedMapOf<String, List<ShimImportRewriter.Violation>>()
 
         val excluded = excludedPackages.get().map { it.trim().replace('.', '/').trimEnd('/') + "/" }
+        val excludedFileSet = excludedFiles.get().map { it.trim().trimStart('/') }.toSet()
+        val unusedExcludedFiles = excludedFileSet.toMutableSet()
         for (root in sourceDirs.files.filter { it.isDirectory }) {
             root.walkTopDown().filter { it.isFile }.forEach { file ->
                 val relative = file.relativeTo(root).invariantSeparatorsPath
                 if (excluded.any { relative.startsWith(it) }) return@forEach
+                if (relative in excludedFileSet) {
+                    unusedExcludedFiles -= relative
+                    return@forEach
+                }
                 val target = File(out, relative)
                 val write = writeSources.get()
                 if (write) target.parentFile.mkdirs()
@@ -207,6 +222,11 @@ abstract class RewriteShimImportsTask : DefaultTask() {
                 references += result.rewritten
                 if (result.violations.isNotEmpty()) violations[relative] = result.violations
             }
+        }
+
+        if (unusedExcludedFiles.isNotEmpty()) {
+            logger.warn("Excluded files that no longer exist (remove them from excludedFiles):\n" +
+                unusedExcludedFiles.sorted().joinToString("\n") { "  $it" })
         }
 
         val unshimmedReferences = violations.values.sumOf { it.size }
