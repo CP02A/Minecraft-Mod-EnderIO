@@ -3,25 +3,23 @@
   "criteria": {
     "place_capacitor_bank": {
       "conditions": {
-        "location": [
-          {
-            "condition": "minecraft:any_of",
-            "terms": [
-              {
-                "block": "enderio:advanced_capacitor_bank",
-                "condition": "minecraft:block_state_property"
-              },
-              {
-                "block": "enderio:basic_capacitor_bank",
-                "condition": "minecraft:block_state_property"
-              },
-              {
-                "block": "enderio:vibrant_capacitor_bank",
-                "condition": "minecraft:block_state_property"
-              }
-            ]
-          }
-        ]
+        "location": {
+          "type": "minecraft:any_of",
+          "terms": [
+            {
+              "type": "minecraft:match_block",
+              "blocks": "enderio:advanced_capacitor_bank"
+            },
+            {
+              "type": "minecraft:match_block",
+              "blocks": "enderio:basic_capacitor_bank"
+            },
+            {
+              "type": "minecraft:match_block",
+              "blocks": "enderio:vibrant_capacitor_bank"
+            }
+          ]
+        }
       },
       "trigger": "minecraft:placed_block"
     }
@@ -31,7 +29,6 @@
       "translate": "advancements.enderio.place_capacitor_bank.description"
     },
     "icon": {
-      "count": 1,
       "id": "enderio:basic_capacitor_bank"
     },
     "title": {

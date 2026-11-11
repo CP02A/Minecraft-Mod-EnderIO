@@ -1,7 +1,10 @@
 {
   "variants": {
     "": {
-      "model": "enderio:block/vibrant_capacitor_bank"
+      "type": "enderio:io_overlay",
+      "model": {
+        "model": "enderio:block/vibrant_capacitor_bank"
+      }
     }
   }
 }

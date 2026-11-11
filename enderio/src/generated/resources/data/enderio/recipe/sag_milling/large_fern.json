@@ -1,9 +1,7 @@
 {
   "type": "enderio:sag_milling",
   "energy": 2400,
-  "input": {
-    "item": "minecraft:large_fern"
-  },
+  "input": "minecraft:large_fern",
   "outputs": [
     {
       "chance": 0.6,
@@ -15,7 +13,6 @@
     {
       "chance": 0.3,
       "item": {
-        "count": 1,
         "id": "enderio:plant_matter_green"
       }
     },
@@ -29,7 +26,6 @@
     {
       "chance": 0.15,
       "item": {
-        "count": 1,
         "id": "enderio:plant_matter_brown"
       }
     }

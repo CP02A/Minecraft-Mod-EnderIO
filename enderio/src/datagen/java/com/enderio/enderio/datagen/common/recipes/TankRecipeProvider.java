@@ -10,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -68,12 +69,12 @@ public class TankRecipeProvider extends SubRecipeProvider {
 
     protected void buildEmptying(Ingredient input, ItemLike output, SizedFluidIngredient fluid, RecipeOutput recipeOutput) {
         recipeOutput.accept(recipeKey(EnderIO.rl("tank_empty/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
-                new TankRecipe(input, new ItemStack(output), fluid, TankRecipe.Mode.EMPTY), null);
+                new TankRecipe(input, new ItemStackTemplate(output.asItem()), fluid, TankRecipe.Mode.EMPTY), null);
     }
 
     protected void buildFilling(Ingredient input, ItemLike output, SizedFluidIngredient fluid, RecipeOutput recipeOutput) {
         recipeOutput.accept(recipeKey(EnderIO.rl("tank_fill/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
-                new TankRecipe(input, new ItemStack(output), fluid, TankRecipe.Mode.FILL), null);
+                new TankRecipe(input, new ItemStackTemplate(output.asItem()), fluid, TankRecipe.Mode.FILL), null);
     }
 
 }

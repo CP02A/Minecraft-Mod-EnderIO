@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.InfestedBlock;
@@ -102,7 +103,7 @@ public class SoulBindingRecipeProvider extends SubRecipeProvider {
             Optional<MobCategory> mobCategory, Optional<String> souldata, boolean copyInputData,
             RecipeOutput recipeOutput) {
         recipeOutput.accept(recipeKey(EnderIO.rl("soulbinding/" + BuiltInRegistries.ITEM.getKey(output.asItem()).getPath())),
-                new SoulBindingRecipe(new ItemStack(output), input, energy, exp, entityType, mobCategory, souldata,
+                new SoulBindingRecipe(new ItemStackTemplate(output.asItem()), input, energy, exp, entityType, mobCategory, souldata,
                         copyInputData),
                 null);
     }

@@ -5,11 +5,10 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:glass_blocks/colorless"
+      "ingredient": "#c:glass_blocks/colorless"
     }
   ],
   "output": {
-    "count": 1,
     "id": "enderio:clear_glass"
   }
 }

@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "R": {
-      "tag": "c:dusts/redstone"
-    },
-    "Z": {
-      "item": "enderio:z_logic_controller"
-    }
+    "P": "minecraft:paper",
+    "R": "#c:dusts/redstone",
+    "Z": "enderio:z_logic_controller"
   },
   "pattern": [
     "RPR",
@@ -18,7 +11,6 @@
     "RPR"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:advanced_item_filter"
   }
 }

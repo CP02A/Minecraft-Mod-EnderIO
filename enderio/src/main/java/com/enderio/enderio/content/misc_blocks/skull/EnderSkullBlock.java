@@ -22,9 +22,17 @@ public class EnderSkullBlock extends SkullBlock {
     public enum EIOSkulls implements Type {
         ENDERMAN;
 
+        private final String serializedName;
+
+        EIOSkulls() {
+            // Skull types share one global name map (decoded by the minecraft:head item model): use a mod-specific name.
+            this.serializedName = "enderio_" + name().toLowerCase(Locale.ROOT);
+            Type.TYPES.put(serializedName, this);
+        }
+
         @Override
         public String getSerializedName() {
-            return name().toLowerCase(Locale.ROOT);
+            return serializedName;
         }
     }
 

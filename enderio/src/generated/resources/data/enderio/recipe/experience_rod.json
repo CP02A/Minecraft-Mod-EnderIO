@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "E": {
-      "tag": "c:ingots/vibrant_alloy"
-    },
-    "S": {
-      "tag": "c:ingots/soularium"
-    },
-    "V": {
-      "item": "enderio:suspicious_seed"
-    }
+    "E": "#c:ingots/vibrant_alloy",
+    "S": "#c:ingots/soularium",
+    "V": "enderio:suspicious_seed"
   },
   "pattern": [
     "  S",
@@ -18,7 +12,6 @@
     "SV "
   ],
   "result": {
-    "count": 1,
     "id": "enderio:experience_rod"
   }
 }

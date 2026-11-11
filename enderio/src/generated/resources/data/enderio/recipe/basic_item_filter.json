@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "H": {
-      "item": "minecraft:hopper"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
+    "H": "minecraft:hopper",
+    "P": "minecraft:paper"
   },
   "pattern": [
     " P ",
@@ -15,7 +10,6 @@
     " P "
   ],
   "result": {
-    "count": 1,
     "id": "enderio:basic_item_filter"
   }
 }

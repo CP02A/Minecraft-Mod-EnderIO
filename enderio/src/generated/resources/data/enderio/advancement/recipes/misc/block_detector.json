@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "enderio:block_detector"
+        "recipes": "enderio:block_detector"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

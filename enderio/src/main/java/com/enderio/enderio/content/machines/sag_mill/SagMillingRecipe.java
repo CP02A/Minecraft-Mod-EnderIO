@@ -22,6 +22,7 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -168,24 +169,25 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
         }
     }
 
-    public record OutputItem(Either<ItemStack, SizedTagOutput> output, float chance, boolean isOptional) {
+    // Recipes are decoded before item components are bound, so outputs are ItemStackTemplates.
+    public record OutputItem(Either<ItemStackTemplate, SizedTagOutput> output, float chance, boolean isOptional) {
 
         public static final Codec<OutputItem> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.either(ItemStack.CODEC, SizedTagOutput.CODEC).fieldOf("item").forGetter(OutputItem::output),
+                Codec.either(ItemStackTemplate.CODEC, SizedTagOutput.CODEC).fieldOf("item").forGetter(OutputItem::output),
                 Codec.FLOAT.optionalFieldOf("chance", 1f).forGetter(OutputItem::chance),
                 Codec.BOOL.optionalFieldOf("optional", false).forGetter(OutputItem::isOptional))
                 .apply(instance, OutputItem::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, OutputItem> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.either(ItemStack.STREAM_CODEC, SizedTagOutput.STREAM_CODEC), OutputItem::output,
+                ByteBufCodecs.either(ItemStackTemplate.STREAM_CODEC, SizedTagOutput.STREAM_CODEC), OutputItem::output,
                 ByteBufCodecs.FLOAT, OutputItem::chance, ByteBufCodecs.BOOL, OutputItem::isOptional, OutputItem::new);
 
         public static OutputItem of(Item item, int count, float chance, boolean optional) {
-            return of(new ItemStack(item, count), chance, optional);
+            return new OutputItem(Either.left(new ItemStackTemplate(item, count)), chance, optional);
         }
 
         public static OutputItem of(ItemStack item, float chance, boolean optional) {
-            return new OutputItem(Either.left(item), chance, optional);
+            return new OutputItem(Either.left(ItemStackTemplate.fromNonEmptyStack(item)), chance, optional);
         }
 
         public static OutputItem of(TagKey<Item> tag, int count, float chance, boolean optional) {
@@ -197,7 +199,7 @@ public record SagMillingRecipe(Ingredient input, List<OutputItem> outputs, int e
         }
 
         public ItemStack getItemStack() {
-            return output.map(ItemStack::copy, SizedTagOutput::getItemStack);
+            return output.map(ItemStackTemplate::create, SizedTagOutput::getItemStack);
         }
 
         public record SizedTagOutput(TagKey<Item> itemTag, int count) {

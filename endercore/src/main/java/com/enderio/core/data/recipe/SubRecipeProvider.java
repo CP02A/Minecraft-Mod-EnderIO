@@ -108,8 +108,9 @@ public abstract class SubRecipeProvider {
         return ShapedRecipeBuilder.shaped(items(), category, result, count);
     }
 
-    protected ShapedRecipeBuilder shaped(RecipeCategory category, ItemStack result) {
-        return ShapedRecipeBuilder.shaped(items(), category, ItemStackTemplate.fromNonEmptyStack(result));
+    // Recipes are generated before item components are bound: results with components must be ItemStackTemplates.
+    protected ShapedRecipeBuilder shaped(RecipeCategory category, ItemStackTemplate result) {
+        return ShapedRecipeBuilder.shaped(items(), category, result);
     }
 
     protected ShapelessRecipeBuilder shapeless(RecipeCategory category, ItemLike result) {
@@ -120,8 +121,8 @@ public abstract class SubRecipeProvider {
         return ShapelessRecipeBuilder.shapeless(items(), category, result, count);
     }
 
-    protected ShapelessRecipeBuilder shapeless(RecipeCategory category, ItemStack result) {
-        return ShapelessRecipeBuilder.shapeless(items(), category, ItemStackTemplate.fromNonEmptyStack(result));
+    protected ShapelessRecipeBuilder shapeless(RecipeCategory category, ItemStackTemplate result) {
+        return ShapelessRecipeBuilder.shapeless(items(), category, result);
     }
 
     // endregion

@@ -17,6 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -31,8 +32,18 @@ import org.apache.commons.lang3.NotImplementedException;
 import java.util.List;
 import java.util.function.IntFunction;
 
-public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredient fluid, Mode mode)
+public record TankRecipe(Ingredient input, ItemStackTemplate result, SizedFluidIngredient fluid, Mode mode)
         implements EnderRecipe<TankRecipe.Input> {
+    // Recipes are decoded before item components are bound, so they hold an ItemStackTemplate.
+    public TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredient fluid, Mode mode) {
+        this(input, ItemStackTemplate.fromNonEmptyStack(output), fluid, mode);
+    }
+
+    /** A new stack of the output. */
+    public ItemStack output() {
+        return result.create();
+    }
+
 
     public enum Mode implements StringRepresentable {
         FILL(0, "fill"), EMPTY(1, "empty");
@@ -99,7 +110,7 @@ public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredien
 
     
     public ItemStack getResultItem(HolderLookup.Provider lookupProvider) {
-        return output.copy();
+        return result.create();
     }
 
     @Override
@@ -134,13 +145,13 @@ public record TankRecipe(Ingredient input, ItemStack output, SizedFluidIngredien
         public static final MapCodec<TankRecipe> CODEC = RecordCodecBuilder
             .mapCodec(instance -> instance
                     .group(Ingredient.CODEC.fieldOf("input").forGetter(TankRecipe::input),
-                            ItemStack.CODEC.fieldOf("output").forGetter(TankRecipe::output),
+                            ItemStackTemplate.CODEC.fieldOf("output").forGetter(TankRecipe::result),
                             SizedFluidIngredient.CODEC.fieldOf("fluid").forGetter(TankRecipe::fluid),
                             Mode.CODEC.fieldOf("mode").forGetter(TankRecipe::mode))
                     .apply(instance, TankRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, TankRecipe> STREAM_CODEC = StreamCodec.composite(
-                Ingredient.CONTENTS_STREAM_CODEC, TankRecipe::input, ItemStack.STREAM_CODEC, TankRecipe::output,
+                Ingredient.CONTENTS_STREAM_CODEC, TankRecipe::input, ItemStackTemplate.STREAM_CODEC, TankRecipe::result,
                 SizedFluidIngredient.STREAM_CODEC, TankRecipe::fluid, Mode.STREAM_CODEC, TankRecipe::mode, TankRecipe::new);
     }
 }

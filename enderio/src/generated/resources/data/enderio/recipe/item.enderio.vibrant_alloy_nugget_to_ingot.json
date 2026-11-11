@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "N": {
-      "item": "enderio:vibrant_alloy_nugget"
-    }
+    "N": "enderio:vibrant_alloy_nugget"
   },
   "pattern": [
     "NNN",
@@ -12,7 +9,6 @@
     "NNN"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:vibrant_alloy_ingot"
   }
 }

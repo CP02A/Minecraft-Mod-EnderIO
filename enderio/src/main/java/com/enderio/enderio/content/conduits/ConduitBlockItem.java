@@ -21,6 +21,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -34,6 +36,12 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
 
     public ConduitBlockItem(Properties properties) {
         super(EIOBlocks.CONDUIT_BUNDLE.get(), properties);
+    }
+
+    /** For recipes and other data loaded before item components are bound. */
+    public static ItemStackTemplate templateFor(Holder<Conduit<?, ?>> conduit, int count) {
+        return new ItemStackTemplate(EIOItems.CONDUIT.get(), count,
+            DataComponentPatch.builder().set(EnderIODataComponents.CONDUIT, conduit).build());
     }
 
     public static ItemStack getStackFor(Holder<Conduit<?, ?>> conduit, int count) {

@@ -154,12 +154,12 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient_clay", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CLAY_BALL))
                 .save(recipeOutput);
 
-        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, new ItemStackTemplate(EIOItems.CONDUIT_BINDER.get(), 2), 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
                 .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, new ItemStackTemplate(EIOItems.CONDUIT_BINDER.get(), 2), 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
                 .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_blasting")));

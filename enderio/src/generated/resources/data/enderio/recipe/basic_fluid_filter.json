@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:bucket"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
+    "B": "minecraft:bucket",
+    "P": "minecraft:paper"
   },
   "pattern": [
     " P ",
@@ -15,7 +10,6 @@
     " P "
   ],
   "result": {
-    "count": 1,
     "id": "enderio:basic_fluid_filter"
   }
 }

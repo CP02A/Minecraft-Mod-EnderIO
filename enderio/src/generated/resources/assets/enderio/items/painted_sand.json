@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "enderio:painted_block",
+    "model": "minecraft:block/sand"
+  }
+}

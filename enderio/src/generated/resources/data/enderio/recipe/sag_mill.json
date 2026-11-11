@@ -1,25 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "F": {
-      "item": "minecraft:flint"
-    },
-    "G": {
-      "tag": "c:gears/iron"
-    },
-    "I": {
-      "tag": "c:ingots/iron"
-    },
-    "O": {
-      "tag": "c:obsidians"
-    },
-    "P": {
-      "item": "minecraft:piston"
-    },
-    "V": {
-      "item": "enderio:void_chassis"
-    }
+    "F": "minecraft:flint",
+    "G": "#c:gears/iron",
+    "I": "#c:ingots/iron",
+    "O": "#c:obsidians",
+    "P": "minecraft:piston",
+    "V": "enderio:void_chassis"
   },
   "pattern": [
     "GFG",
@@ -27,7 +14,6 @@
     "OPO"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:sag_mill"
   }
 }

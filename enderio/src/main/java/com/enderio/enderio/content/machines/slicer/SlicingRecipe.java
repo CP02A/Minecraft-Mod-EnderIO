@@ -13,6 +13,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -21,8 +22,18 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energy)
+public record SlicingRecipe(ItemStackTemplate result, List<Ingredient> inputs, int energy)
         implements MachineRecipe<SlicingRecipe.Input> {
+    // Recipes are decoded before item components are bound, so they hold an ItemStackTemplate.
+    public SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energy) {
+        this(ItemStackTemplate.fromNonEmptyStack(output), inputs, energy);
+    }
+
+    /** A new stack of the output. */
+    public ItemStack output() {
+        return result.create();
+    }
+
 
     @Override
     public int getBaseEnergyCost() {
@@ -36,7 +47,7 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
 
     @Override
     public List<OutputStack> getResultStacks(RegistryAccess registryAccess) {
-        return List.of(OutputStack.of(output.copy()));
+        return List.of(OutputStack.of(result.create()));
     }
 
         public List<Ingredient> getIngredients() {
@@ -82,14 +93,14 @@ public record SlicingRecipe(ItemStack output, List<Ingredient> inputs, int energ
 
     public static final class Serializer {
         public static final MapCodec<SlicingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
-                .group(ItemStack.CODEC.fieldOf("output").forGetter(SlicingRecipe::output),
+                .group(ItemStackTemplate.CODEC.fieldOf("output").forGetter(SlicingRecipe::result),
                         new ValidatingListCodec<>(Ingredient.CODEC.listOf(), 6).fieldOf("inputs")
                                 .forGetter(SlicingRecipe::inputs),
                         Codec.INT.fieldOf("energy").forGetter(SlicingRecipe::energy))
                 .apply(instance, SlicingRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, SlicingRecipe> STREAM_CODEC = StreamCodec.composite(
-                ItemStack.STREAM_CODEC, SlicingRecipe::output,
+                ItemStackTemplate.STREAM_CODEC, SlicingRecipe::result,
                 Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), SlicingRecipe::inputs, ByteBufCodecs.INT,
                 SlicingRecipe::energy, SlicingRecipe::new);
     }

@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "enderio:facade",
+    "model": "enderio:block/hardened_conduit_facade",
+    "overlay": "enderio:block/conduit_facade_overlay"
+  }
+}

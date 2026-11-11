@@ -12,6 +12,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -23,12 +24,13 @@ import java.util.List;
 
 public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.Input> {
     private final List<SizedIngredient> inputs;
-    private final ItemStack output;
+    // Recipes are decoded before item components are bound, so they hold templates, not stacks.
+    private final ItemStackTemplate output;
     private final int energy;
     private final float experience;
     private final boolean isSmelting;
 
-    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStack output, int energy, float experience,
+    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStackTemplate output, int energy, float experience,
             boolean isSmelting) {
         if (isSmelting && inputs.size() > 1) {
             throw new IllegalArgumentException("More than one smelting ingredient given");
@@ -41,15 +43,29 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
         this.isSmelting = isSmelting;
     }
 
-    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStack output, int energy, float experience) {
+    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStackTemplate output, int energy, float experience) {
         this(inputs, output, energy, experience, false);
+    }
+
+    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStack output, int energy, float experience,
+            boolean isSmelting) {
+        this(inputs, ItemStackTemplate.fromNonEmptyStack(output), energy, experience, isSmelting);
+    }
+
+    public AlloySmeltingRecipe(List<SizedIngredient> inputs, ItemStack output, int energy, float experience) {
+        this(inputs, ItemStackTemplate.fromNonEmptyStack(output), energy, experience, false);
     }
 
     public List<SizedIngredient> inputs() {
         return inputs;
     }
 
+    /** A new stack of the output. */
     public ItemStack output() {
+        return output.create();
+    }
+
+    public ItemStackTemplate outputTemplate() {
         return output;
     }
 
@@ -140,7 +156,7 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
 
     @Override
     public List<OutputStack> craft(Input container, RegistryAccess registryAccess) {
-        ItemStack outputStack = output.copy();
+        ItemStack outputStack = output.create();
         if (isSmelting) {
             outputStack.setCount(outputStack.getCount() * container.inputsConsumed);
         }
@@ -149,7 +165,7 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
 
     @Override
     public List<OutputStack> getResultStacks(RegistryAccess registryAccess) {
-        return List.of(OutputStack.of(output.copy()));
+        return List.of(OutputStack.of(output.create()));
     }
 
     @Override
@@ -187,7 +203,7 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
         // Uses optional field for isSmelting to avoid polluting recipe generation.
         public static final MapCodec<AlloySmeltingRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst
                 .group(SizedIngredient.NESTED_CODEC.listOf().fieldOf("inputs").forGetter(AlloySmeltingRecipe::inputs),
-                        ItemStack.CODEC.fieldOf("output").forGetter(AlloySmeltingRecipe::output),
+                        ItemStackTemplate.CODEC.fieldOf("output").forGetter(AlloySmeltingRecipe::outputTemplate),
                         Codec.INT.fieldOf("energy").forGetter(AlloySmeltingRecipe::energy),
                         Codec.FLOAT.fieldOf("experience").forGetter(AlloySmeltingRecipe::experience),
                         Codec.BOOL.optionalFieldOf("is_smelting", false).forGetter(AlloySmeltingRecipe::isSmelting))
@@ -195,7 +211,7 @@ public class AlloySmeltingRecipe implements MachineRecipe<AlloySmeltingRecipe.In
 
         public static final StreamCodec<RegistryFriendlyByteBuf, AlloySmeltingRecipe> STREAM_CODEC = StreamCodec
                 .composite(SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), AlloySmeltingRecipe::inputs,
-                        ItemStack.STREAM_CODEC, AlloySmeltingRecipe::output, ByteBufCodecs.INT,
+                        ItemStackTemplate.STREAM_CODEC, AlloySmeltingRecipe::outputTemplate, ByteBufCodecs.INT,
                         AlloySmeltingRecipe::energy, ByteBufCodecs.FLOAT, AlloySmeltingRecipe::experience,
                         ByteBufCodecs.BOOL, AlloySmeltingRecipe::isSmelting, AlloySmeltingRecipe::new);
     }

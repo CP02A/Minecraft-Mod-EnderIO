@@ -1,13 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "item": "enderio:crafter"
-    }
+    "enderio:crafter"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:crafter"
   }
 }

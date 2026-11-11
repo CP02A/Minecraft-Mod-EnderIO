@@ -1,7 +1,8 @@
 {
   "variants": {
     "": {
-      "model": "enderio:block/painted_fence_gate"
+      "type": "enderio:painted_block",
+      "reference": "minecraft:oak_fence_gate"
     }
   }
 }

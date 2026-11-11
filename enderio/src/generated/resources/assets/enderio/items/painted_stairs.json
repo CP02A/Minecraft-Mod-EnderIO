@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "enderio:painted_block",
+    "item_texture_rotation": "west",
+    "model": "minecraft:block/oak_stairs"
+  }
+}

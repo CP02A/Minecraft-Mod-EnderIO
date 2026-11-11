@@ -9,6 +9,7 @@
     "minecraft:powered_rail",
     "minecraft:activator_rail",
     "minecraft:moving_piston",
+    "minecraft:crafter",
     "minecraft:copper_bulb",
     "minecraft:exposed_copper_bulb",
     "minecraft:weathered_copper_bulb",
@@ -17,7 +18,6 @@
     "minecraft:waxed_exposed_copper_bulb",
     "minecraft:waxed_weathered_copper_bulb",
     "minecraft:waxed_oxidized_copper_bulb",
-    "minecraft:crafter",
     "#minecraft:doors",
     "#minecraft:trapdoors",
     "#minecraft:redstone_ores"

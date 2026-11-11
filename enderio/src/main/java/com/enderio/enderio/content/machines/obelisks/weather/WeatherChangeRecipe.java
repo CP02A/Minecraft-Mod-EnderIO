@@ -23,12 +23,23 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 
 import java.util.List;
 import java.util.function.IntFunction;
 
-public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
+public record WeatherChangeRecipe(FluidStackTemplate fluidTemplate, WeatherMode mode)
         implements MachineRecipe<WeatherChangeRecipe.Input> {
+    // Recipes are decoded before components are bound, so they hold a FluidStackTemplate.
+    public WeatherChangeRecipe(FluidStack fluid, WeatherMode mode) {
+        this(FluidStackTemplate.fromNonEmptyStack(fluid), mode);
+    }
+
+    /** A new stack of the required fluid. */
+    public FluidStack fluid() {
+        return fluidTemplate.create();
+    }
+
 
     @Override
     public int getBaseEnergyCost() {
@@ -47,7 +58,7 @@ public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
 
     @Override
     public boolean matches(Input input, Level level) {
-        return FluidStack.isSameFluid(input.fluid(), fluid) && input.fluid.getAmount() >= fluid.getAmount();
+        return input.fluid().getFluid() == fluidTemplate.fluid().value() && input.fluid.getAmount() >= fluidTemplate.amount();
     }
 
     @Override
@@ -132,12 +143,12 @@ public record WeatherChangeRecipe(FluidStack fluid, WeatherMode mode)
 
     public static final class Serializer {
         public static final MapCodec<WeatherChangeRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst
-                .group(FluidStack.CODEC.fieldOf("fluid").forGetter(WeatherChangeRecipe::fluid),
+                .group(FluidStackTemplate.CODEC.fieldOf("fluid").forGetter(WeatherChangeRecipe::fluidTemplate),
                         WeatherMode.CODEC.fieldOf("mode").forGetter(WeatherChangeRecipe::mode))
                 .apply(inst, WeatherChangeRecipe::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, WeatherChangeRecipe> STREAM_CODEC = StreamCodec
-                .composite(FluidStack.STREAM_CODEC, WeatherChangeRecipe::fluid, WeatherMode.STREAM_CODEC,
+                .composite(FluidStackTemplate.STREAM_CODEC, WeatherChangeRecipe::fluidTemplate, WeatherMode.STREAM_CODEC,
                         WeatherChangeRecipe::mode, WeatherChangeRecipe::new);
     }
 }

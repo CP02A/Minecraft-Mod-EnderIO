@@ -1,34 +1,31 @@
 {
   "variants": {
-    "facing=east,powered=false": {
-      "model": "enderio:block/niard_combined",
-      "y": 90
+    "facing=east": {
+      "type": "enderio:io_overlay",
+      "model": {
+        "model": "enderio:block/niard",
+        "y": 90
+      }
     },
-    "facing=east,powered=true": {
-      "model": "enderio:block/niard_combined",
-      "y": 90
+    "facing=north": {
+      "type": "enderio:io_overlay",
+      "model": {
+        "model": "enderio:block/niard"
+      }
     },
-    "facing=north,powered=false": {
-      "model": "enderio:block/niard_combined"
+    "facing=south": {
+      "type": "enderio:io_overlay",
+      "model": {
+        "model": "enderio:block/niard",
+        "y": 180
+      }
     },
-    "facing=north,powered=true": {
-      "model": "enderio:block/niard_combined"
-    },
-    "facing=south,powered=false": {
-      "model": "enderio:block/niard_combined",
-      "y": 180
-    },
-    "facing=south,powered=true": {
-      "model": "enderio:block/niard_combined",
-      "y": 180
-    },
-    "facing=west,powered=false": {
-      "model": "enderio:block/niard_combined",
-      "y": 270
-    },
-    "facing=west,powered=true": {
-      "model": "enderio:block/niard_combined",
-      "y": 270
+    "facing=west": {
+      "type": "enderio:io_overlay",
+      "model": {
+        "model": "enderio:block/niard",
+        "y": 270
+      }
     }
   }
 }

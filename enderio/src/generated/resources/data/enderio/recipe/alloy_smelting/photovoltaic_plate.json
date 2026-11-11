@@ -5,11 +5,10 @@
   "inputs": [
     {
       "count": 2,
-      "item": "enderio:photovoltaic_composite"
+      "ingredient": "enderio:photovoltaic_composite"
     }
   ],
   "output": {
-    "count": 1,
     "id": "enderio:photovoltaic_plate"
   }
 }

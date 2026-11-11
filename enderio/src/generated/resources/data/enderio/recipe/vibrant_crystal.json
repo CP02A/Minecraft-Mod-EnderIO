@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "D": {
-      "tag": "c:gems/emerald"
-    },
-    "P": {
-      "tag": "c:nuggets/vibrant_alloy"
-    }
+    "D": "#c:gems/emerald",
+    "P": "#c:nuggets/vibrant_alloy"
   },
   "pattern": [
     "PPP",
@@ -15,7 +10,6 @@
     "PPP"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:vibrant_crystal"
   }
 }

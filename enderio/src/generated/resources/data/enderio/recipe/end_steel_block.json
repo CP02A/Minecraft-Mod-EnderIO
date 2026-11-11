@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "I": {
-      "item": "enderio:end_steel_ingot"
-    }
+    "I": "enderio:end_steel_ingot"
   },
   "pattern": [
     "III",
@@ -12,7 +9,6 @@
     "III"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:end_steel_block"
   }
 }

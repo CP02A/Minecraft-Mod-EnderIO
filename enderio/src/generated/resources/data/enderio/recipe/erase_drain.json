@@ -1,13 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "item": "enderio:drain"
-    }
+    "enderio:drain"
   ],
   "result": {
-    "count": 1,
     "id": "enderio:drain"
   }
 }
