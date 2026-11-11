@@ -14,10 +14,10 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No Parchment (26.x is unobfuscated).
 
-## Current state (as of the merge a9ed07f27, 2026-11-11)
+## Current state (as of the merge ea048c300, 2026-11-12)
 
-`./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: 79/79
-(`runGameTestServer`). Client screenshot tests: 41/41 (incl. JEI) pass and match the committed references (only timing-dependent
+`./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: all pass (`runGameTestServer`,
+78 test cases in the JUnit XML, 0 failures). Client screenshot tests: 41/41 (incl. JEI) pass and match the committed references (only timing-dependent
 pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `src/generated` exactly (0 files written).
 
 | Module | State |
