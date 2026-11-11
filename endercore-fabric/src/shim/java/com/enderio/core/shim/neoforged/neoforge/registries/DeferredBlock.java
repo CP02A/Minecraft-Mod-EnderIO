@@ -1,0 +1,47 @@
+package com.enderio.core.shim.neoforged.neoforge.registries;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+
+/**
+ * Fabric shim of NeoForge's {@code DeferredBlock}: a {@link DeferredHolder} for blocks that is also an
+ * {@link ItemLike} (the block's item).
+ */
+public class DeferredBlock<T extends Block> extends DeferredHolder<Block, T> implements ItemLike {
+
+    public static <T extends Block> DeferredBlock<T> createBlock(Identifier key) {
+        return createBlock(ResourceKey.create(Registries.BLOCK, key));
+    }
+
+    public static <T extends Block> DeferredBlock<T> createBlock(ResourceKey<Block> key) {
+        return new DeferredBlock<>(key);
+    }
+
+    protected DeferredBlock(ResourceKey<Block> key) {
+        super(key);
+    }
+
+    public ItemStack toStack() {
+        return toStack(1);
+    }
+
+    public ItemStack toStack(int count) {
+        ItemStack stack = asItem().getDefaultInstance();
+        if (stack.isEmpty()) {
+            throw new IllegalStateException("Block " + getId() + " does not have an associated item");
+        }
+
+        stack.setCount(count);
+        return stack;
+    }
+
+    @Override
+    public Item asItem() {
+        return get().asItem();
+    }
+}
