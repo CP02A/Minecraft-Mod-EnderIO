@@ -50,7 +50,7 @@ public class FluidStackStaticWidget extends EIOWidget {
         if (isHovered(mouseX, mouseY)) {
             Minecraft minecraft = Minecraft.getInstance();
             guiGraphics.setTooltipForNextFrame(minecraft.font, Arrays.asList(
-                    fluidStorageSupplier.get().contents().getDisplayName().getVisualOrderText(),
+                    fluidStorageSupplier.get().contents().getHoverName().getVisualOrderText(),
                     Component.literal(fluidStorageSupplier.get().contents().getAmount() + "mB").getVisualOrderText()), mouseX, mouseY);
         }
     }

@@ -8,14 +8,14 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 
-public class TravelAnchorHud implements LayeredDraw.Layer {
+public class TravelAnchorHud implements GuiLayer {
     public static final TravelAnchorHud INSTANCE = new TravelAnchorHud();
 
     private TravelAnchorHud() {
@@ -26,7 +26,7 @@ public class TravelAnchorHud implements LayeredDraw.Layer {
     static final int ITEM_SIZE = 16;
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
 

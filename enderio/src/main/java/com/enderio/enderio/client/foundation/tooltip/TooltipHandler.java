@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.tooltip;
 
+import net.minecraft.client.Minecraft;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -38,7 +39,7 @@ public class TooltipHandler {
     @SubscribeEvent
     public static void addAdvancedTooltips(ItemTooltipEvent evt) {
         ItemStack forItem = evt.getItemStack();
-        boolean advanced = Screen.hasShiftDown();
+        boolean advanced = Minecraft.getInstance().hasShiftDown();
 
         // Misc tooltips.
         addCapacitorTooltips(forItem, evt.getToolTip(), evt.getContext().registries());

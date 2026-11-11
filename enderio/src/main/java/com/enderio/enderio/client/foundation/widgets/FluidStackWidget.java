@@ -68,7 +68,7 @@ public class FluidStackWidget extends EIOWidget {
                 guiGraphics.setComponentTooltipForNextFrame(minecraft.font, List.of(MachinesLang.GUI_NO_FLUID), mouseX,
                         mouseY);
             } else {
-                guiGraphics.setTooltipForNextFrame(minecraft.font, Arrays.asList(storage.contents().getDisplayName().getVisualOrderText(),
+                guiGraphics.setTooltipForNextFrame(minecraft.font, Arrays.asList(storage.contents().getHoverName().getVisualOrderText(),
                                 Component.literal(storage.contents().getAmount() + "mB").getVisualOrderText()), mouseX, mouseY);
             }
 

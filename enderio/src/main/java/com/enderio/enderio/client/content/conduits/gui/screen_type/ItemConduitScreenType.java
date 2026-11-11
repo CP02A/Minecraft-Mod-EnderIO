@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.conduits.gui.screen_type;
 
+import net.minecraft.client.Minecraft;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.screen.ConduitMenuDataAccess;
 import com.enderio.enderio.api.conduits.screen.ConduitScreenHelper;
@@ -37,11 +38,11 @@ public class ItemConduitScreenType extends IOConduitScreenType<ItemConduitConnec
     }
 
     private int getIncrement() {
-        if (Screen.hasControlDown()) {
+        if (Minecraft.getInstance().hasControlDown()) {
             return 100;
         }
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             return 10;
         }
 

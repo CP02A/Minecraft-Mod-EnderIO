@@ -3,7 +3,6 @@ package com.enderio.enderio.client.content.enderface;
 import com.enderio.enderio.api.travel.TravelRenderer;
 import com.enderio.enderio.client.foundation.renderer.OutlineRendering;
 import com.enderio.enderio.content.enderface.EnderfaceTravelTarget;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -24,7 +23,7 @@ public class EnderfaceRenderer implements TravelRenderer<EnderfaceTravelTarget> 
             double distanceSquared, boolean active, float partialTick) {
         int color = 0xFFFFFF;
         if (active) {
-            color = ChatFormatting.GOLD.getColor() == null ? 0xFFFFFF : ChatFormatting.GOLD.getColor();
+            color = 0xFFAA00; // ChatFormatting.GOLD
         }
         int argb = 0xFF000000 | color;
 

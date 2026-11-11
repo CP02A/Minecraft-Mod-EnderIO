@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.keymaps;
 
+import com.enderio.enderio.EnderIO;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.content.travel.TravelHandler;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.common.util.Lazy;
 @EventBusSubscriber(value = Dist.CLIENT)
 public class KeymapHandler {
 
-    public static final String ENDERIO_KEYBIND_CATEGORY = "keys.categories.enderio";
+    public static final KeyMapping.Category ENDERIO_KEYBIND_CATEGORY = new KeyMapping.Category(EnderIO.rl("enderio"));
     public static final Lazy<KeyMapping> TRAVEL_STAFF_KEY = Lazy.of(() -> new KeyMapping("key.enderio.travel_staff", InputConstants.KEY_G, ENDERIO_KEYBIND_CATEGORY));
     public static final Lazy<KeyMapping> TOGGLE_MAGNET_KEY = Lazy.of(() -> new KeyMapping("key.enderio.toggle_magnet", InputConstants.KEY_M, ENDERIO_KEYBIND_CATEGORY));
 
@@ -26,6 +27,7 @@ public class KeymapHandler {
 
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event){
+        event.registerCategory(ENDERIO_KEYBIND_CATEGORY);
         event.register(TRAVEL_STAFF_KEY.get());
         event.register(TOGGLE_MAGNET_KEY.get());
     }
@@ -35,7 +37,7 @@ public class KeymapHandler {
         var minecraft = Minecraft.getInstance();
 
 
-        if(minecraft.player == null || minecraft.level == null || minecraft.screen != null) {
+        if(minecraft.player == null || minecraft.level == null || minecraft.gui.screen() != null) {
             return;
         }
 

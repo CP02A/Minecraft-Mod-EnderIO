@@ -134,8 +134,8 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
         // Show spawn egg if available - this is easier to identify visually.
         ItemStack renderItem;
         var spawnEgg = SpawnEggItem.byId(soul.entityType());
-        if (spawnEgg != null) {
-            renderItem = spawnEgg.getDefaultInstance();
+        if (spawnEgg.isPresent()) {
+            renderItem = new ItemStack(spawnEgg.get());
         } else {
             renderItem = SoulVialItem.forSoul(soul);
         }

@@ -9,7 +9,7 @@
     ],
     "client" : [
         "GliderRotationMixin",
-        "BlockRenderDispatcherMixin"
+        "BlockBreakingFacadeMixin"
     ],
     "minVersion" : "0.8"
 }
