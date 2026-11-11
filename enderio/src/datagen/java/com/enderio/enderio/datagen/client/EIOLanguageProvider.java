@@ -758,7 +758,7 @@ public class EIOLanguageProvider extends LanguageProvider {
     }
 
     private void addKeybindsLang(){
-        add(KeymapHandler.ENDERIO_KEYBIND_CATEGORY, "EnderIO");
+        add(KeymapHandler.ENDERIO_KEYBIND_CATEGORY.id().toLanguageKey("key.category"), "EnderIO");
         add(KeymapHandler.TOGGLE_MAGNET_KEY.get().getName(), "Toggle Electromagnet");
         add(KeymapHandler.TRAVEL_STAFF_KEY.get().getName(), "Staff of Travelling");
     }

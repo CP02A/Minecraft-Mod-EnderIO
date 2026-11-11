@@ -20,7 +20,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 | --- | --- |
 | `endercore` | Compiles; 32/32 unit tests pass. |
 | `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
-| `enderio` client code | **~924 compile errors**, essentially untouched. |
+| `enderio` client code | **Compiles** (main + datagen source sets). Never run; see "Client port" for formats datagen must emit and open TODOs. |
 | `enderio` datagen (`src/datagen`) | **Type-checks (0 errors)** against main; not run yet. See "Datagen". |
 | `enderio-modded-conduits` | Commented out in `settings.gradle.kts` (`TODO(26.3)`). |
 | Fabric | Not started. |
@@ -194,6 +194,71 @@ errors. `dg_codemod.py` / `dg_codemod2.py` are the (idempotent) bulk rewrites th
 ### Main-code changes needed by datagen
 
 None were made in `enderio/src/main`. Endercore datagen helpers (`SubRecipeProvider`) were extended.
+
+## Client port
+
+State: `enderio` client code compiles (0 errors, from ~924). Nothing has been run in game yet; the screenshot test
+harness is the next smoke test. Search for `TODO(26.3-client)` for known gaps.
+
+### Model formats (datagen must emit these; they differ from the 1.21 loaders)
+
+All dynamic block models moved from block-*model* loaders to **block-state model types** (NeoForge
+`CustomUnbakedBlockStateModel`, registered in `RegisterBlockStateModels`), because 26.x block models bake to static
+quads. Item models are 26.x `ItemModel` types (registered in `RegisterItemModelsEvent`). The old model JSON loaders
+(`enderio:painted_block`, `enderio:conduit`, `enderio:facades_item`, `enderio:conduit_item`, `enderio:io_overlay`)
+are **no longer registered**.
+
+| What | Format |
+| --- | --- |
+| Painted block (blockstate) | `{"variants": {"": {"type": "enderio:painted_block", "reference": "minecraft:oak_fence"}}}` |
+| Painted block (item, `items/*.json`) | `{"model": {"type": "enderio:painted_block", "model": "<reference item geometry, e.g. minecraft:block/oak_fence_inventory>", "item_texture_rotation": "west"}}` (rotation optional) |
+| Conduit bundle (blockstate) | `{"variants": {"": {"type": "enderio:conduit"}}}` (facades are part of this model now) |
+| Machine IO overlay (blockstate) | per variant: `{"type": "enderio:io_overlay", "model": {"model": "enderio:block/alloy_smelter", "y": 90}}` (wraps any block state model; replaces the `neoforge:composite` + `io_overlay` child models) |
+| Conduit item | `{"model": {"type": "enderio:conduit", "model": "enderio:item/conduit"}}`; the geometry is now a plain block model (drop the `enderio:conduit_item` loader from `item/conduit.json`) |
+| Facade items | `{"model": {"type": "enderio:facade", "model": "enderio:block/conduit_facade", "overlay": "enderio:block/conduit_facade_overlay"}}` |
+| Fluid tank items | composite of the tank block model and special model `enderio:fluid_tank_contents`: `{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "enderio:block/fluid_tank"}, {"type": "minecraft:special", "base": "enderio:block/fluid_tank", "model": {"type": "enderio:fluid_tank_contents"}}]}}` |
+| Enderman head | skull model registered for `EnderSkullBlock.EIOSkulls.ENDERMAN` in `CreateSkullModels`; the item can use a `minecraft:head` special model once the skull type serialises (not verified). |
+| Glass item tints | data driven: `minecraft:constant` tint with the dye's map colour (block tints are registered in code). |
+| Item properties | none registered in code; datagen uses vanilla component conditions. |
+| Standalone models | loaded by id: conduit parts (`ConduitAdditionalModels`, + `ConduitModelModifier#getModelDependencies`, now `List<Identifier>`), `block/travel_anchor_backdrop`, hang gliders (`models/enderio_glider/<item>.json`). |
+
+### Architecture decisions
+
+- **Quads.** `foundation/model/Quads` replaces `IQuadTransformer`/`QuadTransformers` for the immutable `BakedQuad`
+  record (transform incl. direction, retexture, tint index, colour, emission, layer). `ItemGeometry` bakes block-model
+  geometry for custom item models like vanilla `CuboidItemModelWrapper`.
+- **Tints.** Block tints are `BlockTintSource` lists indexed by tint index (no negatives). Painted blocks: 0-7 paint,
+  8-15 bottom slab paint (`PaintedBlockColor.TINT_OFFSET`). Conduit bundle: 0-15 dye colours, 16+ facade tints
+  (`ConduitFacadeColor.FACADE_TINT_OFFSET`).
+- **Block entity renderers** use extract/submit; level access only in `extractRenderState`. Hand-written geometry goes
+  through `submitCustomGeometry` with `EIORenderTypes` (entity cutout/translucent on the block atlas).
+  Sprites: `ClientSprites.block(id)`.
+- **Glowing outlines** (travel anchors, enderface targets): `OutlineRendering` submits custom geometry with
+  `RenderTypes.outline(...)`, which lands in the outline phase (replaces `OutlineBuffer`/`OutlineRenderType`).
+- **APIs changed (client-facing):** `TravelRenderer` is now extract -> `Submitter`; `ClientIntegration` hang glider hook
+  is `extractHangGlider(player, partialTick)` -> `HangGliderSubmitter`; `ConduitModelModifier#createConnectionQuads`
+  lost the `RenderType` parameter and is called once with `facing == null`.
+- **World-in-GUI** (IO config overlay, enderface screen): `BlockSceneRenderState` + `BlockSceneRenderer` picture-in-
+  picture (registered in `RegisterPictureInPictureRenderersEvent`); ghost neighbours are translucent quads.
+- **GUI**: no global shader colour. Fluids in GUIs via `FluidGuiRendering` (tint passed per blit); faded items are
+  covered with a translucent fill; literal text colours got an alpha byte (alpha 0 is not drawn in 26.x).
+- **Mixins**: `GliderRotationMixin` now injects into `LivingEntityRenderer#setupRotations(LivingEntityRenderState, ...)`;
+  glider data is put on the `AvatarRenderState` by a render state modifier. `BlockRenderDispatcherMixin` replaced by
+  `BlockBreakingFacadeMixin` (`@ModifyExpressionValue` on `LevelExtractor#extractBlockDestroyAnimation`).
+- Facades are no longer drawn by `AddSectionGeometryEvent`; they are parts of the conduit bundle model (hidden facades =
+  translucent layer, alpha 0x55).
+
+### Known gaps / TODO(26.3-client)
+
+- Not run at all: model orientation (IO overlay, conduit rotations/cull faces), PiP scene orientation, outline glow and
+  text alpha fixes need visual checks (screenshot tests).
+- Enderface screen: fluids not drawn, block entity animation frozen until the scene is rebuilt.
+- Range particle is culled by its centre point (box disappears when the machine is off screen).
+- Travel anchor item icons render normally plus outline (before: outline only); enderface line box is not glowing.
+- Fluid render layer for Ender IO fluids (`ItemBlockRenderTypes` gone) must come from the fluid models.
+- Conduit model modifier quads are no longer collected per cull face.
+- Painted item tint uses the paint block's tint source without level (e.g. grass colour default).
+- Geometry keys are not implemented for the dynamic models (no section mesh caching across identical states).
 
 ## Next steps, in order
 
