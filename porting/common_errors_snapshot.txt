@@ -1,96 +1,11 @@
 api\conduits\model\ConduitModelModifier: cannot find symbol default List<ModelResourceLocation> getModelDependencies() {
 api\conduits\model\ConduitModelModifier: cannot find symbol import net.minecraft.client.resources.model.ModelResourceLocation;
-api\integration\ClientIntegration: cannot find symbol default void renderHangGlider(PoseStack posestack, MultiBufferSource buffer, int light, int over
+api\integration\ClientIntegration: cannot find symbol default void renderHangGlider(PoseStack posestack, MultiBufferSource buffer, int
 api\integration\ClientIntegration: cannot find symbol import net.minecraft.client.renderer.MultiBufferSource;
-content\broken_spawner\BrokenSpawnerLootModifier: incompatible types: inference variable T has incompatible bounds ItemStack tool = context.getOptiona
-content\cold_fire\ColdFireBlock: getStateWithAge(LevelReader,BlockPos,int) has private access in FireBlock return coldFireStateFromFireState(super.get
-content\cold_fire\ColdFireBlock: method does not override or implement a method from a supertype @Override
-content\conduits\bundle\ConduitBundleBlockEntity: incompatible types: Optional<ListTag> cannot be converted to ListTag ListTag connectionsList = condu
-content\conduits\bundle\ConduitBundleBlockEntity: method does not override or implement a method from a supertype @Override
-content\conduits\bundle\ConduitBundleBlockEntity: method get in class Optional<T> cannot be applied to given types; var conduitParseResult = Conduit.C
-content\conduits\bundle\ConduitBundleBlockEntity: method get in class Optional<T> cannot be applied to given types; var dataParseResult = NodeData.GEN
-content\conduits\bundle\ConduitBundleBlockEntity: method handleUpdateTag in class EnderBlockEntity cannot be applied to given types; super.handleUpdat
-content\conduits\network\ConduitNetworkSavedData: cannot find symbol get(serverLevel).tickingChunksMap.remove(event.getChunk().getPos().toLong());
-content\conduits\network\ConduitNetworkSavedData: incompatible types: cannot infer type arguments for Pair<> connections.add(new Pair<>(connectionTag.
-content\conduits\network\ConduitNetworkSavedData: incompatible types: inference variable T has incompatible bounds ConduitNetworkContextType<?> contex
-content\enchanter\EnchanterBlockEntity: method assemble in record EnchanterRecipe cannot be applied to given types; currentRecipe.value().assemble(rec
-content\enchanter\EnchanterRecipe: cannot find symbol import net.minecraft.world.item.EnchantedBookItem;
-content\enchanter\EnchanterRecipe: cannot find symbol return EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, level));
-content\machines\farming_station\tasks\BonemealFarmTask: method isBonemealSuccess in interface BonemealableBlock cannot be applied to given types; if 
-content\machines\farming_station\tasks\BonemealFarmTask: method isValidBonemealTarget in interface BonemealableBlock cannot be applied to given types;
-content\machines\farming_station\tasks\BonemealFarmTask: method performBonemeal in interface BonemealableBlock cannot be applied to given types; bonem
-content\machines\obelisks\attractor\AttractorObeliskBlockEntity: cannot find symbol if (!MachinesConfig.COMMON.ATTRACTOR_PULL_BOSSES.get() && mob.getT
-content\machines\obelisks\relocator\RelocatorObeliskBlockEntity: constructor EntityTeleportEvent in class EntityTeleportEvent cannot be applied to giv
-content\machines\obelisks\weather\WeatherObeliskBlockEntity: cannot find symbol case LIGHTNING -> server.setWeatherParameters(0,
-content\machines\obelisks\weather\WeatherObeliskBlockEntity: cannot find symbol case RAIN -> server.setWeatherParameters(0, ServerLevel.RAIN_DURATION.
-content\machines\obelisks\weather\WeatherObeliskBlockEntity: cannot find symbol server.setWeatherParameters(ServerLevel.RAIN_DELAY.sample(server.getRa
-content\machines\painting\PaintingMachineBlockEntity: method getOcclusionShape in class BlockStateBase cannot be applied to given types; return block.
-content\machines\powered_spawner\MobSpawnTask: cannot find symbol entity.moveTo(x, y, z);
-content\machines\powered_spawner\MobSpawnTask: no suitable method found for create(ServerLevel) entity = entityType().create(level);
-content\machines\powered_spawner\MobSpawnTask: no suitable method found for loadEntityRecursive(CompoundTag,ServerLevel,(entity1)-[...]y1; }) entity =
-content\machines\powered_spawner\PoweredSpawnerBlockEntity: cannot find symbol if (entityType.is(EIOTags.EntityTypes.SPAWNER_BLACKLIST) && !entityType
-content\machines\slicer\SlicerBlockEntity: cannot find symbol if (stack.getItem() instanceof AxeItem axeItem) {
-content\machines\slicer\SlicerBlockEntity: cannot find symbol import net.minecraft.world.item.AxeItem;
-content\machines\slicer\SlicerBlockEntity: cannot find symbol import net.minecraft.world.item.Tiers;
-content\machines\slicer\SlicerBlockEntity: cannot find symbol return axeItem.getTier() != Tiers.WOOD;
-content\machines\solar_panel\SolarPanelBlockEntity: cannot find symbol int dayTime = (int) (level.getDayTime() % GameTicks.DAY_IN_TICKS);
-content\misc_blocks\IndustrialInsulationBlock: cannot find symbol import net.minecraft.util.Tuple;
-content\misc_blocks\IndustrialInsulationBlock: cannot find symbol queue.add(new Tuple<>(blockToCheckPos, currentRange + 1));
-content\misc_blocks\IndustrialInsulationBlock: cannot find symbol queue.add(new Tuple<>(pos, 0));
-content\misc_blocks\IndustrialInsulationBlock: cannot find symbol Queue<Tuple<BlockPos, Integer>> queue = Lists.newLinkedList();
-content\misc_blocks\IndustrialInsulationBlock: cannot find symbol Tuple<BlockPos, Integer> tuple = queue.poll();
-content\paint\block\entity\SinglePaintedBlockEntity: method does not override or implement a method from a supertype @Override
-content\paint\block\entity\SinglePaintedBlockEntity: method handleUpdateTag in interface IBlockEntityExtension cannot be applied to given types; handl
-content\paint\block\entity\SinglePaintedBlockEntity: method loadAdditional in class BlockEntity cannot be applied to given types; super.loadAdditional
-content\paint\block\entity\SinglePaintedBlockEntity: method saveAdditional in class BlockEntity cannot be applied to given types; super.saveAdditional
-content\paint\item\PaintedBlockItem: method does not override or implement a method from a supertype @Override
-content\paint\item\PaintedBlockItem: method updateCustomBlockEntityTag in class BlockItem cannot be applied to given types; boolean result = super.upd
-content\storage\crafter\CrafterBlockEntity: cannot find symbol PREVIEW.setStackInSlot(this, recipe.value().getResultItem(getLevel().registryAccess()))
-content\storage\crafter\CrafterBlockEntity: method assemble in interface Recipe<T> cannot be applied to given types; outputBuffer.add(recipe.value().a
-content\storage\crafter\CrafterBlockEntity: method assemble in interface Recipe<T> cannot be applied to given types; return Optional.of(recipe.value()
-content\tools\coordinate_selector\CoordinateMenu: cannot find symbol severPlayer.placeItemBackInInventory(itemstack, Prediction.SERVER_ONLY);
-content\tools\hang_glider\UseGliderAdvancementBenefit: cannot find symbol earnAdvancement.getEntity().placeItemBackInInventory(item.getDefaultInstance
-content\tools\PoweredToggledItem: method does not override or implement a method from a supertype @Override
-content\tools\vials\SoulVialItem: cannot find symbol player.placeItemBackInInventory(emptyVial, Prediction.SERVER_ONLY);
-content\tools\vials\SoulVialItem: cannot find symbol player.placeItemBackInInventory(filledVial, Prediction.SERVER_ONLY);
-content\tools\vials\SoulVialItem: cannot find symbol public static void onLivingInteract(PlayerInteractEvent.EntityInteractSpecific event) {
-content\tools\vials\SoulVialItem: no suitable method found for create(CompoundTag,Level) Optional<Entity> entity = EntityType.create(storedSoul.getEnt
-content\travel\travel_anchor\PaintedTravelAnchorBlock: method does not override or implement a method from a supertype @Override
-content\travel\travel_anchor\PaintedTravelAnchorBlockEntity: method does not override or implement a method from a supertype @Override
-content\travel\travel_anchor\PaintedTravelAnchorBlockEntity: method handleUpdateTag in class EnderBlockEntity cannot be applied to given types; super.
-content\travel\travel_anchor\PaintedTravelAnchorBlockEntity: method onDataPacket in interface IBlockEntityExtension cannot be applied to given types; 
-content\travel\travel_anchor\TravelAnchorBlock: cannot find symbol super.onRemove(state, level, pos, newState, movedByPiston);
-content\travel\travel_anchor\TravelAnchorBlock: method does not override or implement a method from a supertype @Override
-content\travel\TravelHandler: constructor EntityTeleportEvent in class EntityTeleportEvent cannot be applied to given types; EntityTeleportEvent event
-content\travel\TravelStaffItem: no suitable method found for addCooldown(Item,Integer) player.getCooldowns().addCooldown(item, BaseConfig.COMMON.ITEMS
-EnderIO: cannot find symbol import net.neoforged.neoforge.registries.DataPackRegistryEvent;
-EnderIO: cannot find symbol modContainer.registerConfig(ModConfig.Type.COMMON, BaseConfig.COMMON_SPEC, "enderio/base-common.toml");
-EnderIO: cannot find symbol modContainer.registerConfig(ModConfig.Type.COMMON, ConduitsConfig.COMMON_SPEC, "enderio/conduits-common.toml");
-EnderIO: cannot find symbol modContainer.registerConfig(ModConfig.Type.COMMON, MachinesConfig.COMMON_SPEC, "enderio/machines-common.toml");
-EnderIO: package DataPackRegistryEvent does not exist private void registerDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {
 foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol .getItemRenderer()
-foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol BakedModel bakedModel = EnderIOClient.GLIDER_MODELS.get(activeGliderItem.get(
+foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol BakedModel bakedModel = EnderIOClient.GLIDER_MODELS.get(activeGliderItem.get());
 foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol import net.minecraft.client.renderer.MultiBufferSource;
 foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol import net.minecraft.client.resources.model.BakedModel;
-foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol public void renderHangGlider(PoseStack posestack, MultiBufferSource buffer, i
-foundation\network\ServerPayloadHandler: no suitable method found for addCooldown(Item,Integer) player.getCooldowns().addCooldown(travelItemStack.getI
-foundation\soul\ShapedEntityStorageRecipeBuilder: <anonymous com.enderio.enderio.foundation.soul.ShapedEntityStorageRecipeBuilder$1> is not abstract a
-foundation\soul\ShapedEntityStorageRecipeBuilder: incompatible types: Identifier cannot be converted to ResourceKey<Recipe<?>> recipeOutput.accept(id,
-foundation\soul\ShapedEntityStorageRecipeBuilder: incompatible types: RecipeCategory cannot be converted to HolderGetter<Item> super(category, result,
-foundation\soul\ShapedEntityStorageRecipeBuilder: method does not override or implement a method from a supertype @Override
-foundation\soul\ShapedEntityStorageRecipeBuilder: no suitable method found for save(<anonymous RecipeOutput>,Identifier) super.save(new RecipeOutput()
-foundation\soul\SoulUtility: cannot find symbol renderItem = spawnEgg.getDefaultInstance();
-foundation\task\CraftingMachineTask: incompatible types: ResourceKey<Recipe<?>> cannot be converted to Identifier return recipe.id();
-foundation\task\host\MachineTaskHost: cannot find symbol pendingTask = tag.getCompound(KEY_TASK).copy();
-foundation\util\EntityCaptureUtils: cannot find symbol if (type.is(EIOTags.EntityTypes.SOUL_VIAL_BLACKLIST)) {
-foundation\util\EntityCaptureUtils: cannot find symbol if (type.is(EIOTags.EntityTypes.SOUL_VIAL_WHITELIST)) {
-foundation\util\SizedFluidIngredientHelper: cannot find symbol FluidStack[] stacks = ingredient.getFluids();
-foundation\util\SizedFluidIngredientHelper: cannot find symbol if (stack.getFluid().builtInRegistryHolder().getKey().location().getNamespace().equals(
-init\EIOAttachments: no suitable method found for serialize(Codec<ActionRange>) () -> AttachmentType.builder(() -> new ActionRange(3, false)).serializ
-init\EIOAttachments: no suitable method found for serialize(Codec<IOConfig>) () -> AttachmentType.builder(IOConfig::empty).serialize(IOConfig.CODEC).b
-init\EIOAttachments: no suitable method found for serialize(Codec<RedstoneControl>) () -> AttachmentType.builder(() -> RedstoneControl.ALWAYS_ACTIVE).
-init\EIOEntities: incompatible types: String cannot be converted to ResourceKey<EntityType<?>> rl -> EntityType.Builder.<PaintedSandEntity>of(PaintedS
+foundation\integrations\EnderIOSelfClientIntegration: cannot find symbol public void renderHangGlider(PoseStack posestack, MultiBufferSource buffer, int 
 mixin\BlockRenderDispatcherMixin: cannot find symbol @Mixin(BlockRenderDispatcher.class)
 mixin\BlockRenderDispatcherMixin: cannot find symbol import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-mixin\RecipeManagerMixin: incompatible types: Identifier cannot be converted to ResourceKey<Recipe<?>> return Optional.of(new RecipeHolder<>(id, recip
-mixin\RecipeManagerMixin: incompatible types: ResourceKey<Recipe<?>> cannot be converted to Identifier byName.put(convertedHolder.id(), convertedHolde

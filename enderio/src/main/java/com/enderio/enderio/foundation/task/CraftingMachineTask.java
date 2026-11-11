@@ -96,7 +96,7 @@ public abstract class CraftingMachineTask<R extends MachineRecipe<T>, T extends 
 
     @Nullable
     public Identifier getRecipeId() {
-        return recipe.id();
+        return recipe.id().identifier();
     }
 
     // region Abstract Implementation

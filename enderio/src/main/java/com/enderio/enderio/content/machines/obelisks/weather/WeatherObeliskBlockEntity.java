@@ -104,11 +104,11 @@ public class WeatherObeliskBlockEntity extends MachineBlockEntity implements Flu
             protected boolean placeOutputs(List<OutputStack> outputs, boolean simulate) {
                 if (!simulate && level instanceof ServerLevel server) {
                     switch (getRecipe().mode()) {
-                    case RAIN -> server.setWeatherParameters(0, ServerLevel.RAIN_DURATION.sample(server.getRandom()),
+                    case RAIN -> server.getServer().setWeatherParameters(0, ServerLevel.RAIN_DURATION.sample(server.getRandom()),
                             true, false);
                     case CLEAR ->
-                        server.setWeatherParameters(ServerLevel.RAIN_DELAY.sample(server.getRandom()), 0, false, false);
-                    case LIGHTNING -> server.setWeatherParameters(0,
+                        server.getServer().setWeatherParameters(ServerLevel.RAIN_DELAY.sample(server.getRandom()), 0, false, false);
+                    case LIGHTNING -> server.getServer().setWeatherParameters(0,
                             ServerLevel.THUNDER_DURATION.sample(server.getRandom()), true, true);
                     }
                     Calendar calendar = Calendar.getInstance();

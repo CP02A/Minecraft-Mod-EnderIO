@@ -23,7 +23,7 @@ public class UseGliderAdvancementBenefit {
         if (earnAdvancement.getAdvancement().id().equals(USE_GLIDER_ADVANCEMENT)) {
             Item item = PLAYER_BOUND_GLIDERS.get(earnAdvancement.getEntity().getUUID().hashCode());
             if (item != null && !earnAdvancement.getEntity().addItem(item.getDefaultInstance())) {
-                earnAdvancement.getEntity().placeItemBackInInventory(item.getDefaultInstance(), Prediction.SERVER_ONLY);
+                earnAdvancement.getEntity().getInventory().placeItemBackInInventory(item.getDefaultInstance(), Prediction.SERVER_ONLY);
             }
         }
     }

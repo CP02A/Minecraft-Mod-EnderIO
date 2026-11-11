@@ -4,12 +4,14 @@ import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.foundation.util.AttractionUtil;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -53,8 +55,8 @@ public class ElectromagnetItem extends PoweredToggledItem {
     }
 
     @Override
-    protected void onTickWhenActive(Player player, ItemStack stack, Level level, Entity entity, int slotId,
-            boolean isSelected) {
+    protected void onTickWhenActive(Player player, ItemStack stack, Level level, Entity entity,
+            @Nullable EquipmentSlot slot) {
         if (player.isSpectator()) {
             return;
         }
