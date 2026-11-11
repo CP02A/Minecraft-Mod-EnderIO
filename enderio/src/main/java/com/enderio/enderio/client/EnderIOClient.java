@@ -1,5 +1,8 @@
 package com.enderio.enderio.client;
 
+import net.minecraft.util.ARGB;
+import com.enderio.core.client.fluid.FluidModelRegistration;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import com.enderio.core.client.item.FluidBarDecorator;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
@@ -81,6 +84,7 @@ import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOConduitTypes;
 import com.enderio.enderio.init.EIOEntities;
 import com.enderio.enderio.init.EIOItems;
+import com.enderio.enderio.init.EIOFluids;
 import com.enderio.enderio.init.EIOMenus;
 import com.enderio.enderio.init.EIOParticles;
 import com.enderio.enderio.init.EIOTravelTargets;
@@ -250,7 +254,8 @@ public class EnderIOClient {
 
         for (var glassBlocks : EIOBlocks.GLASS_BLOCKS.values()) {
             for (var entry : glassBlocks.COLORS.entrySet()) {
-                int color = entry.getKey().getMapColor().col;
+                // Block tint colours are ARGB in 26.x; without an alpha byte the glass is invisible.
+                int color = ARGB.opaque(entry.getKey().getMapColor().col);
                 event.register(List.of(state -> color), entry.getValue().get());
             }
         }
@@ -320,6 +325,12 @@ public class EnderIOClient {
         event.register(PaintedItemModel.ID, PaintedItemModel.Unbaked.MAP_CODEC);
         event.register(ConduitItemModel.ID, ConduitItemModel.Unbaked.MAP_CODEC);
         event.register(FacadeItemModel.ID, FacadeItemModel.Unbaked.MAP_CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerFluidModels(RegisterFluidModelsEvent event) {
+        // Fluids need a client FluidModel (textures, tint) in 26.x, or they render with the missing model.
+        FluidModelRegistration.register(event, EIOFluids.FLUIDS);
     }
 
     @SubscribeEvent

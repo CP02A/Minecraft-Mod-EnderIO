@@ -1,6 +1,7 @@
 package com.enderio.enderio.client.foundation;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -10,13 +11,15 @@ import net.minecraft.resources.Identifier;
  * {@code ModelManager#getAtlas}, which were removed in 26.x.
  */
 public final class ClientSprites {
+    /** Texture location of the block atlas (for render types). */
     public static final Identifier BLOCK_ATLAS = TextureAtlas.LOCATION_BLOCKS;
 
     private ClientSprites() {
     }
 
     public static TextureAtlas blockAtlas() {
-        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(BLOCK_ATLAS);
+        // The atlas manager is keyed by atlas id (minecraft:blocks), not by texture location.
+        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
     }
 
     /**

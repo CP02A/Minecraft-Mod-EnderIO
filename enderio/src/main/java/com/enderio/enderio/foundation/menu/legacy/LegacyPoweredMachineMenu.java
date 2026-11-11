@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 @Deprecated(forRemoval = true, since = "7.1")
 public class LegacyPoweredMachineMenu<T extends LegacyPoweredMachineBlockEntity> extends LegacyMachineMenu<T> {
-    protected static final Identifier EMPTY_CAPACITOR_SLOT = EnderIO.rl("item/empty_capacitor_slot");
+    protected static final Identifier EMPTY_CAPACITOR_SLOT = EnderIO.rl("container/slot/empty_capacitor"); // GUI sprite (slot backgrounds are GUI sprites in 26.x)
 
     protected LegacyPoweredMachineMenu(@Nullable MenuType<?> menuType, int containerId, @Nullable T blockEntity,
             Inventory playerInventory) {

@@ -608,6 +608,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
 
         if (supportsRedstoneControl()) {
             // TODO: Ender IO 8 - remove.
+            EIOAttachments.migrateLegacyRedstoneControl(this, tag);
             if (hasData(EIOAttachments.REDSTONE_CONTROL)) {
                 redstoneControl = getData(EIOAttachments.REDSTONE_CONTROL);
                 removeData(EIOAttachments.REDSTONE_CONTROL);

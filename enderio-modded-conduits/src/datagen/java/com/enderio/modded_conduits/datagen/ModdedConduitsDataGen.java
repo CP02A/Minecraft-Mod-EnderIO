@@ -1,29 +1,21 @@
 package com.enderio.modded_conduits.datagen;
 
 import com.enderio.modded_conduits.common.ModdedConduits;
-import com.enderio.modded_conduits.datagen.client.ModdedConduitsItemModelProvider;
 import com.enderio.modded_conduits.datagen.client.ModdedConduitsLanguageProvider;
-import net.minecraft.data.PackOutput;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
-@EventBusSubscriber(modid = ModdedConduits.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = ModdedConduits.MOD_ID)
 public class ModdedConduitsDataGen {
 
     // TODO: Modular datagen so missing mods don't matter too much.
+    // Conduits and recipes are gathered in ModdedConduits#onGatherRegistryEntries.
     @SubscribeEvent
-    public static void onGatherData(GatherDataEvent event) {
-        PackOutput packOutput = event.getGenerator().getPackOutput();
-        var lookupProvider = event.getLookupProvider();
-        var existingFileHelper = event.getExistingFileHelper();
-        
-        // Add language provider
-        event.getGenerator().addProvider(
-            event.includeClient(),
-            new ModdedConduitsLanguageProvider(packOutput)
-        );
+    public static void onGatherData(GatherDataEvent.Client event) {
+        event.createProvider(ModdedConduitsLanguageProvider::new);
 
-        event.getGenerator().addProvider(event.includeClient(), new ModdedConduitsItemModelProvider(packOutput, existingFileHelper));
+        // TODO(26.3): ModdedConduitsItemModelProvider only generated the Mekanism chemical filter model. Port it to
+        //  the vanilla ModelProvider when the Mekanism module comes back.
     }
 }

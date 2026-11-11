@@ -12,11 +12,12 @@ import com.enderio.enderio.api.conduits.ConduitType;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfigType;
 import com.enderio.enderio.api.conduits.network.node.NodeDataType;
 import com.enderio.enderio.api.conduits.network.node.legacy.ConduitDataType;
+import com.enderio.enderio.content.conduits.ConduitBlockItem;
 import com.enderio.enderio.init.EIOItems;
 import com.enderio.modded_conduits.common.modules.ConduitCommonModule;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
@@ -27,14 +28,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 public class AE2ConduitsModule implements ConduitCommonModule {
@@ -99,7 +99,7 @@ public class AE2ConduitsModule implements ConduitCommonModule {
     }
 
     private void registerFacadeCapability(RegisterCapabilitiesEvent event) {
-        Item facadeItem = BuiltInRegistries.ITEM.get(AEItemIds.FACADE);
+        Item facadeItem = BuiltInRegistries.ITEM.getValue(AEItemIds.FACADE);
         event.registerItem(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER, AE2ConduitFacadeProvider.PROVIDER, facadeItem);
     }
 
@@ -107,52 +107,51 @@ public class AE2ConduitsModule implements ConduitCommonModule {
     public void bootstrapConduits(BootstrapContext<Conduit<?, ?>> context) {
         context.register(NORMAL,
                 new MEConduit(EnderIO.rl("block/conduit/me"), Component.translatable(ConduitApi.INSTANCE.makeDescriptionId(NORMAL)),
-                    AEColor.TRANSPARENT, false));
+                    AEColor.TRANSPARENT, false), CONDITION);
         context.register(DENSE,
                 new MEConduit(EnderIO.rl("block/conduit/dense_me"), Component.translatable(ConduitApi.INSTANCE.makeDescriptionId(DENSE)),
-                    AEColor.TRANSPARENT, true));
+                    AEColor.TRANSPARENT, true), CONDITION);
 
         // TODO: Colored ME conduit.
     }
 
     @Override
-    public void buildConduitConditions(BiConsumer<ResourceKey<?>, ICondition> conditions) {
-        conditions.accept(NORMAL, CONDITION);
-        conditions.accept(DENSE, CONDITION);
-    }
+    public void buildRecipes(RecipeOutput recipeOutput) {
+        var items = recipeOutput.lookup(Registries.ITEM);
+        var conduits = recipeOutput.lookup(EnderIORegistries.Keys.CONDUIT);
 
-    @Override
-    public void buildRecipes(HolderLookup.Provider lookupProvider, RecipeOutput recipeOutput) {
-        var ae2RecipeOutput = recipeOutput.withConditions(CONDITION);
+        var normalConduit = conduits.getOrThrow(NORMAL);
+        var denseConduit = conduits.getOrThrow(DENSE);
 
-        var normalConduit = lookupProvider.holderOrThrow(NORMAL);
-        var denseConduit = lookupProvider.holderOrThrow(DENSE);
-
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitApi.INSTANCE.getConduitItem(normalConduit, 3))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(normalConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I', COVERED_CABLE)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
-                .save(ae2RecipeOutput, EnderIO.rl("ae_covered_cable"));
+                .save(recipeOutput.withConditions(CONDITION), recipeKey("ae_covered_cable"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitApi.INSTANCE.getConduitItem(normalConduit, 3))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(normalConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I', GLASS_CABLE)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
-                .save(ae2RecipeOutput, EnderIO.rl("ae_glass_cable"));
+                .save(recipeOutput.withConditions(CONDITION), recipeKey("ae_glass_cable"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ConduitApi.INSTANCE.getConduitItem(denseConduit, 3))
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ConduitBlockItem.templateFor(denseConduit, 3))
                 .pattern("BBB")
                 .pattern("III")
                 .pattern("BBB")
                 .define('B', EIOItems.CONDUIT_BINDER)
                 .define('I', COVERED_DENSE_CABLE)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER))
-                .save(ae2RecipeOutput, EnderIO.rl("ae_covered_dense_cable"));
+                .save(recipeOutput.withConditions(CONDITION), recipeKey("ae_covered_dense_cable"));
+    }
+
+    private static ResourceKey<Recipe<?>> recipeKey(String path) {
+        return ResourceKey.create(Registries.RECIPE, EnderIO.rl(path));
     }
 }

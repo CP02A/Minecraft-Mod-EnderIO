@@ -216,6 +216,8 @@ public final class NeoForgeClientTestDriver implements ClientTestContext {
 
     @Override
     public void takeScreenshot(String name) {
+        // Toasts (e.g. "New Recipe(s) Unlocked!" when items are given) come and go with timing; never capture them.
+        runOnClient(mc -> mc.gui.toastManager().clear());
         waitTicks(2);
         waitFrames(3);
         CompletableFuture<ArgbImage> capture = computeOnClient(ScreenshotRecorder::capture);

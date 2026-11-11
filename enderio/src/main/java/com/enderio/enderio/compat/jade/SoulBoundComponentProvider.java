@@ -27,7 +27,7 @@ public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServ
             return;
         }
 
-        Identifier entityTypeId = Identifier.tryParse(data.getString("enderio_soulbound"));
+        Identifier entityTypeId = data.getString("enderio_soulbound").map(Identifier::tryParse).orElse(null);
         if (entityTypeId == null) {
             return;
         }

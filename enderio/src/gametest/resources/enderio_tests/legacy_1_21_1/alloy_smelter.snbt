@@ -1,0 +1,15 @@
+{
+    id: "enderio:alloy_smelter",
+    x: 0, y: 0, z: 0,
+    Items: {
+        Size: 5,
+        Items: [
+            {Slot: 0, id: "minecraft:chain", count: 3},
+            {Slot: 1, id: "minecraft:enchanted_book", count: 1, components: {"minecraft:stored_enchantments": {levels: {"minecraft:sharpness": 3}}}},
+            {Slot: 2, id: "minecraft:iron_ingot", count: 7, components: {"minecraft:custom_name": '{"text":"Legacy Ingot"}'}}
+        ]
+    },
+    "neoforge:attachments": {
+        "enderio:redstone_control": "never_active"
+    }
+}

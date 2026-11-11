@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.Nullable;
 
 public class PoweredMachineMenu<T extends PoweredMachineBlockEntity> extends MachineMenu<T> {
-    protected static final Identifier EMPTY_CAPACITOR_SLOT = EnderIO.rl("item/empty_capacitor_slot");
+    protected static final Identifier EMPTY_CAPACITOR_SLOT = EnderIO.rl("container/slot/empty_capacitor"); // GUI sprite (slot backgrounds are GUI sprites in 26.x)
 
     private final EnergyStorageSyncSlot energySyncSlot;
 

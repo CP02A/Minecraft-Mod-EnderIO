@@ -1,0 +1,8 @@
+{
+    DataVersion: 3955,
+    data: {
+        targets: [
+            {type: "enderio:travel_anchor", pos: [I; 10, 64, -5], name: "Home", icon: "minecraft:chain", is_visible: 1b}
+        ]
+    }
+}

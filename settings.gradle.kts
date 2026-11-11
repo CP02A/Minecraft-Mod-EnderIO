@@ -176,5 +176,4 @@ include("endercore")
 include("enderio")
 // Fabric build of endercore: shared sources rewritten to the shim (docs/fabric-port-plan.md, phase 5).
 include("endercore-fabric")
-// TODO(26.3): Re-include once AE2, Mekanism, Refined Storage and LaserIO publish 26.3 builds.
-// include("enderio-modded-conduits")
+include("enderio-modded-conduits")

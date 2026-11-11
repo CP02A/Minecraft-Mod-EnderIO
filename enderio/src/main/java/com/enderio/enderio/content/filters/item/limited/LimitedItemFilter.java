@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.limited;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.core.common.serialization.OrderedListCodec;
 import com.enderio.core.common.util.EqualityUtil;
 import com.enderio.enderio.api.filter.ItemFilter;
@@ -39,7 +40,7 @@ public record LimitedItemFilter(NonNullList<ItemStack> matches, boolean shouldCo
     public static final LimitedItemFilter EMPTY = new LimitedItemFilter(SLOT_COUNT);
 
     public static final Codec<LimitedItemFilter> CODEC = RecordCodecBuilder.create(instance -> instance
-            .group(OrderedListCodec.create(256, ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY)
+            .group(OrderedListCodec.create(256, LegacyDataFixer.withLegacyFallback(ItemStack.OPTIONAL_CODEC), ItemStack.EMPTY)
                     .fieldOf("items")
                     .forGetter(LimitedItemFilter::matches),
                     Codec.BOOL.optionalFieldOf("isNbt", false).forGetter(LimitedItemFilter::shouldCompareComponents),

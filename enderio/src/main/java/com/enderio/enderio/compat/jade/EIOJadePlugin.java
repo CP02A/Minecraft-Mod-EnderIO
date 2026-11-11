@@ -3,7 +3,6 @@ package com.enderio.enderio.compat.jade;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.client.content.conduits.model.facades.FacadeUtil;
-import com.enderio.enderio.init.EIOBlocks;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import snownee.jade.api.BlockAccessor;
@@ -19,8 +18,8 @@ public class EIOJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
-        // Use clone item stack to work out which item to show.
-        registration.usePickedResult(EIOBlocks.CONDUIT_BUNDLE.get());
+        // Jade 26.x always uses the picked result (clone item stack) for block names, so the conduit bundle no longer
+        // needs registration.usePickedResult.
 
         // Completely replace the block accessor with the facade block if it exists.
         // This prevents any special widgets (such as exposed capabilities like energy) from appearing when covered by a facade.
@@ -28,9 +27,11 @@ public class EIOJadePlugin implements IWailaPlugin {
             if (accessor instanceof BlockAccessor blockAccessor) {
                 if (blockAccessor.getBlockEntity() instanceof ConduitBundle conduitBundle && conduitBundle.hasFacade()
                     && FacadeUtil.areFacadesVisible(blockAccessor.getPlayer())) {
+                    // Jade 26.x removed fakeBlock: show the facade's block state without a block entity instead.
                     return registration.blockAccessor()
                         .from(blockAccessor)
-                        .fakeBlock(conduitBundle.getFacadeBlock().asItem().getDefaultInstance())
+                        .blockState(conduitBundle.getFacadeBlock().defaultBlockState())
+                        .blockEntity(() -> null)
                         .build();
                 }
             }

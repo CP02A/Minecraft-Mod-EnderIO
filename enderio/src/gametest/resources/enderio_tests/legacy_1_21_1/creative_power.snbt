@@ -1,0 +1,7 @@
+{
+    id: "enderio:creative_power",
+    x: 0, y: 0, z: 0,
+    "neoforge:attachments": {
+        "enderio:redstone_control": "active_with_signal"
+    }
+}
