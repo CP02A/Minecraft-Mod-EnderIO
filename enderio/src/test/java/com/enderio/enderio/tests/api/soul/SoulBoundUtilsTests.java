@@ -1,19 +1,25 @@
 package com.enderio.enderio.tests.api.soul;
 
+import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.SoulBoundUtils;
 import com.enderio.enderio.init.EIOItems;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import net.minecraft.server.MinecraftServer;
 
+// Item and fluid stacks need bound data components (bound when a server loads its data).
+@ExtendWith(EphemeralTestServerProvider.class)
 public class SoulBoundUtilsTests {
     // Regression test for GH-1174
     @Test
-    public void testGetBoundIfCapableNoModifyInput() {
+    public void testGetBoundIfCapableNoModifyInput(MinecraftServer server) {
         // Ensures that getBoundIfCapable doesn't mutate the input
         var originalStack = EIOItems.BROKEN_SPAWNER.get().getDefaultInstance();
-        var optionalResult = SoulBoundUtils.getBoundIfCapable(originalStack, Soul.of(EntityType.COW));
+        var optionalResult = SoulBoundUtils.getBoundIfCapable(originalStack, Soul.of(EntityTypes.COW));
         Assertions.assertTrue(optionalResult.isPresent());
         Assertions.assertNotSame(originalStack, optionalResult.get());
     }

@@ -37,7 +37,8 @@ public class Issue1436 {
                 // Ensure the right amount of Gold was produced, and all raw gold consumed.
                 .thenExecuteAfter(600, () -> {
                     helper.assertContainerHasExactly(0, 1, 1, Items.GOLD_INGOT, 64 * 3);
-                    helper.assertContainerEmpty(0, 1, 0);
+                    // Vanilla's assertContainerEmpty only accepts vanilla containers since 26.x; check the input instead.
+                    helper.assertContainerHasExactly(0, 1, 0, Items.RAW_GOLD, 0);
                 })
                 .thenSucceed()
         );

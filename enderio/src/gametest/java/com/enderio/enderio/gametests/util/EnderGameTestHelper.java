@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.enderio.core.common.transfer.IFluidHandler;
@@ -19,6 +20,31 @@ import java.util.function.Consumer;
 public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public EnderGameTestHelper(GameTestInfo info) {
         super(info);
+    }
+
+    // Coordinate convention. Up to 1.21 the test origin was the structure block one layer below the structure, so
+    // relative y = 1 was the structure's bottom layer (template y = 0), and all tests are written that way. Since 26.x
+    // the origin is the structure's own corner. Shift by one layer to keep the old convention.
+    private static final BlockPos LEGACY_ORIGIN_OFFSET = new BlockPos(0, 1, 0);
+
+    @Override
+    public BlockPos absolutePos(BlockPos relativePos) {
+        return super.absolutePos(relativePos.subtract(LEGACY_ORIGIN_OFFSET));
+    }
+
+    @Override
+    public BlockPos relativePos(BlockPos absolutePos) {
+        return super.relativePos(absolutePos).offset(LEGACY_ORIGIN_OFFSET);
+    }
+
+    @Override
+    public Vec3 absoluteVec(Vec3 relativeVec) {
+        return super.absoluteVec(relativeVec.subtract(0, 1, 0));
+    }
+
+    @Override
+    public Vec3 relativeVec(Vec3 absoluteVec) {
+        return super.relativeVec(absoluteVec).add(0, 1, 0);
     }
 
     public void changeIoConfig(int x, int y, int z, Consumer<IOConfigurable> configurer) {

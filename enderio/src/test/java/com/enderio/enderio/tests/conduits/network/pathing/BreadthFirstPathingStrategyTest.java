@@ -25,8 +25,8 @@ public class BreadthFirstPathingStrategyTest {
     void setup(MinecraftServer server) {
         // Get a real conduit holder from the registry
         var conduitsRegistry = server.registryAccess()
-            .registryOrThrow(EnderIORegistries.Keys.CONDUIT);
-        testConduit = conduitsRegistry.getHolderOrThrow(EIOConduits.ITEM);
+            .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
+        testConduit = conduitsRegistry.getOrThrow(EIOConduits.ITEM);
         
         pathfinder = new BreadthFirstPathingStrategy();
     }

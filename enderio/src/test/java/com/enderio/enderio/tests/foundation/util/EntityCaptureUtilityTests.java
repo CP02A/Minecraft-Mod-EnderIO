@@ -4,6 +4,7 @@ import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.foundation.util.EntityCaptureUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.testframework.junit.EphemeralTestServerProvider;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -15,21 +16,21 @@ public class EntityCaptureUtilityTests {
 
     @Test
     public void testGetCapturableStatus_RejectNonSerializable(MinecraftServer server) {
-        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.INCOMPATIBLE, EntityCaptureUtils.getCapturableStatus(EntityType.PLAYER));
+        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.INCOMPATIBLE, EntityCaptureUtils.getCapturableStatus(EntityTypes.PLAYER));
     }
 
     @Test
     public void testGetCapturableStatus_RejectBlacklisted(MinecraftServer server) {
-        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.BLACKLISTED, EntityCaptureUtils.getCapturableStatus(EntityType.WARDEN));
+        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.BLACKLISTED, EntityCaptureUtils.getCapturableStatus(EntityTypes.WARDEN));
     }
 
     @Test
     public void testGetCapturableStatus_AllowWhitelisted(MinecraftServer server) {
         // Ensure the test datapack is working
-        Assertions.assertTrue(EntityType.ZOMBIE.is(EIOTags.EntityTypes.SOUL_VIAL_BLACKLIST));
-        Assertions.assertTrue(EntityType.ZOMBIE.is(EIOTags.EntityTypes.SOUL_VIAL_WHITELIST));
+        Assertions.assertTrue(EntityTypes.ZOMBIE.builtInRegistryHolder().is(EIOTags.EntityTypes.SOUL_VIAL_BLACKLIST));
+        Assertions.assertTrue(EntityTypes.ZOMBIE.builtInRegistryHolder().is(EIOTags.EntityTypes.SOUL_VIAL_WHITELIST));
 
         // Ensure whitelist has precedence
-        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.CAPTURABLE, EntityCaptureUtils.getCapturableStatus(EntityType.ZOMBIE));
+        Assertions.assertEquals(EntityCaptureUtils.CapturableStatus.CAPTURABLE, EntityCaptureUtils.getCapturableStatus(EntityTypes.ZOMBIE));
     }
 }

@@ -4,6 +4,7 @@ import com.enderio.enderio.content.fire_crafting.FireCraftingRecipe;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -92,7 +93,7 @@ public class FireCraftingRecipeCodecTests {
             () -> Assertions.assertEquals(1, recipe.bases().size()),
             () -> Assertions.assertEquals(Blocks.STONE, recipe.bases().getFirst()),
             () -> Assertions.assertEquals(1, recipe.baseTags().size()),
-            () -> Assertions.assertEquals(BlockTags.ACACIA_LOGS, recipe.baseTags().getFirst()),
+            () -> Assertions.assertEquals(BlockItemTags.ACACIA_LOGS.block(), recipe.baseTags().getFirst()),
             () -> Assertions.assertEquals(Optional.of(Blocks.COAL_BLOCK), recipe.blockAfterBurning())
         );
     }
