@@ -1,27 +1,33 @@
 package com.enderio.enderio.foundation.block;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.ItemStack;
 import com.enderio.enderio.foundation.block.entity.Wrenchable;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import net.minecraft.world.InteractionResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 
-@EventBusSubscriber
 public class WrenchableBlockHandler {
-    @SubscribeEvent
-    public static void onItemUse(UseItemOnBlockEvent event) {
-        var level = event.getLevel();
+    /**
+     * Called when an item is used on a block.
+     *
+     * @return the result to stop the use with, or null to continue.
+     */
+    @Nullable
+    public static InteractionResult onItemUse(ItemStack stack, UseOnContext context) {
+        var level = context.getLevel();
 
-        if (!event.getItemStack().is(EIOTags.Items.WRENCH)) {
-            return;
+        if (!stack.is(EIOTags.Items.WRENCH)) {
+            return null;
         }
 
-        if (level.getBlockEntity(event.getPos()) instanceof Wrenchable blockEntity) {
-            var result = blockEntity.onWrenched(event.getUseOnContext());
+        if (level.getBlockEntity(context.getClickedPos()) instanceof Wrenchable blockEntity) {
+            var result = blockEntity.onWrenched(context);
             if (result != InteractionResult.TRY_WITH_EMPTY_HAND) {
-                event.cancelWithResult(result);
+                return result;
             }
         }
+
+        return null;
     }
 }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.souldata;
 
+import com.enderio.core.platform.Services;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -9,13 +10,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 import java.util.Optional;
 
-@EventBusSubscriber
 public class SolarSoul {
 
     public record SoulData(Identifier entitytype, boolean daytime, boolean nighttime, Optional<ResourceKey<Level>> level) implements com.enderio.enderio.foundation.souldata.SoulData {
@@ -48,9 +45,7 @@ public class SolarSoul {
 
     public static final String NAME = "solar";
     public static final SoulDataReloadListener<SoulData> SOLAR = new SoulDataReloadListener<>(NAME, CODEC);
-
-    @SubscribeEvent
-    public static void addResource(AddServerReloadListenersEvent event) {
-        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SOLAR);
+    public static void register() {
+        Services.EVENTS.addServerReloadListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SOLAR);
     }
 }

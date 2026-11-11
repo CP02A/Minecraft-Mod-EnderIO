@@ -71,9 +71,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -81,7 +78,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-@EventBusSubscriber
 public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
 
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -276,12 +272,13 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             }
         }
     }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void handleCancelledBlockBreak(BreakBlockEvent event) {
+    /**
+     * Called after a block break by a player was cancelled.
+     */
+    public static void handleCancelledBlockBreak(Player player, BlockPos pos, BlockState state) {
         // If a conduit bundle block break was cancelled, we'll need to send the block entity data back to the clients to correct the visuals.
-        if (event.getState().is(EIOBlocks.CONDUIT_BUNDLE) && event.isCanceled()) {
-            event.getPlayer().level().sendBlockUpdated(event.getPos(), event.getState(), event.getState(), Block.UPDATE_CLIENTS);
+        if (state.is(EIOBlocks.CONDUIT_BUNDLE)) {
+            player.level().sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
     }
 

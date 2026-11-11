@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.tools.vials;
 
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.material.Fluid;
 import java.util.function.Predicate;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -26,17 +27,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
 
 import java.util.List;
 
-@EventBusSubscriber
 public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
     public static final Identifier FILLED_MODEL_PROPERTY = EnderIO.rl("void_vial_filled");
@@ -146,10 +143,10 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return (int) (1.6F * 20.0F); // default food time
     }
-
-    @SubscribeEvent
-    public static void collectEXP(PlayerXpEvent.PickupXp event) {
-        Player player = event.getEntity();
+    /**
+     * Called when a player picks up an experience orb, before it is applied.
+     */
+    public static void collectEXP(Player player, ExperienceOrb orb) {
 
         ItemStack stack = player.getOffhandItem();
         if (!(stack.getItem() instanceof VoidVialItem)) {
@@ -158,8 +155,8 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
         if (stack.getItem() instanceof VoidVialItem) {
             IFluidHandler cap = ItemTransfer.fluid(stack);
-            if (cap != null && event.getOrb().getValue() > 0 && cap.getFluidInTank(0).getAmount() < cap.getTankCapacity(0)) {
-                int orbFluidVolume = event.getOrb().getValue() * ExperienceUtil.EXP_TO_FLUID;
+            if (cap != null && orb.getValue() > 0 && cap.getFluidInTank(0).getAmount() < cap.getTankCapacity(0)) {
+                int orbFluidVolume = orb.getValue() * ExperienceUtil.EXP_TO_FLUID;
 
                 int simulatedFilled = cap.fill(new FluidStack(EIOFluids.XP_JUICE.source(), orbFluidVolume), IFluidHandler.FluidAction.SIMULATE);
 
@@ -172,7 +169,7 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
                 cap.fill(new FluidStack(EIOFluids.XP_JUICE.source(), amountToFill), IFluidHandler.FluidAction.EXECUTE);
 
                 int newOrbVolume = (orbFluidVolume - amountToFill);
-                event.getOrb().setValue(newOrbVolume / ExperienceUtil.EXP_TO_FLUID);
+                orb.setValue(newOrbVolume / ExperienceUtil.EXP_TO_FLUID);
             }
         }
     }

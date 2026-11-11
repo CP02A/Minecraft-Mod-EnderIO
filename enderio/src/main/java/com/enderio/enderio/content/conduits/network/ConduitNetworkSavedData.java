@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.conduits.network;
 
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.LevelAccessor;
 import com.enderio.enderio.EnderIO;
 import com.enderio.core.common.util.NbtSavedDataType;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -30,10 +32,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -43,7 +41,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-@EventBusSubscriber
 public class ConduitNetworkSavedData extends SavedData {
     public static final SavedDataType<ConduitNetworkSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("conduit_network"), ConduitNetworkSavedData::new,
         ConduitNetworkSavedData::load, (data, tag, registries) -> data.save(tag, registries));
@@ -195,12 +192,8 @@ public class ConduitNetworkSavedData extends SavedData {
         // Always save networks when the opportunity arises
         return true;
     }
-
-    @SubscribeEvent
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            get(serverLevel).tick(serverLevel);
-        }
+    public static void onLevelTick(ServerLevel serverLevel) {
+        get(serverLevel).tick(serverLevel);
     }
 
     private void tick(ServerLevel serverLevel) {
@@ -249,11 +242,9 @@ public class ConduitNetworkSavedData extends SavedData {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onChunkUnloaded(ChunkEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            get(serverLevel).tickingChunksMap.remove(event.getChunk().getPos().pack());
+    public static void onChunkUnloaded(LevelAccessor level, ChunkAccess chunk) {
+        if (level instanceof ServerLevel serverLevel) {
+            get(serverLevel).tickingChunksMap.remove(chunk.getPos().pack());
         }
     }
 

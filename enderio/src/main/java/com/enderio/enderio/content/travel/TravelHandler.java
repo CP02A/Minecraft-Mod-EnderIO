@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.travel;
 
+import com.enderio.core.platform.Services;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.core.common.energy.ItemStackEnergy;
 import com.enderio.enderio.api.travel.TravelTarget;
@@ -28,8 +29,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -380,11 +379,6 @@ public class TravelHandler {
             return Optional.of(target);
         }
 
-        EntityTeleportEvent event = new EntityTeleportEvent(player, serverLevel, target.x(), target.y(), target.z());
-        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
-            return Optional.empty();
-        }
-
-        return Optional.of(new Vec3(event.getTargetX(), event.getTargetY(), event.getTargetZ()));
+        return Optional.ofNullable(Services.EVENTS.fireEntityTeleport(player, serverLevel, target));
     }
 }

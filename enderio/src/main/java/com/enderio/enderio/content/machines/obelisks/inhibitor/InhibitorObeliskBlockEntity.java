@@ -17,7 +17,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import org.jetbrains.annotations.Nullable;
 
 public class InhibitorObeliskBlockEntity extends ObeliskBlockEntity<InhibitorObeliskBlockEntity> {
@@ -65,11 +64,11 @@ public class InhibitorObeliskBlockEntity extends ObeliskBlockEntity<InhibitorObe
         return MachinesConfig.CLIENT.BLOCKS.INHIBITOR_RANGE_COLOR.get();
     }
 
-    public boolean handleTeleportEvent(EntityTeleportEvent event) {
+    public boolean shouldCancelTeleport(double prevX, double prevY, double prevZ, double targetX, double targetY,
+        double targetZ) {
         AABB aabb = getAABB();
-        if (aabb != null && isActive() && (aabb.contains(event.getTargetX(), event.getTargetY(), event.getTargetZ())
-                || aabb.contains(event.getPrevX(), event.getPrevY(), event.getPrevZ()))) {
-            event.setCanceled(true);
+        if (aabb != null && isActive() && (aabb.contains(targetX, targetY, targetZ)
+                || aabb.contains(prevX, prevY, prevZ))) {
             return true;
         }
         return false;

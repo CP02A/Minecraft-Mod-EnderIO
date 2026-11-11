@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.obelisks.aversion;
 
+import net.minecraft.world.entity.Mob;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.LinearScalable;
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import org.jetbrains.annotations.Nullable;
 
 public class AversionObeliskBlockEntity extends ObeliskBlockEntity<AversionObeliskBlockEntity> {
@@ -65,16 +65,15 @@ public class AversionObeliskBlockEntity extends ObeliskBlockEntity<AversionObeli
         return MachinesConfig.CLIENT.BLOCKS.AVERSION_RANGE_COLOR.get();
     }
 
-    public boolean handleSpawnEvent(FinalizeSpawnEvent event) {
+    public boolean handleSpawnEvent(Mob entity, double x, double y, double z) {
         if (!isActive() || getAABB() == null) {
             return false;
         }
         SoulFilter filter = getSoulFilter();
-        if (filter == null || !filter.test(event.getEntity())) {
+        if (filter == null || !filter.test(entity)) {
             return false;
         }
-        if (getAABB().contains(event.getX(), event.getY(), event.getZ())) {
-            event.setSpawnCancelled(true);
+        if (getAABB().contains(x, y, z)) {
             return true;
         }
         return false;

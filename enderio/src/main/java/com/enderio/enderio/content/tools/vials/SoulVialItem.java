@@ -42,10 +42,6 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -54,7 +50,6 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-@EventBusSubscriber
 public class SoulVialItem extends Item implements AdvancedTooltipProvider {
 
     public static final Identifier FILLED_MODEL_PROPERTY = EnderIO.rl("soul_vial_filled");
@@ -285,34 +280,33 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
      * - Wandering Trader
      * - Wolves
      */
-    @SubscribeEvent
-    public static void onLivingInteract(PlayerInteractEvent.EntityInteract event) {
-        ItemStack stack = event.getItemStack();
+    /**
+     * @return the result to cancel the entity interaction with, or null to let it continue.
+     */
+    @Nullable
+    public static InteractionResult onEntityInteract(Player player, InteractionHand hand, ItemStack heldStack, Entity target) {
+        ItemStack stack = heldStack;
 
         // Use a copy of the stack if we're in creative.
-        if (event.getEntity().getAbilities().instabuild) {
+        if (player.getAbilities().instabuild) {
             stack = stack.copy();
         }
 
         if (stack.is(EIOItems.SOUL_VIAL)) {
-            if (event.getTarget() instanceof AbstractHorse || event.getTarget() instanceof Villager
-                    || event.getTarget() instanceof WanderingTrader || event.getTarget() instanceof Wolf) {
-                InteractionResult result = stack.interactLivingEntity(event.getEntity(),
-                        (LivingEntity) event.getTarget(), event.getHand());
+            if (target instanceof AbstractHorse || target instanceof Villager
+                    || target instanceof WanderingTrader || target instanceof Wolf) {
+                InteractionResult result = stack.interactLivingEntity(player, (LivingEntity) target, hand);
                 // The captured entity is gone, so stop its own interaction (trading, horse inventory, ...).
                 if (result.consumesAction()) {
-                    event.setCancellationResult(result);
-                    event.setCanceled(true);
+                    return result;
                 }
             }
         }
-    }
 
-    @SubscribeEvent
-    public static void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            DispenserBlock.registerBehavior(EIOItems.SOUL_VIAL.get(), new SoulVialDispenseBehavior());
-        });
+        return null;
+    }
+    public static void registerDispenserBehavior() {
+        DispenserBlock.registerBehavior(EIOItems.SOUL_VIAL.get(), new SoulVialDispenseBehavior());
     }
 
     // endregion

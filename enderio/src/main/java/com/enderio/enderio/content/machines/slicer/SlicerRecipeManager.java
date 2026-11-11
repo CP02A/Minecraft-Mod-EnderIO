@@ -8,11 +8,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.core.Holder;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.thread.EffectiveSide;
-import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
@@ -21,7 +17,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@EventBusSubscriber
 public class SlicerRecipeManager {
     private static final List<Set<Item>> ITEMS = Util.make(() -> {
         List<Set<Item>> tempList = new ArrayList<>();
@@ -54,16 +49,12 @@ public class SlicerRecipeManager {
         }
         return false;
     }
-
-    @SubscribeEvent
-    public static void registerReloadListener(AddServerReloadListenersEvent event) {
+    public static void onDataReloadStarting() {
         // Fired on datapack reload
         clearCache = true;
     }
-
-    @SubscribeEvent
-    public static void onRecipesUpdated(RecipesReceivedEvent event) {
-        rebuildCache(event.getRecipeMap());
+    public static void onRecipesUpdated(RecipeMap recipes) {
+        rebuildCache(recipes);
     }
 
     private static void checkCacheRebuild() {

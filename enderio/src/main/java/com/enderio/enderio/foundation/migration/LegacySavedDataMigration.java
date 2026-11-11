@@ -1,9 +1,8 @@
 package com.enderio.enderio.foundation.migration;
 
+import net.minecraft.server.MinecraftServer;
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import org.slf4j.Logger;
 
@@ -28,7 +27,6 @@ import java.util.stream.Stream;
  * Runs on {@link ServerAboutToStartEvent}: after vanilla's file fixer, before any level (and so any saved data) is
  * loaded. The file contents are unchanged: the format is the same, and the files carry their own {@code DataVersion}.
  */
-@EventBusSubscriber
 public final class LegacySavedDataMigration {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -42,10 +40,11 @@ public final class LegacySavedDataMigration {
 
     private LegacySavedDataMigration() {
     }
-
-    @SubscribeEvent
-    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
-        migrate(event.getServer().getWorldPath(LevelResource.ROOT));
+    /**
+     * Called when the server is about to start, before levels and saved data load.
+     */
+    public static void onServerAboutToStart(MinecraftServer server) {
+        migrate(server.getWorldPath(LevelResource.ROOT));
     }
 
     /**

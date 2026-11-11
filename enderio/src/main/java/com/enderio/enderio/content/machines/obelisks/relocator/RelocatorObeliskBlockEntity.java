@@ -1,5 +1,8 @@
 package com.enderio.enderio.content.machines.obelisks.relocator;
 
+import net.minecraft.world.phys.Vec3;
+import com.enderio.core.platform.Services;
+import net.minecraft.world.entity.Mob;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.LinearScalable;
@@ -19,9 +22,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import org.jetbrains.annotations.Nullable;
 
 public class RelocatorObeliskBlockEntity extends ObeliskBlockEntity<RelocatorObeliskBlockEntity> {
@@ -68,23 +68,23 @@ public class RelocatorObeliskBlockEntity extends ObeliskBlockEntity<RelocatorObe
         return MachinesConfig.CLIENT.BLOCKS.RELOCATOR_RANGE_COLOR.get();
     }
 
-    public boolean handleSpawnEvent(FinalizeSpawnEvent event) {
+    public boolean handleSpawnEvent(Mob entity, double spawnX, double spawnY, double spawnZ) {
         if (!isActive()) {
             return false;
         }
         SoulFilter filter = getSoulFilter();
-        if (filter == null || !filter.test(event.getEntity())) {
+        if (filter == null || !filter.test(entity)) {
             return false;
         }
         if (level instanceof ServerLevel serverLevel && getAABB() != null
-                && getAABB().contains(event.getX(), event.getY(), event.getZ())) {
+                && getAABB().contains(spawnX, spawnY, spawnZ)) {
             RandomSource randomsource = level.getRandom(); // TODO proper checks for valid spawn?
             double x = getBlockPos().getX() + (randomsource.nextDouble() - randomsource.nextDouble()) * 5 + 0.5D;
             double y = getBlockPos().getY() + randomsource.nextInt(3) - 1;
             double z = getBlockPos().getZ() + (randomsource.nextDouble() - randomsource.nextDouble()) * 5 + 0.5D;
-            EntityTeleportEvent telEvent = new EntityTeleportEvent(event.getEntity(), serverLevel, x, y, z);
-            if (!NeoForge.EVENT_BUS.post(telEvent).isCanceled()) {
-                event.getEntity().teleportTo(x, y, z);
+            // Other mods may cancel the teleport; the mob still goes to the original target, as before.
+            if (Services.EVENTS.fireEntityTeleport(entity, serverLevel, new Vec3(x, y, z)) != null) {
+                entity.teleportTo(x, y, z);
                 return true;
             }
         }

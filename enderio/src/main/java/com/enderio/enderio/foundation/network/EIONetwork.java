@@ -1,5 +1,7 @@
 package com.enderio.enderio.foundation.network;
 
+import com.enderio.core.platform.PayloadRegistrations;
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.foundation.network.packets.ClientBoundRemoveCapacitorBankPacket;
 import com.enderio.enderio.foundation.network.packets.ClientBoundSyncCapacitorBankPacket;
 import com.enderio.enderio.foundation.network.packets.ClientboundConduitExtraGuiDataPacket;
@@ -32,17 +34,14 @@ import com.enderio.enderio.foundation.souldata.EngineSoul;
 import com.enderio.enderio.foundation.souldata.FarmSoul;
 import com.enderio.enderio.foundation.souldata.SolarSoul;
 import com.enderio.enderio.foundation.souldata.SpawnerSoul;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-@EventBusSubscriber
+/**
+ * Registers Ender IO's payloads. Called once during mod construction ({@code EnderIO.init}).
+ */
 public class EIONetwork {
     private static final String PROTOCOL_VERSION = "3";
 
-    @SubscribeEvent
-    public static void register(final RegisterPayloadHandlersEvent event) {
+    public static void register() {
         // Sync soul data (optional)
         SpawnerSoul.SPAWNER.subscribeAsSyncable(ClientboundPoweredSpawnerSoulPacket::new);
         EngineSoul.ENGINE.subscribeAsSyncable(ClientboundSoulEngineSoulPacket::new);
@@ -50,90 +49,94 @@ public class EIONetwork {
         SolarSoul.SOLAR.subscribeAsSyncable(ClientboundSolarSoulPacket::new);
 
         // TODO: Tidy up this class.
-        final PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+        final PayloadRegistrations registrar = PayloadRegistrations.create(PROTOCOL_VERSION);
 
-        registrar.playToClient(ClientboundSyncTravelDataPacket.TYPE, ClientboundSyncTravelDataPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundSyncTravelDataPacket.TYPE, ClientboundSyncTravelDataPacket.STREAM_CODEC,
             ClientPayloadHandler.getInstance()::handleSyncTravelDataPacket);
 
-        registrar.playToClient(ClientboundTravelTargetUpdatedPacket.TYPE, ClientboundTravelTargetUpdatedPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundTravelTargetUpdatedPacket.TYPE, ClientboundTravelTargetUpdatedPacket.STREAM_CODEC,
             ClientPayloadHandler.getInstance()::handleAddTravelTarget);
 
-        registrar.playToClient(ClientboundTravelTargetRemovedPacket.TYPE, ClientboundTravelTargetRemovedPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundTravelTargetRemovedPacket.TYPE, ClientboundTravelTargetRemovedPacket.STREAM_CODEC,
             ClientPayloadHandler.getInstance()::handleRemoveTravelTarget);
 
-        registrar.playToClient(ClientBoundSyncCapacitorBankPacket.TYPE, ClientBoundSyncCapacitorBankPacket.STREAM_CODEC,
+        registrar.toClient(ClientBoundSyncCapacitorBankPacket.TYPE, ClientBoundSyncCapacitorBankPacket.STREAM_CODEC,
             ClientPayloadHandler.getInstance()::handleSyncCapacitorBankPacket);
 
-        registrar.playToClient(ClientBoundRemoveCapacitorBankPacket.TYPE, ClientBoundRemoveCapacitorBankPacket.STREAM_CODEC,
+        registrar.toClient(ClientBoundRemoveCapacitorBankPacket.TYPE, ClientBoundRemoveCapacitorBankPacket.STREAM_CODEC,
             ClientPayloadHandler.getInstance()::handleRemoveCapacitorBankPacket);
 
-        registrar.playToServer(ServerboundUpdateCoordinateSelectionNameMenuPacket.TYPE, ServerboundUpdateCoordinateSelectionNameMenuPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundUpdateCoordinateSelectionNameMenuPacket.TYPE, ServerboundUpdateCoordinateSelectionNameMenuPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleCoordinateSelectionName);
 
-        registrar.playToServer(ServerboundRequestTravelPacket.TYPE, ServerboundRequestTravelPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundRequestTravelPacket.TYPE, ServerboundRequestTravelPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleTravelRequest);
 
-        registrar.playToServer(ServerboundRequestShortTravelPacket.TYPE, ServerboundRequestShortTravelPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundRequestShortTravelPacket.TYPE, ServerboundRequestShortTravelPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleShortTravelRequest);
 
-        registrar.playToServer(ServerboundSetFluidFilterSlotPacket.TYPE, ServerboundSetFluidFilterSlotPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundSetFluidFilterSlotPacket.TYPE, ServerboundSetFluidFilterSlotPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleSetFluidFilterSlot);
 
-        registrar.playToServer(ServerboundSetGhostSlotPacket.TYPE, ServerboundSetGhostSlotPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundSetGhostSlotPacket.TYPE, ServerboundSetGhostSlotPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleSetGhostSlot);
 
-        registrar.playToServer(ServerboundSetItemFilterSlotPacket.TYPE, ServerboundSetItemFilterSlotPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundSetItemFilterSlotPacket.TYPE, ServerboundSetItemFilterSlotPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleSetItemFilterSlot);
 
-        registrar.playToServer(ServerboundDoubleChannelPacket.TYPE, ServerboundDoubleChannelPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundDoubleChannelPacket.TYPE, ServerboundDoubleChannelPacket.STREAM_CODEC,
             ConduitServerPayloadHandler.getInstance()::handleDoubleChannelFilter);
 
-        registrar.playToServer(ServerboundTimerFilterPacket.TYPE, ServerboundTimerFilterPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundTimerFilterPacket.TYPE, ServerboundTimerFilterPacket.STREAM_CODEC,
             ConduitServerPayloadHandler.getInstance()::handleTimerFilter);
 
-        registrar.playToServer(ServerboundToggleMagnetPacket.TYPE, ServerboundToggleMagnetPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundToggleMagnetPacket.TYPE, ServerboundToggleMagnetPacket.STREAM_CODEC,
             ServerPayloadHandler.getInstance()::handleMagnetToggle);
 
-        registrar.playToServer(ServerboundCountFilterPacket.TYPE, ServerboundCountFilterPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundCountFilterPacket.TYPE, ServerboundCountFilterPacket.STREAM_CODEC,
             ConduitServerPayloadHandler.getInstance()::handleCountFilter);
 
-        registrar.playToClient(ClientboundConduitExtraGuiDataPacket.TYPE, ClientboundConduitExtraGuiDataPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundConduitExtraGuiDataPacket.TYPE, ClientboundConduitExtraGuiDataPacket.STREAM_CODEC,
             ConduitClientPayloadHandler.getInstance()::handle);
 
-        registrar.playToClient(ClientboundConduitListPacket.TYPE, ClientboundConduitListPacket.STREAM_CODEC, ConduitClientPayloadHandler.getInstance()::handle);
+        registrar.toClient(ClientboundConduitListPacket.TYPE, ClientboundConduitListPacket.STREAM_CODEC, ConduitClientPayloadHandler.getInstance()::handle);
 
-        registrar.playBidirectional(SetConduitConnectionConfigPacket.TYPE, SetConduitConnectionConfigPacket.STREAM_CODEC,
-            ConduitCommonPayloadHandler.getInstance()::handle);
+        // Same handler on both sides, as in 1.21.1. NeoForge 26's single-handler playBidirectional only registers the
+        // server side, which left the client without a handler for the config the server sends back.
+        registrar.bidirectional(SetConduitConnectionConfigPacket.TYPE, SetConduitConnectionConfigPacket.STREAM_CODEC,
+            ConduitCommonPayloadHandler.getInstance()::handle, ConduitCommonPayloadHandler.getInstance()::handle);
 
-        registrar.playToServer(ServerboundOpenConduitFilterMenu.TYPE, ServerboundOpenConduitFilterMenu.STREAM_CODEC,
+        registrar.toServer(ServerboundOpenConduitFilterMenu.TYPE, ServerboundOpenConduitFilterMenu.STREAM_CODEC,
             ConduitServerPayloadHandler.getInstance()::handle);
 
-        registrar.playToServer(ServerboundSyncProbeStatePacket.TYPE, ServerboundSyncProbeStatePacket.STREAM_CODEC,
+        registrar.toServer(ServerboundSyncProbeStatePacket.TYPE, ServerboundSyncProbeStatePacket.STREAM_CODEC,
             ConduitServerPayloadHandler.getInstance()::handle);
 
-        registrar.playToClient(ClientboundPoweredSpawnerSoulPacket.TYPE, ClientboundPoweredSpawnerSoulPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundPoweredSpawnerSoulPacket.TYPE, ClientboundPoweredSpawnerSoulPacket.STREAM_CODEC,
             MachinePayloadHandler.Client.getInstance()::handlePoweredSpawnerSoul);
 
-        registrar.playToClient(ClientboundSoulEngineSoulPacket.TYPE, ClientboundSoulEngineSoulPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundSoulEngineSoulPacket.TYPE, ClientboundSoulEngineSoulPacket.STREAM_CODEC,
             MachinePayloadHandler.Client.getInstance()::handleSoulEngineSoul);
 
-        registrar.playToClient(ClientboundFarmStationSoulPacket.TYPE, ClientboundFarmStationSoulPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundFarmStationSoulPacket.TYPE, ClientboundFarmStationSoulPacket.STREAM_CODEC,
             MachinePayloadHandler.Client.getInstance()::handleFarmingStationSoul);
 
-        registrar.playToClient(ClientboundSolarSoulPacket.TYPE, ClientboundSolarSoulPacket.STREAM_CODEC,
+        registrar.toClient(ClientboundSolarSoulPacket.TYPE, ClientboundSolarSoulPacket.STREAM_CODEC,
             MachinePayloadHandler.Client.getInstance()::handleSolarSoul);
 
-        registrar.playToServer(ServerboundUpdateCrafterTemplatePacket.TYPE, ServerboundUpdateCrafterTemplatePacket.STREAM_CODEC,
+        registrar.toServer(ServerboundUpdateCrafterTemplatePacket.TYPE, ServerboundUpdateCrafterTemplatePacket.STREAM_CODEC,
             MachinePayloadHandler.Server.getInstance()::updateCrafterTemplate);
 
-        registrar.playToServer(ServerboundCycleIOConfigPacket.TYPE, ServerboundCycleIOConfigPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundCycleIOConfigPacket.TYPE, ServerboundCycleIOConfigPacket.STREAM_CODEC,
             MachinePayloadHandler.Server.getInstance()::handleCycleIOConfigPacket);
 
-        registrar.playToServer(ServerboundEnderfaceInteractPacket.TYPE, ServerboundEnderfaceInteractPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundEnderfaceInteractPacket.TYPE, ServerboundEnderfaceInteractPacket.STREAM_CODEC,
             MachinePayloadHandler.Server.getInstance()::handleEnderfaceInteract);
 
-        registrar.playToServer(ServerboundTransferItemsPacket.TYPE, ServerboundTransferItemsPacket.STREAM_CODEC,
+        registrar.toServer(ServerboundTransferItemsPacket.TYPE, ServerboundTransferItemsPacket.STREAM_CODEC,
             MachinePayloadHandler.Server.getInstance()::handleTransferItems);
+
+        Services.NETWORKING.register(registrar);
     }
 
 }

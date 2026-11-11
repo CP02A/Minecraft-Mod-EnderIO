@@ -13,9 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -26,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-@EventBusSubscriber
 public class CapacitorBankSavedData extends SavedData {
     public static final SavedDataType<CapacitorBankSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("capacitor_bank_network"), CapacitorBankSavedData::new,
         CapacitorBankSavedData::load, (data, tag, registries) -> data.save(tag, registries));
@@ -95,12 +91,8 @@ public class CapacitorBankSavedData extends SavedData {
     public boolean isDirty() {
         return true;
     }
-
-    @SubscribeEvent
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            get(serverLevel).tick(serverLevel);
-        }
+    public static void onLevelTick(ServerLevel serverLevel) {
+        get(serverLevel).tick(serverLevel);
     }
 
     private void tick(ServerLevel serverLevel) {

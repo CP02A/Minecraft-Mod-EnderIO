@@ -10,6 +10,8 @@ import com.enderio.enderio.init.EIOAttachments;
 import com.enderio.enderio.init.EIOBlockEntities;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOCapabilityProviders;
+import com.enderio.enderio.init.EIOEvents;
+import com.enderio.enderio.foundation.network.EIONetwork;
 import com.enderio.enderio.init.EIOConduitTypes;
 import com.enderio.enderio.init.EIOCreativeTabs;
 import com.enderio.enderio.init.EIOCriterions;
@@ -99,6 +101,8 @@ public final class EnderIO {
         EIOTravelTargets.register(registrar);
         EIOSounds.register(registrar);
         EIOCapabilityProviders.register();
+        EIOEvents.register();
+        EIONetwork.register();
 
         // Handle mod compat
         for (Map.Entry<String, Runnable> entry : MOD_INTEGRATIONS.entrySet()) {

@@ -1,52 +1,52 @@
 package com.enderio.enderio.content.machines.obelisks.relocator;
 
+import net.minecraft.world.entity.Mob;
 import com.enderio.enderio.content.machines.obelisks.ObeliskAreaManager;
 import com.enderio.enderio.init.EIOAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.level.ServerLevelAccessor;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 import java.util.Set;
 
-@EventBusSubscriber
 public class RelocatorObeliskManager extends ObeliskAreaManager<RelocatorObeliskBlockEntity> {
 
     public static RelocatorObeliskManager getManager(ServerLevel serverLevel) {
         return serverLevel.getData(EIOAttachments.RELOCATOR_OBELISK_MANAGER);
     }
 
-    @SuppressWarnings("unused")
-    @SubscribeEvent
-    public static void onSpawnEvent(FinalizeSpawnEvent event) {
+    /**
+     * Called when a mob finishes spawning.
+     *
+     * @return true if an obelisk handled the spawn (the mob was moved).
+     */
+    public static boolean onFinalizeSpawn(Mob entity, ServerLevel level, EntitySpawnReason spawnType, double x, double y,
+        double z) {
         // Only affects natural spawns
-        if (event.getSpawnType() != EntitySpawnReason.NATURAL) {
-            return;
+        if (spawnType != EntitySpawnReason.NATURAL) {
+            return false;
         }
 
         // If there is no obelisk manager, there is nothing to do.
-        ServerLevelAccessor levelAccessor = event.getLevel();
-        ServerLevel level = levelAccessor.getLevel();
         if (!level.hasData(EIOAttachments.RELOCATOR_OBELISK_MANAGER)) {
-            return;
+            return false;
         }
 
-        var pos = new BlockPos((int) event.getX(), (int) event.getY(), (int) event.getZ());
+        var pos = new BlockPos((int) x, (int) y, (int) z);
 
         var obeliskManager = getManager(level);
 
         Set<RelocatorObeliskBlockEntity> obelisks = obeliskManager.getObelisksFor(pos);
         if (obelisks.isEmpty()) {
-            return;
+            return false;
         }
 
         for (RelocatorObeliskBlockEntity obelisk : obelisks) {
-            if (obelisk.handleSpawnEvent(event)) {
-                break;
+            if (obelisk.handleSpawnEvent(entity, x, y, z)) {
+                return true;
             }
         }
+
+        return false;
     }
 }
