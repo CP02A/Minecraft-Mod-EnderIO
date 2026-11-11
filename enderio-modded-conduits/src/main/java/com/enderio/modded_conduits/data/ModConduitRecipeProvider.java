@@ -1,24 +1,18 @@
 package com.enderio.modded_conduits.data;
 
 import com.enderio.modded_conduits.common.ModdedConduits;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.data.recipes.RecipeProvider;
-
-import java.util.concurrent.CompletableFuture;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
 
 public class ModConduitRecipeProvider extends RecipeProvider {
-    private final CompletableFuture<HolderLookup.Provider> registries;
-
-    public ModConduitRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries);
-        this.registries = registries;
+    public ModConduitRecipeProvider(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput) {
+        super(recipeOutput, advancementOutput);
     }
 
     @Override
-    protected void buildRecipes(RecipeOutput recipeOutput) {
-        HolderLookup.Provider lookupProvider = registries.resultNow();
-        ModdedConduits.executeOnLoadedModules(module -> module.buildRecipes(lookupProvider, recipeOutput));
+    protected void buildRecipes() {
+        ModdedConduits.executeOnLoadedModules(module -> module.buildRecipes(output));
     }
 }

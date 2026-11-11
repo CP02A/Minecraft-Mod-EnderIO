@@ -24,7 +24,7 @@ sourceSets {
         }
         java {
             // TODO(26.3): Integrations without 26.3 builds.
-            listOf("jade", "laserio", "ftb_ultimine").forEach {
+            listOf("laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
             }
             // TODO(26.3): Porting aid. `-PeioDatagenInMain` compiles the datagen sources together with main so datagen
@@ -135,7 +135,8 @@ dependencies {
 
     // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
     //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
-    //  The enderio-modded-conduits addon (AE2/Mekanism/RS/LaserIO) is also excluded from settings.gradle.kts.
+    // TODO(26.3): Bundle enderio-modded-conduits again after an in-game test with AE2 26.3 (alpha). Bundling also puts
+    //  AE2 on enderio's run/gametest classpath (it is runtimeOnly in the addon).
     // // Include built-in "addons"
     // jarJar(project(":enderio-modded-conduits"))
     // localRuntime(project(":enderio-modded-conduits"))
@@ -153,9 +154,9 @@ dependencies {
     compileOnly(libs.bundles.ccTweakedApi)
     localRuntime(libs.ccTweakedForge)
 
-    // // Jade for conduit addon
-    // compileOnly(libs.jade)
-    // localRuntime(libs.jade)
+    // Jade
+    compileOnly(libs.jade)
+    localRuntime(libs.jade)
 
     // //Athena ctm
     // localRuntime(libs.athena)
@@ -189,9 +190,9 @@ dependencies {
     // compileOnly(libs.ftbUltimine)
     // localRuntime(libs.ftbUltimine)
 
-    // // Curio compat
-    // compileOnly(libs.curios)
-    // localRuntime(libs.curios)
+    // Curios
+    compileOnly(libs.curios)
+    localRuntime(libs.curios)
 
     // // Sodium + Iris to test shader compatibility
     // compileOnly(libs.iris)

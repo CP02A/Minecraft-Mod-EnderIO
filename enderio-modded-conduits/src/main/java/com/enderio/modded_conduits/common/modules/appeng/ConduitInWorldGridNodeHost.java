@@ -11,6 +11,7 @@ import com.enderio.enderio.api.network.DumbStreamCodec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -67,14 +68,13 @@ public class ConduitInWorldGridNodeHost implements IInWorldGridNodeHost, Conduit
     }
 
     protected CompoundTag saveMainNode() {
-        var tag = new CompoundTag();
         if (mainNode != null) {
-            mainNode.saveToNBT(tag);
+            return ManagedNodeTags.save(mainNode);
         }
-        return tag;
+        return new CompoundTag();
     }
 
-    public void loadMainNode() {
+    public void loadMainNode(HolderLookup.Provider registries) {
         if (mainNode == null) {
             throw new IllegalStateException("mainNode cannot be null.");
         }
@@ -83,7 +83,7 @@ public class ConduitInWorldGridNodeHost implements IInWorldGridNodeHost, Conduit
             return;
         }
 
-        this.mainNode.loadFromNBT(savedMainNode);
+        ManagedNodeTags.load(this.mainNode, savedMainNode, registries);
         savedMainNode = null;
     }
 
