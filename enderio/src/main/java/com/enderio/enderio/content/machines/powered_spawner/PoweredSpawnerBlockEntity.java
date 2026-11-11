@@ -358,10 +358,10 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
         }
 
         // TODO: Ender IO 8 - remove support for old attachment loading
-        if (hasData(EIOAttachments.ACTION_RANGE)) {
-            var actionRange = getData(EIOAttachments.ACTION_RANGE);
+        if (EIOAttachments.ACTION_RANGE.has(this)) {
+            var actionRange = EIOAttachments.ACTION_RANGE.get(this);
             isRangeVisible = actionRange.isVisible();
-            removeData(EIOAttachments.ACTION_RANGE);
+            EIOAttachments.ACTION_RANGE.remove(this);
         }
 
         isRangeVisible = tag.contains(MachineNBTKeys.IS_RANGE_VISIBLE)

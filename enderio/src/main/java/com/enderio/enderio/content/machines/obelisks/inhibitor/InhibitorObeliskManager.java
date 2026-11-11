@@ -11,7 +11,7 @@ import java.util.Set;
 public class InhibitorObeliskManager extends ObeliskAreaManager<InhibitorObeliskBlockEntity> {
 
     public static InhibitorObeliskManager getManager(ServerLevel level) {
-        return level.getData(EIOAttachments.INHIBITOR_OBELISK_MANAGER);
+        return EIOAttachments.INHIBITOR_OBELISK_MANAGER.get(level);
     }
 
     /**
@@ -32,7 +32,7 @@ public class InhibitorObeliskManager extends ObeliskAreaManager<InhibitorObelisk
         }
 
         // If there is no obelisk manager, there is nothing to do.
-        if (!serverLevel.hasData(EIOAttachments.INHIBITOR_OBELISK_MANAGER)) {
+        if (!EIOAttachments.INHIBITOR_OBELISK_MANAGER.has(serverLevel)) {
             return false;
         }
 

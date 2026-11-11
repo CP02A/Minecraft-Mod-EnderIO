@@ -12,7 +12,7 @@ import java.util.Set;
 public class AversionObeliskManager extends ObeliskAreaManager<AversionObeliskBlockEntity> {
 
     public static AversionObeliskManager getManager(ServerLevel serverLevel) {
-        return serverLevel.getData(EIOAttachments.AVERSION_OBELISK_MANAGER);
+        return EIOAttachments.AVERSION_OBELISK_MANAGER.get(serverLevel);
     }
 
     /**
@@ -28,7 +28,7 @@ public class AversionObeliskManager extends ObeliskAreaManager<AversionObeliskBl
         }
 
         // If there is no obelisk manager, there is nothing to do.
-        if (!level.hasData(EIOAttachments.AVERSION_OBELISK_MANAGER)) {
+        if (!EIOAttachments.AVERSION_OBELISK_MANAGER.has(level)) {
             return false;
         }
 

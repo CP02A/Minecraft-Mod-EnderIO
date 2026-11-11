@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.fire_crafting;
 
+import com.enderio.enderio.init.EIOAttachments;
 import net.minecraft.world.level.LevelAccessor;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.annotations.UseOnly;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.attachment.AttachmentType;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -32,8 +32,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public class FireCraftingManager {
-    public static final AttachmentType<FireCraftingManager> ATTACHMENT_TYPE = AttachmentType.builder(FireCraftingManager::new).build();
-
     private final ConcurrentMap<BlockPos, Long> fireTracker = new ConcurrentHashMap<>();
 
     private WeakReference<RecipeMap> cachedRecipeManager = new WeakReference<>(null);
@@ -207,14 +205,14 @@ public class FireCraftingManager {
      */
     public static void onNeighborNotify(LevelAccessor levelAccessor, BlockPos pos) {
         if (levelAccessor instanceof ServerLevel level) {
-            var fireCraftingManager = level.getData(FireCraftingManager.ATTACHMENT_TYPE);
+            var fireCraftingManager = EIOAttachments.FIRE_CRAFTING_MANAGER.get(level);
             fireCraftingManager.onRandomTick(level, pos);
         }
     }
 
     // Support worlds where firetick is disabled
     public static void onServerLevelTick(ServerLevel level) {
-        var fireCraftingManager = level.getData(FireCraftingManager.ATTACHMENT_TYPE);
+        var fireCraftingManager = EIOAttachments.FIRE_CRAFTING_MANAGER.get(level);
         fireCraftingManager.onWorldTick(level);
     }
 }

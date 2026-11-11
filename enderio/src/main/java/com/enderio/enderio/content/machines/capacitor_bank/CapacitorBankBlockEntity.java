@@ -408,9 +408,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         super.loadAdditional(tag, registries);
 
         // TODO: Ender IO 8 - remove.
-        if (hasData(EIOAttachments.IO_CONFIG)) {
-            ioConfig = getData(EIOAttachments.IO_CONFIG);
-            removeData(EIOAttachments.IO_CONFIG);
+        if (EIOAttachments.IO_CONFIG.has(this)) {
+            ioConfig = EIOAttachments.IO_CONFIG.get(this);
+            EIOAttachments.IO_CONFIG.remove(this);
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
             ioConfig = IOConfig.parseOptional(registries, tag.getCompoundOrEmpty(MachineNBTKeys.IO_CONFIG));
 
@@ -439,9 +439,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
 
         // TODO: Ender IO 8 - remove.
         EIOAttachments.migrateLegacyRedstoneControl(this, tag);
-        if (hasData(EIOAttachments.REDSTONE_CONTROL)) {
-            redstoneControl = getData(EIOAttachments.REDSTONE_CONTROL);
-            removeData(EIOAttachments.REDSTONE_CONTROL);
+        if (EIOAttachments.REDSTONE_CONTROL.has(this)) {
+            redstoneControl = EIOAttachments.REDSTONE_CONTROL.get(this);
+            EIOAttachments.REDSTONE_CONTROL.remove(this);
         } else if (tag.contains(MachineNBTKeys.REDSTONE_CONTROL)) {
             redstoneControl = RedstoneControl.parse(registries,
                 Objects.requireNonNull(tag.get(MachineNBTKeys.REDSTONE_CONTROL)));

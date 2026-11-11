@@ -268,9 +268,9 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
         loadTank(lookupProvider, tag);
 
         // TODO: Ender IO 8 - remove support for old attachment loading
-        if (hasData(EIOAttachments.ACTION_RANGE)) {
-            actionRange = getData(EIOAttachments.ACTION_RANGE);
-            removeData(EIOAttachments.ACTION_RANGE);
+        if (EIOAttachments.ACTION_RANGE.has(this)) {
+            actionRange = EIOAttachments.ACTION_RANGE.get(this);
+            EIOAttachments.ACTION_RANGE.remove(this);
         } else if (tag.contains(MachineNBTKeys.ACTION_RANGE)) {
             actionRange = ActionRange.parse(lookupProvider,
                     Objects.requireNonNull(tag.get(MachineNBTKeys.ACTION_RANGE)));

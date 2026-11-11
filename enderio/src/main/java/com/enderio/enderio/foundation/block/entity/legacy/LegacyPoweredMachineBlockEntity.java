@@ -358,22 +358,21 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         energyStorage.setEnergyStored(components.getOrDefault(EIODataComponents.ENERGY, 0));
-        setData(EIOAttachments.REDSTONE_CONTROL,
-                components.getOrDefault(EIODataComponents.REDSTONE_CONTROL, RedstoneControl.ALWAYS_ACTIVE));
+        EIOAttachments.REDSTONE_CONTROL.set(this, components.getOrDefault(EIODataComponents.REDSTONE_CONTROL, RedstoneControl.ALWAYS_ACTIVE));
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(EIODataComponents.ENERGY, energyStorage.getEnergyStored());
-        components.set(EIODataComponents.REDSTONE_CONTROL, getData(EIOAttachments.REDSTONE_CONTROL));
+        components.set(EIODataComponents.REDSTONE_CONTROL, EIOAttachments.REDSTONE_CONTROL.get(this));
     }
 
     @Override
     public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
         tag.discard(MachineNBTKeys.ENERGY);
-        removeData(EIOAttachments.REDSTONE_CONTROL);
+        EIOAttachments.REDSTONE_CONTROL.remove(this);
     }
 
     // endregion

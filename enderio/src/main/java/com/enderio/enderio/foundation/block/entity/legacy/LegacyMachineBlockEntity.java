@@ -105,8 +105,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
         // Create IO Config.
         this.defaultIOConfig = getDefaultIOConfig();
 
-        if (!this.hasData(EIOAttachments.IO_CONFIG)) {
-            this.setData(EIOAttachments.IO_CONFIG, defaultIOConfig);
+        if (!EIOAttachments.IO_CONFIG.has(this)) {
+            EIOAttachments.IO_CONFIG.set(this, defaultIOConfig);
         }
 
         // If the machine declares an inventory layout, use it to create a handler
@@ -150,7 +150,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
     private IOConfig getIOConfig() {
         if (isIOConfigMutable()) {
-            return getData(EIOAttachments.IO_CONFIG);
+            return EIOAttachments.IO_CONFIG.get(this);
         }
 
         return defaultIOConfig;
@@ -208,7 +208,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("Cannot set IO config when isIOConfigMutable is false.");
         }
 
-        setData(EIOAttachments.IO_CONFIG, config);
+        EIOAttachments.IO_CONFIG.set(this, config);
 
         if (level == null) {
             return;
@@ -289,7 +289,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("This machine does not support redstone control.");
         }
 
-        return getData(EIOAttachments.REDSTONE_CONTROL);
+        return EIOAttachments.REDSTONE_CONTROL.get(this);
     }
 
     public void setRedstoneControl(RedstoneControl redstoneControl) {
@@ -305,7 +305,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
     }
 
     private void internalSetRedstoneControl(RedstoneControl redstoneControl) {
-        setData(EIOAttachments.REDSTONE_CONTROL, redstoneControl);
+        EIOAttachments.REDSTONE_CONTROL.set(this, redstoneControl);
         setChanged();
         updateRedstone();
     }
@@ -489,8 +489,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
         }
 
         if (isIOConfigMutable()) {
-            setData(EIOAttachments.IO_CONFIG,
-                    components.getOrDefault(EIODataComponents.IO_CONFIG, IOConfig.empty()));
+            EIOAttachments.IO_CONFIG.set(this, components.getOrDefault(EIODataComponents.IO_CONFIG, IOConfig.empty()));
         }
     }
 
@@ -503,7 +502,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
         }
 
         if (isIOConfigMutable()) {
-            components.set(EIODataComponents.IO_CONFIG, getData(EIOAttachments.IO_CONFIG));
+            components.set(EIODataComponents.IO_CONFIG, EIOAttachments.IO_CONFIG.get(this));
         }
     }
 
@@ -512,7 +511,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
     public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
         tag.discard(MachineNBTKeys.ITEMS);
-        removeData(EIOAttachments.IO_CONFIG);
+        EIOAttachments.IO_CONFIG.remove(this);
     }
 
     // endregion

@@ -12,7 +12,7 @@ import java.util.Set;
 public class RelocatorObeliskManager extends ObeliskAreaManager<RelocatorObeliskBlockEntity> {
 
     public static RelocatorObeliskManager getManager(ServerLevel serverLevel) {
-        return serverLevel.getData(EIOAttachments.RELOCATOR_OBELISK_MANAGER);
+        return EIOAttachments.RELOCATOR_OBELISK_MANAGER.get(serverLevel);
     }
 
     /**
@@ -28,7 +28,7 @@ public class RelocatorObeliskManager extends ObeliskAreaManager<RelocatorObelisk
         }
 
         // If there is no obelisk manager, there is nothing to do.
-        if (!level.hasData(EIOAttachments.RELOCATOR_OBELISK_MANAGER)) {
+        if (!EIOAttachments.RELOCATOR_OBELISK_MANAGER.has(level)) {
             return false;
         }
 
