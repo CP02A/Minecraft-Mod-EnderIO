@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.soul_engine;
 
+import com.enderio.core.common.capability.EnderFluidUtil;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
 import com.enderio.enderio.api.capacitor.FixedScalable;
@@ -45,7 +46,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
@@ -64,7 +64,7 @@ public class SoulEngineBlockEntity extends PoweredMachineBlockEntity implements 
 
     private static final String BURNED_TICKS = "BurnedTicks";
     private Soul boundSoul = Soul.EMPTY;
-    public static final int FLUID_CAPACITY = 2 * FluidType.BUCKET_VOLUME;
+    public static final int FLUID_CAPACITY = 2 * EnderFluidUtil.BUCKET_VOLUME;
     private final MachineFluidHandler fluidHandler;
     private static final TankAccess TANK = new TankAccess();
     @Nullable

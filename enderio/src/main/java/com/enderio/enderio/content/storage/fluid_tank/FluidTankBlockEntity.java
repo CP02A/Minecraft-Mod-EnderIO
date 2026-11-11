@@ -34,7 +34,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
@@ -49,7 +48,7 @@ import java.util.Optional;
 public abstract class FluidTankBlockEntity extends MachineBlockEntity implements FluidItemInteractive, FluidTankUser {
 
     public static class Standard extends FluidTankBlockEntity {
-        public static final int CAPACITY = 16 * FluidType.BUCKET_VOLUME;
+        public static final int CAPACITY = 16 * EnderFluidUtil.BUCKET_VOLUME;
 
         public Standard(BlockPos worldPosition, BlockState blockState) {
             super(EIOBlockEntities.FLUID_TANK.get(), worldPosition, blockState);
@@ -62,7 +61,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
     }
 
     public static class Enhanced extends FluidTankBlockEntity {
-        public static final int CAPACITY = 32 * FluidType.BUCKET_VOLUME;
+        public static final int CAPACITY = 32 * EnderFluidUtil.BUCKET_VOLUME;
 
         public Enhanced(BlockPos worldPosition, BlockState blockState) {
             super(EIOBlockEntities.PRESSURIZED_FLUID_TANK.get(), worldPosition, blockState);
