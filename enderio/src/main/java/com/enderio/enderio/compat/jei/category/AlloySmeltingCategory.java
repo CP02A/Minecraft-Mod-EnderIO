@@ -1,11 +1,11 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.StirlingGeneratorScreen;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.RecipeUtil;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.RecipeUtil;
 import com.enderio.enderio.content.machines.alloy.AlloySmeltingRecipe;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import com.enderio.enderio.init.EIOBlocks;

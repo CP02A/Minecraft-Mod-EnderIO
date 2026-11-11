@@ -14,8 +14,8 @@ sourceSets {
             srcDir("src/generated/resources")
         }
         java {
-            // TODO(26.3): Integrations without 26.3 builds (and JEI, until the core port compiles).
-            listOf("jei", "jei_machines_to_merge", "cctweaked", "jade", "laserio", "ftb_ultimine").forEach {
+            // TODO(26.3): Integrations without 26.3 builds.
+            listOf("cctweaked", "jade", "laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
             }
         }
@@ -98,7 +98,6 @@ dependencies {
 
     // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
     //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
-    //  JEI does have a 26.3 build; its integration is re-enabled once the core port compiles.
     //  The enderio-modded-conduits addon (AE2/Mekanism/RS/LaserIO) is also excluded from settings.gradle.kts.
     // // Include built-in "addons"
     // jarJar(project(":enderio-modded-conduits"))
@@ -109,9 +108,9 @@ dependencies {
     // classifier("api")
     // })
 
-    // // JEI
-    // compileOnly(libs.bundles.jeiApi)
-    // localRuntime(libs.bundles.jei)
+    // JEI
+    compileOnly(libs.bundles.jeiApi)
+    localRuntime(libs.bundles.jei)
 
     // // CC: Tweaked
     // compileOnly(libs.bundles.ccTweakedApi)

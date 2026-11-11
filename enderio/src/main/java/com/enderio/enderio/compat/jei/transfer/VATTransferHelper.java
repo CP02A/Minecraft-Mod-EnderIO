@@ -1,7 +1,7 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
+package com.enderio.enderio.compat.jei.transfer;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import com.enderio.enderio.compat.jei_machines_to_merge.category.VATCategory;
+import com.enderio.enderio.compat.jei.category.VATCategory;
 import com.enderio.enderio.content.machines.vat.FermentingRecipe;
 import com.enderio.enderio.content.machines.vat.VatMenu;
 import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPacket;

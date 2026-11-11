@@ -1,7 +1,7 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
+package com.enderio.enderio.compat.jei.transfer;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import com.enderio.enderio.compat.jei_machines_to_merge.category.WeatherChangeCategory;
+import com.enderio.enderio.compat.jei.category.WeatherChangeCategory;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherChangeRecipe;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherObeliskMenu;
 import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPacket;

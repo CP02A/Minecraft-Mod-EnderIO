@@ -1,11 +1,11 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.components.GrindingBallData;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
 import com.enderio.enderio.content.machines.MachinesLang;
 import com.enderio.enderio.content.machines.sag_mill.SagMillingRecipe;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;

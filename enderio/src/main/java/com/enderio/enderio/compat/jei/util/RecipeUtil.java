@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.util;
+package com.enderio.enderio.compat.jei.util;
 
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.enderio.foundation.MachineRecipe;

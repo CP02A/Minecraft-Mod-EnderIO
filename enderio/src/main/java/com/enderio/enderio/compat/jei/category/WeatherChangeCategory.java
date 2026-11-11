@@ -1,10 +1,10 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.WeatherObeliskScreen;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherChangeRecipe;
 import com.enderio.enderio.content.machines.obelisks.weather.WeatherObeliskBlockEntity;
 import com.enderio.enderio.init.EIOBlocks;

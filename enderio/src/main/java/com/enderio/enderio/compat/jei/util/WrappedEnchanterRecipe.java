@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.util;
+package com.enderio.enderio.compat.jei.util;
 
 import com.enderio.enderio.content.enchanter.EnchanterRecipe;
 import net.minecraft.core.Holder;

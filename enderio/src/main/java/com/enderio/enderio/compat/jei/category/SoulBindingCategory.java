@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.soul.Soul;
@@ -6,8 +6,8 @@ import com.enderio.enderio.api.soul.SoulBoundUtils;
 import com.enderio.enderio.client.content.machines.gui.screen.SoulBinderScreen;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.RecipeUtil;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.RecipeUtil;
 import com.enderio.enderio.content.machines.soul_binder.SoulBindingRecipe;
 import com.enderio.enderio.content.tools.vials.SoulVialItem;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;

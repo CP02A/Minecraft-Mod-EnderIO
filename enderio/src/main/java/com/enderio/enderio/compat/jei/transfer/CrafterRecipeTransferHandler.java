@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
+package com.enderio.enderio.compat.jei.transfer;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.content.storage.crafter.CrafterMenu;

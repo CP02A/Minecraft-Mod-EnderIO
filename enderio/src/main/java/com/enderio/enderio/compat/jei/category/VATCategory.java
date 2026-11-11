@@ -1,10 +1,10 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.VatScreen;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
 import com.enderio.enderio.content.machines.vat.FermentingRecipe;
 import com.enderio.enderio.content.machines.vat.VatBlockEntity;
 import com.enderio.enderio.foundation.datamap.VatReagent;

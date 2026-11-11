@@ -1,10 +1,10 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.category;
+package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.EnchanterScreen;
 import com.enderio.enderio.compat.jei.JEILang;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.MachineRecipeCategory;
-import com.enderio.enderio.compat.jei_machines_to_merge.util.WrappedEnchanterRecipe;
+import com.enderio.enderio.compat.jei.util.MachineRecipeCategory;
+import com.enderio.enderio.compat.jei.util.WrappedEnchanterRecipe;
 import com.enderio.enderio.init.EIOBlocks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;

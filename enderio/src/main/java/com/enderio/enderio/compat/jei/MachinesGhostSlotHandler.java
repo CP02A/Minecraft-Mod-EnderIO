@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.jei_machines_to_merge;
+package com.enderio.enderio.compat.jei;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.client.content.machines.gui.screen.base.MachineScreen;

@@ -1,7 +1,7 @@
-package com.enderio.enderio.compat.jei_machines_to_merge.transfer;
+package com.enderio.enderio.compat.jei.transfer;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import com.enderio.enderio.compat.jei_machines_to_merge.category.TankCategory;
+import com.enderio.enderio.compat.jei.category.TankCategory;
 import com.enderio.enderio.content.storage.fluid_tank.FluidTankMenu;
 import com.enderio.enderio.content.storage.fluid_tank.TankRecipe;
 import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPacket;
