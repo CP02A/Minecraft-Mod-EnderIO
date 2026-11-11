@@ -28,11 +28,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.UnaryOperator;
+import java.util.function.Consumer;
 
 public class EIODataComponents {
     private static final DeferredRegister<DataComponentType<?>> DATA_COMPONENT_TYPES = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, EnderIO.MOD_ID);
@@ -151,7 +151,7 @@ public class EIODataComponents {
 
     // endregion
 
-    public static void register(IEventBus bus) {
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
         // Remap entity to soul
         DATA_COMPONENT_TYPES.addAlias(EnderIO.rl("stored_entity"), EnderIO.rl("soul"));
         DATA_COMPONENT_TYPES.addAlias(EnderIO.rl("entity_filter"), EnderIO.rl("soul_filter"));
@@ -166,7 +166,7 @@ public class EIODataComponents {
         DATA_COMPONENT_TYPES.addAlias(EnderIO.rl("redstone_xnor_filter"), EnderIO.rl("redstone_filter_double_channel"));
         DATA_COMPONENT_TYPES.addAlias(EnderIO.rl("redstone_xor_filter"), EnderIO.rl("redstone_filter_double_channel"));
 
-        DATA_COMPONENT_TYPES.register(bus);
+        registrar.accept(DATA_COMPONENT_TYPES);
     }
 
     // Creates the object immediately to ensure we can use it for item creation.

@@ -35,10 +35,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemLore;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.List;
+import java.util.function.Consumer;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @SuppressWarnings("unused")
 public class EIOItems {
@@ -298,7 +299,7 @@ public class EIOItems {
             .component(DataComponents.LORE, new ItemLore(List.of(lore))));
     }
 
-    public static void register(IEventBus bus) {
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
         // Unified soul vials
         ITEMS.addAlias(EnderIO.rl("empty_soul_vial"), SOUL_VIAL.getId());
         ITEMS.addAlias(EnderIO.rl("filled_soul_vial"), SOUL_VIAL.getId());
@@ -314,6 +315,6 @@ public class EIOItems {
         ITEMS.addAlias(EnderIO.rl("copper_alloy_nugget"), CONDUCTIVE_ALLOY_NUGGET.getId());
         ITEMS.addAlias(EnderIO.rl("copper_alloy_grinding_ball"), CONDUCTIVE_ALLOY_BALL.getId());
 
-        ITEMS.register(bus);
+        registrar.accept(ITEMS);
     }
 }

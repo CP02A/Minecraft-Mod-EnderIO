@@ -14,13 +14,13 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 public class EIOAttachments {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister
@@ -68,9 +68,9 @@ public class EIOAttachments {
         return RedstoneControl.CODEC.parse(NbtOps.INSTANCE, legacyValue).result();
     }
 
-    public static void register(IEventBus bus) {
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
         ATTACHMENT_TYPES.register("fire_crafting_manager", () -> FireCraftingManager.ATTACHMENT_TYPE);
 
-        ATTACHMENT_TYPES.register(bus);
+        registrar.accept(ATTACHMENT_TYPES);
     }
 }

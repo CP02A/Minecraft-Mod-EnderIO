@@ -79,10 +79,15 @@ public class FluidDeferredRegister {
     }
 
     public void register(IEventBus bus) {
-        fluidTypes.register(bus);
-        fluids.register(bus);
-        blocks.register(bus);
-        items.register(bus);
+        registers().forEach(register -> register.register(bus));
+    }
+
+    /**
+     * @return the underlying deferred registers in registration order (fluid types, fluids, blocks, items), for
+     *         loader-neutral registration.
+     */
+    public List<DeferredRegister<?>> registers() {
+        return List.of(fluidTypes, fluids, blocks, items);
     }
 
     public class Builder {

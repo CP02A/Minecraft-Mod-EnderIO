@@ -1,5 +1,6 @@
 package com.enderio.enderio.init;
 
+import com.enderio.core.platform.Services;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.recipes.RecipeTypeSerializerPair;
 import com.enderio.core.common.recipes.WrappedShapedRecipe;
@@ -19,13 +20,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 public class EIORecipes {
 
@@ -67,12 +67,12 @@ public class EIORecipes {
         return new RecipeTypeSerializerPair<>(type, serializer);
     }
 
-    public static void register(IEventBus bus) {
-        RECIPE_TYPES.register(bus);
-        RECIPE_SERIALIZERS.register(bus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(RECIPE_TYPES);
+        registrar.accept(RECIPE_SERIALIZERS);
 
         // Clients no longer receive recipes by default. Machine GUIs and JEI need ours.
-        bus.addListener(FMLCommonSetupEvent.class, event -> RecipeLookup.syncToClients(
+        Services.EVENTS.onCommonSetup(() -> RecipeLookup.syncToClients(
             RECIPE_TYPES.getEntries().stream().map(DeferredHolder::get).toArray(RecipeType<?>[]::new)));
     }
 }

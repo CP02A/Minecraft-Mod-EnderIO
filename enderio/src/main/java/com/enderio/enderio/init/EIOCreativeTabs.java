@@ -8,18 +8,18 @@ import com.enderio.enderio.content.tools.vials.SoulVialItem;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import java.util.function.Consumer;
 
 public class EIOCreativeTabs {
     private static final List<Predicate<Item>> EXCLUSIONS_PREDICATE = List.of(
@@ -42,19 +42,21 @@ public class EIOCreativeTabs {
             })
             .build());
 
-    public static void register(IEventBus bus) {
-        CREATIVE_MODE_TABS.register(bus);
-        bus.addListener(EIOCreativeTabs::addToExistingTabs);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(CREATIVE_MODE_TABS);
     }
 
-    private static void addToExistingTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COLORED_BLOCKS) {
+    /**
+     * Adds Ender IO items to vanilla tabs. Called by the loader's creative tab contents hook.
+     */
+    public static void addToExistingTabs(ResourceKey<CreativeModeTab> tabKey, CreativeModeTab.Output event) {
+        if (tabKey == CreativeModeTabs.COLORED_BLOCKS) {
             for (var glassSet : EIOBlocks.GLASS_BLOCKS.values()) {
                 for (var glassBlock : glassSet.getAllBlocks().toList()) {
                     event.accept(glassBlock, CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
                 }
             }
-        } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+        } else if (tabKey == CreativeModeTabs.INGREDIENTS) {
             // TODO: Finish this list
             event.acceptAll(Stream
                 .of(EIOItems.CONDUCTIVE_ALLOY_INGOT, EIOItems.ENERGETIC_ALLOY_INGOT, EIOItems.VIBRANT_ALLOY_INGOT, EIOItems.REDSTONE_ALLOY_INGOT,
