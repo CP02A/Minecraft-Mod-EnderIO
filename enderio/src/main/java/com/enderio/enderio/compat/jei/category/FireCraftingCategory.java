@@ -21,12 +21,25 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+
+import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderState;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Quaternionf;
+import org.joml.Vector2f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +53,19 @@ public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<
             "fire_crafting", FireCraftingRecipe.class);
 
     private static final Identifier BG_LOCATION = EnderIO.rl("textures/gui/jei_infinity.png");
+
+    // The black scene box in the background texture, and how the block is shown in it (like the 1.21 Patchouli-style
+    // scene: 20 px per block, seen from 30 degrees above at 45 degrees).
+    private static final int SCENE_X0 = 5;
+    private static final int SCENE_Y0 = 5;
+    private static final int SCENE_X1 = 57;
+    private static final int SCENE_Y1 = 58;
+    private static final float SCENE_SCALE = 20f;
+    // Rotate 180 degrees around Z first: GUI y points down, world y up.
+    private static final Quaternionf SCENE_ROTATION = Axis.ZP.rotation((float) Math.PI)
+            .mul(Axis.XN.rotationDegrees(30f))
+            .mul(Axis.YP.rotationDegrees(45f));
+    private static final int[] NO_TINTS = new int[0];
 
     private final IDrawable background;
     private final IDrawable icon;
@@ -144,9 +170,6 @@ public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<
     @Override
     protected void drawExtras(RecipeHolder<FireCraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
             GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
-        // TODO(26.3): The 1.21.1 version rendered the base block and fire as a 3D scene (Patchouli-style).
-        //  Block rendering in GUIs now goes through the picture-in-picture render state system; until that is
-        //  ported, show the base block as an enlarged item, alternating with a fire charge for the fire.
         List<Block> blocks = recipe.value().getAllBaseBlocks();
         if (blocks.isEmpty()) {
             return;
@@ -154,12 +177,33 @@ public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<
 
         Block block = blocks.get(timer.getValue() % blocks.size());
 
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(16, 26);
-        guiGraphics.pose().scale(2f, 2f);
-        guiGraphics.fakeItem(new ItemStack(block), 0, 0);
-        guiGraphics.pose().popMatrix();
+        // The base block with fire on top, as a small 3D scene in the black box of the background. GUI block rendering
+        // goes through a picture-in-picture render state since 26.x; its corners are absolute screen positions.
+        List<BlockSceneRenderState.Element> elements = new ArrayList<>(2);
+        addBlock(elements, block.defaultBlockState(), new Vector3f(-0.5f, -1f, -0.5f));
+        addBlock(elements, Blocks.FIRE.defaultBlockState(), new Vector3f(-0.5f, 0f, -0.5f));
 
-        guiGraphics.fakeItem(new ItemStack(Items.FIRE_CHARGE), 24, 10);
+        Vector2f topLeft = guiGraphics.pose().transformPosition(SCENE_X0, SCENE_Y0, new Vector2f());
+        Vector2f bottomRight = guiGraphics.pose().transformPosition(SCENE_X1, SCENE_Y1, new Vector2f());
+        guiGraphics.submitPictureInPictureRenderState(new BlockSceneRenderState(elements, new Quaternionf(SCENE_ROTATION),
+                Math.round(topLeft.x), Math.round(topLeft.y), Math.round(bottomRight.x), Math.round(bottomRight.y),
+                SCENE_SCALE, guiGraphics.peekScissorStack()));
+    }
+
+    private static void addBlock(List<BlockSceneRenderState.Element> output, BlockState state, Vector3f offset) {
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        model.collectParts(RandomSource.create(42L), parts);
+        if (parts.isEmpty()) {
+            return;
+        }
+
+        output.add((poseStack, collector, camera) -> {
+            poseStack.pushPose();
+            poseStack.translate(offset.x(), offset.y(), offset.z());
+            collector.submitMultiLayerBlockModel(poseStack, parts, false, NO_TINTS, LightCoordsUtil.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
+        });
     }
 }

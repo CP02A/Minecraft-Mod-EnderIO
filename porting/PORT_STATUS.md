@@ -118,8 +118,8 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   up to `Slot#getMaxStackSize(stack)`, one inventory stack may feed several recipe slots, and the source slot is
   marked changed. **Verified at runtime** by the `jei` screenshot scenario (VAT incl. "max" top-up, weather obelisk,
   fluid tank empty/fill recipes).
-- **Stubbed:** Fire crafting category's 3D block+fire scene is replaced by an enlarged item icon (TODO(26.3): needs
-  picture-in-picture block rendering).
+- Fire crafting category: the 3D base block + fire scene is drawn through the `BlockSceneRenderState`
+  picture-in-picture (corners mapped through the JEI pose to screen positions), checked in `jei_fire_crafting.png`.
 - **Runtime check (screenshot scenario `jei`, see docs/testing.md):** JEI starts on world join; all ten Ender IO
   categories are registered and their recipe counts equal the server's: alloy smelting 120 (43 recipes + 77 converted
   smelting recipes), enchanter 108 (36 recipes, one entry per level), fire crafting 2, SAG milling 71 (86 in datagen,
