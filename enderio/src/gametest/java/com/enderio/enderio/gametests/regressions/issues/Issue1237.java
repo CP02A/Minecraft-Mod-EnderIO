@@ -1,11 +1,12 @@
 package com.enderio.enderio.gametests.regressions.issues;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitConnectionConfig;
 import com.enderio.enderio.gametests.conduits.ConduitGameTestHelper;
 import com.enderio.enderio.init.EIOConduits;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
@@ -67,7 +68,7 @@ public class Issue1237 {
                     boolean isExtended = pistonState.getValue(PistonBaseBlock.EXTENDED);
                     
                     if (!isExtended) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Piston should extend when redstone conduit transmits signal");
                     }
                 })

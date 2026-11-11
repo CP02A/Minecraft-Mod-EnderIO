@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.regressions.issues;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduit;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitConnectionConfig;
 import com.enderio.enderio.gametests.conduits.ConduitGameTestHelper;
@@ -7,7 +8,7 @@ import com.enderio.enderio.init.EIOConduits;
 import com.enderio.enderio.init.EIOItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -101,7 +102,7 @@ public class Issue1190 {
                     boolean isLit = lampState.getValue(RedstoneLampBlock.LIT);
                     
                     if (!isLit) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Redstone lamp should be lit when AND filter receives signals on both GREEN and BROWN channels. " +
                             "This indicates the AND filter is not working correctly.");
                     }
@@ -176,7 +177,7 @@ public class Issue1190 {
                     boolean isLit = lampState.getValue(RedstoneLampBlock.LIT);
                     
                     if (isLit) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Redstone lamp should NOT be lit when NAND filter receives signals on both GREEN and BROWN channels. " +
                             "NAND should output 0 when both inputs are active. This indicates the NAND filter is not working correctly.");
                     }

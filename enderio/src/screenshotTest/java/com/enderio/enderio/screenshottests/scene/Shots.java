@@ -1,0 +1,105 @@
+package com.enderio.enderio.screenshottests.scene;
+
+import com.enderio.enderio.screenshottests.api.ClientTestContext;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Locale;
+
+/**
+ * Client-side helpers shared by the scenarios: deterministic world/client settings, camera placement, HUD and screens.
+ * Only vanilla API and commands, so every loader behaves the same.
+ */
+public final class Shots {
+
+    private static final double EYE_HEIGHT = 1.62;
+
+    private Shots() {
+    }
+
+    /** Fixed time, weather and rules for the whole run. Call once after the world is open. */
+    public static void prepareWorld(ClientTestContext context) {
+        context.runCommand("gamerule advance_time false");
+        context.runCommand("gamerule advance_weather false");
+        context.runCommand("gamerule spawn_mobs false");
+        context.runCommand("gamerule random_tick_speed 0");
+        context.runCommand("gamerule send_command_feedback false");
+        context.runCommand("difficulty peaceful");
+        context.runCommand("time set 6000");
+        context.runCommand("weather clear");
+        context.runCommand("kill @e[type=!player]");
+
+        context.runOnClient(Shots::applyClientOptions);
+    }
+
+    /** Client options that affect how screenshots look. Also written to options.txt by Gradle before the run. */
+    public static void applyClientOptions(Minecraft minecraft) {
+        var options = minecraft.options;
+        options.pauseOnLostFocus = false;
+        options.onboardAccessibility = false;
+        options.fov().set(70);
+        options.guiScale().set(2);
+        options.bobView().set(false);
+        options.cloudStatus().set(CloudStatus.OFF);
+        options.particles().set(ParticleStatus.MINIMAL);
+        options.chunkSectionFadeInTime().set(0.0);
+        options.entityShadows().set(false);
+    }
+
+    /**
+     * Moves the player so the camera (eyes) is at {@code eye} looking at {@code target}.
+     *
+     * @param gameMode {@code spectator} for scene shots (no hand, no collisions), {@code creative} when the hand or
+     *                 block interaction is needed.
+     */
+    public static void camera(ClientTestContext context, Vec3 eye, Vec3 target, String gameMode) {
+        Vec3 d = target.subtract(eye);
+        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
+
+        context.runCommand("gamemode " + gameMode + " @a");
+        context.runCommand(String.format(Locale.ROOT, "tp @a %.3f %.3f %.3f %.2f %.2f", eye.x, eye.y - EYE_HEIGHT, eye.z, yaw, pitch));
+        context.waitFor(mc -> mc.player != null && mc.player.position().distanceToSqr(eye.x, eye.y - EYE_HEIGHT, eye.z) < 0.01
+            && Math.abs(mc.player.getXRot() - pitch) < 0.5f, 100, "camera at " + eye);
+        context.waitTicks(2);
+    }
+
+    public static void hud(ClientTestContext context, boolean visible) {
+        context.runOnClient(mc -> {
+            if (mc.gui.hud.isHidden() == visible) {
+                mc.gui.hud.toggle();
+            }
+
+            mc.gui.hud.getChat().clearMessages(false);
+        });
+    }
+
+    /** Right-clicks a block with an empty hand (like a player) and waits for its container screen. */
+    public static void openBlockScreen(ClientTestContext context, BlockPos pos, Direction face) {
+        context.runOnClient(mc -> {
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        });
+        context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 100, "container screen for " + pos);
+        context.waitTicks(5);
+    }
+
+    public static void closeScreen(ClientTestContext context) {
+        context.runOnClient(mc -> {
+            if (mc.player != null && mc.gui.screen() instanceof AbstractContainerScreen<?>) {
+                mc.player.closeContainer();
+            } else {
+                mc.gui.setScreen(null);
+            }
+        });
+        context.waitFor(mc -> mc.gui.screen() == null, 100, "screen closed");
+    }
+}

@@ -7,6 +7,15 @@ plugins {
 
 println("Building Ender IO version ${project.version}")
 
+// Client screenshot tests (see docs/testing.md)
+val screenshotRunDir = project.file("run/screenshot-tests")
+val screenshotOutputDir = project.layout.buildDirectory.dir("screenshots").get().asFile
+val screenshotReferenceDir = project.file("src/screenshotTest/resources/references")
+// -PupdateScreenshotReferences: overwrite the reference images with this run's screenshots
+val updateScreenshotReferences = project.hasProperty("updateScreenshotReferences")
+// -PscreenshotTests=machines,conduits: only run these scenarios
+val screenshotTestFilter = (project.findProperty("screenshotTests") as String?) ?: ""
+
 
 sourceSets {
     main {
@@ -28,6 +37,20 @@ sourceSets {
     create("gametest") {
         compileClasspath += sourceSets.main.get().output
         //runtimeClasspath += configurations.getByName("gametestLocalRuntime")
+    }
+
+    // Screenshot checks (missing textures, reference images, log scan). Plain Java, no Minecraft or loader classes,
+    // so they can be unit tested on their own and reused to verify the Fabric client run.
+    val screenshotCheck = create("screenshotCheck")
+
+    create("screenshotCheckTest") {
+        compileClasspath += screenshotCheck.output
+        runtimeClasspath += screenshotCheck.output
+    }
+
+    // Client screenshot test harness (test-only mod "enderio_screenshot_tests").
+    create("screenshotTest") {
+        compileClasspath += sourceSets.main.get().output + screenshotCheck.output
     }
 }
 
@@ -79,6 +102,15 @@ configurations {
     }
     val gametestAnnotationProcessor by getting {
         extendsFrom(annotationProcessor.get())
+    }
+    val screenshotTestImplementation by getting {
+        extendsFrom(implementation.get())
+    }
+    val screenshotTestCompileOnly by getting {
+        extendsFrom(compileOnly.get())
+    }
+    val screenshotTestRuntimeOnly by getting {
+        extendsFrom(runtimeOnly.get())
     }
 }
 
@@ -182,6 +214,12 @@ dependencies {
     localRuntime(libs.neoforgeTestFramework) {
         isTransitive = false
     }
+
+    // Unit tests of the screenshot checks
+    val screenshotCheckTestImplementation by configurations.getting
+    val screenshotCheckTestRuntimeOnly by configurations.getting
+    screenshotCheckTestImplementation(libs.junitJupiter)
+    screenshotCheckTestRuntimeOnly(libs.junitPlatformLauncher)
 }
 
 neoForge {
@@ -196,6 +234,7 @@ neoForge {
 
     addModdingDependenciesTo(sourceSets.getByName("datagen"))
     addModdingDependenciesTo(sourceSets.getByName("gametest"))
+    addModdingDependenciesTo(sourceSets.getByName("screenshotTest"))
 
     val modEnderio by mods.creating {
         sourceSet(sourceSets.getByName("datagen"))
@@ -204,6 +243,11 @@ neoForge {
 
     val modEnderioGametests by mods.creating {
         sourceSet(sourceSets.getByName("gametest"))
+    }
+
+    val modEnderioScreenshotTests by mods.creating {
+        sourceSet(sourceSets.getByName("screenshotTest"))
+        sourceSet(sourceSets.getByName("screenshotCheck"))
     }
 
     runs {
@@ -253,6 +297,25 @@ neoForge {
             client()
             loadedMods = listOf(modEnderio, modEnderioGametests)
         }
+
+        // Boots the real client, builds a scene in a fresh superflat world, takes screenshots and exits.
+        // `./gradlew :enderio:runClientScreenshotTests` (see docs/testing.md).
+        val clientScreenshotTests by creating {
+            client()
+            loadedMods = listOf(modEnderio, modEnderioScreenshotTests)
+            sourceSet = sourceSets["screenshotTest"]
+            gameDirectory = screenshotRunDir
+
+            systemProperty("enderio.screenshots.run", "true")
+            systemProperty("enderio.screenshots.output", screenshotOutputDir.absolutePath)
+            systemProperty("enderio.screenshots.references", screenshotReferenceDir.absolutePath)
+            systemProperty("enderio.screenshots.update_references", updateScreenshotReferences.toString())
+            systemProperty("enderio.screenshots.filter", screenshotTestFilter)
+            // The checks use java.awt image classes only; never open an AWT window next to GLFW.
+            systemProperty("java.awt.headless", "true")
+            // Fixed window size so screenshots are comparable with the references.
+            programArguments.addAll("--width", "854", "--height", "480")
+        }
     }
 
     unitTest {
@@ -298,6 +361,84 @@ tasks {
         jvmArgs("-javaagent:${mockitoAgent.asPath}")
     }
 }
+
+tasks.named<CheckJarPackagesTask>("checkJarPackages") {
+    // EnderCore and graphlib are nested jars (Jar-in-Jar), not classes, so only Ender IO's own package is allowed.
+    allowedPackages.set(listOf("com.enderio.enderio"))
+}
+
+// region Screenshot tests
+
+val screenshotCheckTest = tasks.register<Test>("screenshotCheckTest") {
+    group = "verification"
+    description = "Unit tests for the screenshot checks (plain Java, runs without Minecraft)."
+    val sourceSet = sourceSets["screenshotCheckTest"]
+    testClassesDirs = sourceSet.output.classesDirs
+    classpath = sourceSet.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty("java.awt.headless", "true")
+}
+
+tasks.named("check") {
+    dependsOn(screenshotCheckTest)
+}
+
+val checkScreenshots = tasks.register<JavaExec>("checkScreenshots") {
+    group = "verification"
+    description = "Verifies the screenshots of the last client screenshot run (missing textures, references, game log)."
+    classpath = sourceSets["screenshotCheck"].runtimeClasspath
+    mainClass = "com.enderio.enderio.screenshottests.check.ScreenshotVerifier"
+    systemProperty("java.awt.headless", "true")
+
+    val verifierArgs = mutableListOf(
+        "--screenshots", screenshotOutputDir.absolutePath,
+        "--references", screenshotReferenceDir.absolutePath,
+        "--require-run-result",
+        "--log", File(screenshotRunDir, "logs/latest.log").absolutePath,
+        "--junit", layout.buildDirectory.file("test-results/clientScreenshotTests/TEST-screenshots.xml").get().asFile.absolutePath,
+    )
+    if (updateScreenshotReferences) {
+        verifierArgs += "--update-references"
+    }
+    args(verifierArgs)
+}
+
+tasks.matching { it.name == "runClientScreenshotTests" }.configureEach {
+    val outputDir = screenshotOutputDir
+    val runDir = screenshotRunDir
+    doFirst {
+        // Every run starts from scratch: no old screenshots, no old world.
+        outputDir.deleteRecursively()
+        File(runDir, "saves/enderio_screenshot_tests").deleteRecursively()
+        runDir.mkdirs()
+        // Fixed client options for comparable screenshots. The harness sets the important ones again at runtime;
+        // this file mostly skips the first-launch screens.
+        File(runDir, "options.txt").writeText(
+            listOf(
+                "onboardAccessibility:false",
+                "skipMultiplayerWarning:true",
+                "joinedFirstServer:true",
+                "tutorialStep:none",
+                "pauseOnLostFocus:false",
+                "narrator:0",
+                "fov:0.0",
+                "guiScale:2",
+                "renderDistance:6",
+                "simulationDistance:6",
+                "renderClouds:\"false\"",
+                "bobView:false",
+                "maxFps:60",
+                "enableVsync:false",
+                "fullscreen:false",
+                "soundCategory_master:0.0",
+                "soundCategory_music:0.0",
+            ).joinToString("\n", postfix = "\n")
+        )
+    }
+    finalizedBy(checkScreenshots)
+}
+
+// endregion
 
 tasks.named<Jar>("jar") {
     // FIXME: Temporary - shipping datagen classes with build again for Endergy.
