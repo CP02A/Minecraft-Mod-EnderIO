@@ -9,7 +9,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import java.util.Optional;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.loot.AddTableLootModifier;
@@ -29,8 +33,9 @@ public class EIOLootModifiersProvider extends GlobalLootModifierProvider {
         // TODO: NEO-PORT: neoforge:global_loot_modifiers file gets overwritten when
         // armory is enabled.
 
-        add("broken_spawner", new BrokenSpawnerLootModifier(new LootItemCondition[] {
-                LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.SPAWNER).build() }));
+        add("broken_spawner", new BrokenSpawnerLootModifier(
+            Optional.of(Holder.direct(MatchBlock.blockMatches(BuiltInRegistries.BLOCK, Blocks.SPAWNER).build())),
+            IGlobalLootModifier.DEFAULT_PRIORITY));
 
         // TODO: Rarer loot, like nether and ancient city.
         // Can wait until a further balance pass, maybe once we have tools and armor in.
@@ -58,7 +63,8 @@ public class EIOLootModifiersProvider extends GlobalLootModifierProvider {
                 .toArray(LootTableIdCondition.Builder[]::new);
         add(modifierName,
                 new AddTableLootModifier(
-                        new LootItemCondition[] { AnyOfCondition.anyOf(mappedTargetConditions).build() },
+                        Optional.of(Holder.direct(AnyOfCondition.anyOf(mappedTargetConditions).build())),
+                        IGlobalLootModifier.DEFAULT_PRIORITY,
                         ResourceKey.create(Registries.LOOT_TABLE, EnderIO.rl("chests/" + modifierName))));
     }
 }

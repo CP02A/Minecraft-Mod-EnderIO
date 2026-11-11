@@ -20,7 +20,7 @@ import net.minecraft.world.item.Items;
 
 public class GlassRecipeProvider extends SubRecipeProvider {
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         for (GlassBlocks glassBlocks : EIOBlocks.GLASS_BLOCKS.values()) {
             recolor(glassBlocks, recipeOutput);
             if (glassBlocks.getGlassIdentifier().collisionPredicate() == GlassCollisionPredicate.NONE) {
@@ -33,19 +33,19 @@ public class GlassRecipeProvider extends SubRecipeProvider {
         }
     }
 
-    private static void recolor(GlassBlocks blocks, RecipeOutput recipeOutput) {
+    private void recolor(GlassBlocks blocks, RecipeOutput recipeOutput) {
         for (DyeColor color: DyeColor.values()) {
-            ShapelessRecipeBuilder builder = ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, blocks.COLORS.get(color).get(), 8);
+            ShapelessRecipeBuilder builder = shapeless(RecipeCategory.BUILDING_BLOCKS, blocks.COLORS.get(color).get(), 8);
             for (int i = 0; i < 8; i++) {
                 builder.requires(EIOTags.Items.GLASS_TAGS.get(blocks.getGlassIdentifier()));
             }
             builder.requires(color.getTag())
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(blocks.CLEAR.get()))
-                .save(recipeOutput, EnderIO.rl("recolor_" + BuiltInRegistries.BLOCK.getKey(blocks.COLORS.get(color).get()).getPath()));
+                .save(recipeOutput, recipeKey(EnderIO.rl("recolor_" + BuiltInRegistries.BLOCK.getKey(blocks.COLORS.get(color).get()).getPath())));
         }
     }
 
-    private static void addCollisionToken(GlassBlocks blocks, Item token, RecipeOutput recipeOutput) {
+    private void addCollisionToken(GlassBlocks blocks, Item token, RecipeOutput recipeOutput) {
         GlassCollisionPredicate collision = GlassCollisionPredicate.fromToken(token);
         if (collision == null) {
             return;
@@ -53,17 +53,17 @@ public class GlassRecipeProvider extends SubRecipeProvider {
 
         var output = EIOBlocks.GLASS_BLOCKS.get(blocks.getGlassIdentifier().withCollision(collision)).CLEAR.get();
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, output, 8)
+        shaped(RecipeCategory.BUILDING_BLOCKS, output, 8)
             .define('G', blocks.CLEAR.get())
             .define('T', token)
             .pattern("GGG")
             .pattern("GTG")
             .pattern("GGG")
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(token))
-            .save(recipeOutput, EnderIO.rl("collision_token_" + BuiltInRegistries.BLOCK.getKey(output).getPath()));
+            .save(recipeOutput, recipeKey(EnderIO.rl("collision_token_" + BuiltInRegistries.BLOCK.getKey(output).getPath())));
 
     }
-    private static void invert(GlassBlocks blocks, RecipeOutput recipeOutput) {
+    private void invert(GlassBlocks blocks, RecipeOutput recipeOutput) {
         var collision = GlassCollisionPredicate.invert(blocks.getGlassIdentifier().collisionPredicate());
         if (collision == GlassCollisionPredicate.NONE) {
             return;
@@ -71,13 +71,13 @@ public class GlassRecipeProvider extends SubRecipeProvider {
 
         var output = EIOBlocks.GLASS_BLOCKS.get(blocks.getGlassIdentifier().withCollision(collision)).CLEAR.get();
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, output, 8)
+        shaped(RecipeCategory.BUILDING_BLOCKS, output, 8)
             .define('G', blocks.CLEAR.get())
             .define('T', Items.REDSTONE_TORCH)
             .pattern("GGG")
             .pattern("GTG")
             .pattern("GGG")
             .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(blocks.CLEAR.get()))
-            .save(recipeOutput, EnderIO.rl("invert_" + BuiltInRegistries.BLOCK.getKey(output).getPath()));
+            .save(recipeOutput, recipeKey(EnderIO.rl("invert_" + BuiltInRegistries.BLOCK.getKey(output).getPath())));
     }
 }

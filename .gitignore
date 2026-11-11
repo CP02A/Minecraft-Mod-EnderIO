@@ -34,3 +34,4 @@ forge*changelog.txt
 
 .vscode/
 porting/eio_err.txt
+porting/dg_err.txt

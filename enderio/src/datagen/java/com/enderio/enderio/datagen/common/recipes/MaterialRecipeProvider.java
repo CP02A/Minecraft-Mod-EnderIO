@@ -1,5 +1,7 @@
 package com.enderio.enderio.datagen.common.recipes;
 
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.CookingBookCategory;
 import com.enderio.core.data.recipe.SubRecipeProvider;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.foundation.tag.EIOTags;
@@ -25,7 +27,7 @@ import net.neoforged.neoforge.common.Tags;
 
 public class MaterialRecipeProvider extends SubRecipeProvider {
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
+    protected void buildRecipes(RecipeOutput recipeOutput) {
         addAlloys(recipeOutput);
         addIngots(recipeOutput);
         addCraftingComponents(recipeOutput);
@@ -36,14 +38,14 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
 
         // region Misc, to move
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, EIOItems.PHOTOVOLTAIC_COMPOSITE.get())
+        shapeless(RecipeCategory.MISC, EIOItems.PHOTOVOLTAIC_COMPOSITE.get())
                 .requires(EIOTags.Items.DUSTS_LAPIS)
                 .requires(EIOTags.Items.DUSTS_COAL)
                 .requires(EIOTags.Items.SILICON)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SILICON.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.INFINITY_ROD.get())
+        shaped(RecipeCategory.MISC, EIOItems.INFINITY_ROD.get())
                 .pattern(" NG")
                 .pattern("NSN")
                 .pattern("GN ")
@@ -54,7 +56,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.GRAINS_OF_INFINITY.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, EIOItems.SOUL_VIAL.get())
+        shaped(RecipeCategory.TOOLS, EIOItems.SOUL_VIAL.get())
                 .pattern(" S ")
                 .pattern("Q Q")
                 .pattern(" Q ")
@@ -64,7 +66,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.SOULARIUM_INGOT.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.REDSTONE_FILTER_BASE)
+        shaped(RecipeCategory.MISC, EIOItems.REDSTONE_FILTER_BASE)
                 .pattern("RPR")
                 .pattern("PIP")
                 .pattern("RPR")
@@ -75,7 +77,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.REDSTONE_ALLOY_INGOT))
                 .save(recipeOutput);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, EIOItems.ENDERIOS.get())
+        shapeless(RecipeCategory.FOOD, EIOItems.ENDERIOS.get())
                 .requires(Items.BOWL)
                 .requires(Items.MILK_BUCKET)
                 .requires(Items.WHEAT)
@@ -106,47 +108,41 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
     }
 
     private void addIngots(RecipeOutput recipeOutput) {
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, Items.IRON_INGOT, 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.IRON_INGOT, 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_IRON.get()))
-                .save(recipeOutput, EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, Items.IRON_INGOT, 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_IRON.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.IRON_INGOT, 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_IRON.get()))
-                .save(recipeOutput, EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.IRON_INGOT.getDescriptionId() + "_from_blasting")));
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, Items.GOLD_INGOT, 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.GOLD_INGOT, 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_GOLD.get()))
-                .save(recipeOutput, EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, Items.GOLD_INGOT, 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_GOLD.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.GOLD_INGOT, 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_GOLD.get()))
-                .save(recipeOutput, EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.GOLD_INGOT.getDescriptionId() + "_from_blasting")));
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, Items.COPPER_INGOT, 0,
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.COPPER_INGOT, 0,
                         200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_COPPER.get()))
-                .save(recipeOutput, EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, Items.COPPER_INGOT, 0,
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.POWDERED_COPPER.get()), RecipeCategory.MISC, CookingBookCategory.MISC, Items.COPPER_INGOT, 0,
                         100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.POWDERED_COPPER.get()))
-                .save(recipeOutput, EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(Items.COPPER_INGOT.getDescriptionId() + "_from_blasting")));
     }
 
     private void addCraftingComponents(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.CONDUIT_BINDER_COMPOSITE.get(), 8)
+        shaped(RecipeCategory.MISC, EIOItems.CONDUIT_BINDER_COMPOSITE.get(), 8)
                 .pattern("GCG")
                 .pattern("SGS")
                 .pattern("GCG")
@@ -158,23 +154,19 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                 .unlockedBy("has_ingredient_clay", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CLAY_BALL))
                 .save(recipeOutput);
 
-        SimpleCookingRecipeBuilder
-                .smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC,
-                        new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2), 0, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 200)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
-                .save(recipeOutput, EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_smelting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_smelting")));
 
-        SimpleCookingRecipeBuilder
-                .blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC,
-                        new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2), 0, 100)
+        SimpleCookingRecipeBuilder.blasting(Ingredient.of(EIOItems.CONDUIT_BINDER_COMPOSITE.get()), RecipeCategory.MISC, CookingBookCategory.MISC, ItemStackTemplate.fromNonEmptyStack(new ItemStack(EIOItems.CONDUIT_BINDER.get(), 2)), 0, 100)
                 .unlockedBy("has_ingredient",
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.CONDUIT_BINDER_COMPOSITE.get()))
-                .save(recipeOutput, EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_blasting"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(EIOItems.CONDUIT_BINDER.getId().getPath() + "_from_blasting")));
     }
 
     private void addCapacitors(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.BASIC_CAPACITOR.get())
+        shaped(RecipeCategory.MISC, EIOItems.BASIC_CAPACITOR.get())
                 .pattern(" NG")
                 .pattern("NIN")
                 .pattern("GN ")
@@ -185,7 +177,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.GRAINS_OF_INFINITY.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.DOUBLE_LAYER_CAPACITOR.get())
+        shaped(RecipeCategory.MISC, EIOItems.DOUBLE_LAYER_CAPACITOR.get())
                 .pattern(" I ")
                 .pattern("CDC")
                 .pattern(" I ")
@@ -196,7 +188,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.BASIC_CAPACITOR.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.OCTADIC_CAPACITOR.get())
+        shaped(RecipeCategory.MISC, EIOItems.OCTADIC_CAPACITOR.get())
                 .pattern(" I ")
                 .pattern("CGC")
                 .pattern(" I ")
@@ -209,7 +201,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
     }
 
     private void addCrystals(RecipeOutput recipeOutput) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.PULSATING_CRYSTAL.get())
+        shaped(RecipeCategory.MISC, EIOItems.PULSATING_CRYSTAL.get())
                 .pattern("PPP")
                 .pattern("PDP")
                 .pattern("PPP")
@@ -219,7 +211,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.PULSATING_ALLOY_NUGGET.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.VIBRANT_CRYSTAL.get())
+        shaped(RecipeCategory.MISC, EIOItems.VIBRANT_CRYSTAL.get())
                 .pattern("PPP")
                 .pattern("PDP")
                 .pattern("PPP")
@@ -229,7 +221,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
                         InventoryChangeTrigger.TriggerInstance.hasItems(EIOItems.VIBRANT_ALLOY_NUGGET.get()))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EIOItems.WEATHER_CRYSTAL.get())
+        shaped(RecipeCategory.MISC, EIOItems.WEATHER_CRYSTAL.get())
                 .pattern(" P ")
                 .pattern("VEV")
                 .pattern(" P ")
@@ -274,33 +266,33 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
     // region Helpers
 
     private void makeMaterialRecipes(RecipeOutput recipeOutput, Item ingot, Item nugget, Block block) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ingot, 9)
+        shapeless(RecipeCategory.MISC, ingot, 9)
                 .requires(block.asItem())
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(block.asItem()))
                 .save(recipeOutput);
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, nugget, 9)
+        shapeless(RecipeCategory.MISC, nugget, 9)
                 .requires(ingot)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ingot))
                 .save(recipeOutput);
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, block)
+        shaped(RecipeCategory.MISC, block)
                 .pattern("III")
                 .pattern("III")
                 .pattern("III")
                 .define('I', ingot)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(block.asItem()))
                 .save(recipeOutput);
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ingot)
+        shaped(RecipeCategory.MISC, ingot)
                 .pattern("NNN")
                 .pattern("NNN")
                 .pattern("NNN")
                 .define('N', nugget)
                 .unlockedBy("has_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ingot))
-                .save(recipeOutput, EnderIO.rl(nugget.getDescriptionId() + "_to_ingot"));
+                .save(recipeOutput, recipeKey(EnderIO.rl(nugget.getDescriptionId() + "_to_ingot")));
     }
 
     private void upgradeGear(RecipeOutput recipeOutput, Item resultGear, ItemLike inputGear, ItemLike cross,
             ItemLike corner) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, resultGear)
+        shaped(RecipeCategory.MISC, resultGear)
                 .pattern("NIN")
                 .pattern("IGI")
                 .pattern("NIN")
@@ -313,7 +305,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
 
     private void upgradeGear(RecipeOutput recipeOutput, Item resultGear, TagKey<Item> inputGear, ItemLike cross,
             ItemLike corner) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, resultGear)
+        shaped(RecipeCategory.MISC, resultGear)
                 .pattern("NIN")
                 .pattern("IGI")
                 .pattern("NIN")
@@ -326,7 +318,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
 
     private void upgradeGear(RecipeOutput recipeOutput, Item resultGear, ItemLike inputGear, TagKey<Item> cross,
             TagKey<Item> corner) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, resultGear)
+        shaped(RecipeCategory.MISC, resultGear)
                 .pattern("NIN")
                 .pattern("IGI")
                 .pattern("NIN")
@@ -338,7 +330,7 @@ public class MaterialRecipeProvider extends SubRecipeProvider {
     }
 
     private void grindingBall(RecipeOutput recipeOutput, Item result, TagKey<Item> input, ItemLike trigger) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result, 24)
+        shaped(RecipeCategory.MISC, result, 24)
                 .pattern(" I ")
                 .pattern("III")
                 .pattern(" I ")

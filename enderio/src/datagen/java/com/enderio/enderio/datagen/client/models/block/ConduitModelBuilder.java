@@ -1,17 +1,19 @@
 package com.enderio.enderio.datagen.client.models.block;
 
 import com.enderio.enderio.EnderIO;
-import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.client.model.generators.template.CustomLoaderBuilder;
 
-public class ConduitModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T> {
-
-    public static <T extends ModelBuilder<T>> ConduitModelBuilder<T> begin(T parent, ExistingFileHelper existingFileHelper) {
-        return new ConduitModelBuilder<>(parent, existingFileHelper);
+/**
+ * Writes {@code "loader": "enderio:conduit"} for the conduit bundle block model.
+ * TODO(26.3): Must match whatever the ported client registers for the conduit bundle model (owned by the client port).
+ */
+public class ConduitModelBuilder extends CustomLoaderBuilder {
+    public ConduitModelBuilder() {
+        super(EnderIO.rl("conduit"), false);
     }
 
-    protected ConduitModelBuilder(T parent, ExistingFileHelper existingFileHelper) {
-        super(EnderIO.rl("conduit"), parent, existingFileHelper, false);
+    @Override
+    protected CustomLoaderBuilder copyInternal() {
+        return new ConduitModelBuilder();
     }
 }

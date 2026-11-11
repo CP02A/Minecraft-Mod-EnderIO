@@ -12,8 +12,8 @@ import net.neoforged.neoforge.common.Tags;
 
 public class ArmoryRecipeProvider extends SubRecipeProvider {
     @Override
-    public void buildRecipes(RecipeOutput recipeOutput, HolderLookup.Provider registries) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, EIOItems.DARK_STEEL_SWORD.get())
+    protected void buildRecipes(RecipeOutput recipeOutput) {
+        shaped(RecipeCategory.COMBAT, EIOItems.DARK_STEEL_SWORD.get())
             .define('I', EIOTags.Items.INGOTS_DARK_STEEL)
             .define('S', Tags.Items.RODS_WOODEN)
             .pattern(" I ")
