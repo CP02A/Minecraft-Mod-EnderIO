@@ -1,13 +1,16 @@
 # Fabric port plan (Ender IO 26.3)
 
 Status: phases 0, 0b and 1 done (groundwork, dependency check, platform-service scaffolding). Phase 3 is done for
-endercore (shared code on platform services; 18 references left, all listed and justified, see section 9). Nothing is
-moved and no Fabric project exists yet. Read together with
+endercore (shared code on platform services; 18 references left, all listed and justified, see section 9).
+**endercore builds and launches on Fabric** (`endercore-fabric`, section 10): phase 5 for endercore, plus the
+endercore parts of phases 6 and 7 (all platform services implemented, transfer bridge game tests pass). Nothing is
+moved. Read together with
 `porting/PORT_STATUS.md` (NeoForge 26.3 port), `docs/Isolation-rules.md` (the eight isolation rules) and
 `docs/testing.md`.
 
-Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.20.0-alpha.28,
-MDG 2.0.148 (latest as of 2026-11-11, see section 6). 26.x is unobfuscated, so there is no Parchment, no intermediary remapping and no refmaps.
+Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Loom **1.19.4** (1.20.0-alpha.28
+needs Gradle 9.9; see section 10), MDG 2.0.148 (latest as of 2026-11-11, see section 6). 26.x is unobfuscated, so
+there is no Parchment, no intermediary remapping and no refmaps.
 
 ## 1. Decision: MultiLoader layout + a narrow import-rewrite shim
 
@@ -162,14 +165,14 @@ Adding an entry needs a reason: it must be a value type or a thin facade with no
 
 | Rule | Enforcement | Status |
 | --- | --- | --- |
-| 1. Mod-specific shim package | `RewriteShimImportsTask` (buildSrc) rewrites `net.neoforged.X` to `com.enderio.core.shim.neoforged.X` for allow-listed names only and fails on everything else. `checkJarPackages` on the Fabric jars fails on any class in `net.neoforged.*`. | Task + unit tests done; trial run on real sources done. |
-| 2. Relocate bundled libraries | GraphLib3 is Jar-in-Jar on NeoForge. On Fabric it is shaded and relocated to `com.enderio.enderio.shadow.graph3` (Shadow plugin `relocate`), so `checkJarPackages` passes without an exception. Team Reborn Energy is a mod with its own id, so it goes in as a nested jar via Loom `include`, which rule 8 allows. FCAP is a dependency, not bundled. | Plan. |
-| 3. No shared registry names | The shim registers nothing by default. If it ever must, use the `endercore_shim:` namespace through one helper that asserts the namespace. A Fabric game test `RegistryNamespaceTest` lists every registry entry and fails if `enderio`/`endercore` added one in `minecraft`, `c`, `neoforge`, `forge` or `fabric`. The Fabric jar excludes `data/neoforge/**`, and a jar resource check (extend `CheckJarPackagesTask` with `forbiddenResources`) fails if any is left. | Plan. |
-| 4. Injected interfaces / added members | `CheckInjectedInterfacesTask` (buildSrc) reads `fabric.mod.json` (`loom:injected_interfaces`, mixin configs) and the class files. It fails if a member added to a foreign class has no `enderio$` prefix and is not in `allowedMembers`, if a mixin field is not `@Unique`, or if a member clashes with one added by a reference jar (Fabric API bundle with its nested jars, Porting Lib, FCAP, other shims). Wired into the Fabric projects' `check` from their first commit. | Task skeleton + unit tests done. |
-| 5. Unobtrusive mixins | The same task fails on `@Overwrite`. Review rule: `@Inject`/`@ModifyExpressionValue`/`@WrapOperation` over `@Redirect`. Mixin config, class tweaker and nested jar ids are named `enderio`/`endercore` (no refmaps on 26.x). Next step: a `@Redirect` warning in the same task. | `@Overwrite` check done. |
-| 6. Standard Fabric APIs | Transfer API, Team Reborn Energy, `c:` tags (see section 2). Bridge game tests in both directions, as the matrix in `docs/testing.md`. | Plan. |
-| 7. Declared incompatibilities | `fabric.mod.json` gets `"breaks": { "connector": "*" }` (Sinytra Connector: the NeoForge build should be used there). A unit test in the Fabric project parses the generated `fabric.mod.json` and asserts the entry. | Plan. |
-| 8. Verify | `checkJarPackages` for the Fabric jars (allowed: `com.enderio.core` incl. shim, `com.enderio.enderio`). A `runCompatGameTestServer` run launches with Fabric API, FCAP, TR Energy, JEI, Jade, CC: Tweaked and Create Fly, and runs the bridge tests. **FCAP is the shim partner**: on Fabric it ships real `net.neoforged.fml.config.*` and `net.neoforged.neoforge.common.*` classes (and `net.minecraftforge.*`), which is exactly the collision rule 1 guards against. Create Fabric/Porting Lib and MineColonies have no Fabric 26.3 build (section 6); Create Fly (unofficial Create port) is a large co-load test but keeps everything in `com.zurrtum.create`. | Package check exists; launch test planned. |
+| 1. Mod-specific shim package | `RewriteShimImportsTask` (buildSrc) rewrites `net.neoforged.X` to `com.enderio.core.shim.neoforged.X` for allow-listed names only and fails on everything else. `checkJarPackages` on the Fabric jars fails on any class in `net.neoforged.*`. | **In use** by `endercore-fabric` (section 10); 4 compile stubs for deprecated bridges listed separately (`ShimAllowList.FABRIC_COMPILE_STUBS`). |
+| 2. Relocate bundled libraries | GraphLib3 is Jar-in-Jar on NeoForge. On Fabric it is shaded and relocated to `com.enderio.enderio.shadow.graph3` (Shadow plugin `relocate`), so `checkJarPackages` passes without an exception. Team Reborn Energy is a mod with its own id, so it goes in as a nested jar via Loom `include`, which rule 8 allows. FCAP is a dependency, not bundled. | TR Energy nested in `endercore-fabric` and declared in `checkJarPackages.allowedNestedJars`; GraphLib: plan (enderio). |
+| 3. No shared registry names | The shim registers nothing by default. If it ever must, use the `endercore_shim:` namespace through one helper that asserts the namespace. A Fabric game test `RegistryNamespaceTest` lists every registry entry and fails if `enderio`/`endercore` added one in `minecraft`, `c`, `neoforge`, `forge` or `fabric`. The Fabric jar excludes `data/neoforge/**`, and a jar resource check (extend `CheckJarPackagesTask` with `forbiddenResources`) fails if any is left. | Plan. endercore registers nothing outside `endercore:`; the game test mod uses `endercore_gametest:`. |
+| 4. Injected interfaces / added members | `CheckInjectedInterfacesTask` (buildSrc) reads `fabric.mod.json` (`loom:injected_interfaces`, mixin configs) and the class files. It fails if a member added to a foreign class has no `enderio$` prefix and is not in `allowedMembers`, if a mixin field is not `@Unique`, or if a member clashes with one added by a reference jar (Fabric API bundle with its nested jars, Porting Lib, FCAP, other shims). Wired into the Fabric projects' `check` from their first commit. | **In `endercore-fabric:check`** (prefix `endercore$`, references: Fabric API bundle, FCAP, TR Energy): 0 problems; one allowed member, `RecipeManager#recipeMap` (NeoForge's signature). |
+| 5. Unobtrusive mixins | The same task fails on `@Overwrite`. Review rule: `@Inject`/`@ModifyExpressionValue`/`@WrapOperation` over `@Redirect`. Mixin config, class tweaker and nested jar ids are named `enderio`/`endercore` (no refmaps on 26.x). Next step: a `@Redirect` warning in the same task. | `@Overwrite` check done; endercore's 4 mixins use `@Inject`/`@WrapOperation` with `endercore$` handlers, config `endercore.mixins.json`. |
+| 6. Standard Fabric APIs | Transfer API, Team Reborn Energy, `c:` tags (see section 2). Bridge game tests in both directions, as the matrix in `docs/testing.md`. | **Done for endercore**: 8 Fabric game tests pass (section 10). |
+| 7. Declared incompatibilities | `fabric.mod.json` gets `"breaks": { "connector": "*" }` (Sinytra Connector: the NeoForge build should be used there). A unit test in the Fabric project parses the generated `fabric.mod.json` and asserts the entry. | `breaks: {connector: *}` in endercore's `fabric.mod.json`; the unit test is still open. |
+| 8. Verify | `checkJarPackages` for the Fabric jars (allowed: `com.enderio.core` incl. shim, `com.enderio.enderio`). A `runCompatGameTestServer` run launches with Fabric API, FCAP, TR Energy, JEI, Jade, CC: Tweaked and Create Fly, and runs the bridge tests. **FCAP is the shim partner**: on Fabric it ships real `net.neoforged.fml.config.*` and `net.neoforged.neoforge.common.*` classes (and `net.minecraftforge.*`), which is exactly the collision rule 1 guards against. Create Fabric/Porting Lib and MineColonies have no Fabric 26.3 build (section 6); Create Fly (unofficial Create port) is a large co-load test but keeps everything in `com.zurrtum.create`. | `checkJarPackages` in `endercore-fabric:check` (286 classes, all in `com.enderio.core`); server launch with FCAP + TR Energy done; compat launch planned. |
 
 ## 4. Phases, effort and order
 
@@ -188,18 +191,21 @@ pass: **18 in 9 files** (section 9). | Phase 2 done for the touched package | 6�
 | | 3b capabilities: `TransferAdapters.find*` + registrar (56 files) | | 2 | |
 | | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 | |
 | | 3d datagen: `fabric:load_conditions`, no `neoforge:composite` in shared models | | 0.5 | |
-| 4 | Restructure into common/neoforge/fabric (git mv in one freeze window, history kept) + `checkCommonImports` in `check` | Phase 3 non-client done, all agent branches merged, short freeze agreed | 1.5 | NeoForge build/tests identical before and after |
-| 5 | Fabric bootstrap: Loom projects, `fabric.mod.json` (`breaks`), shim v1, rewrite wired, `checkJarPackages` + `checkInjectedInterfaces` in `check`; endercore-fabric launches | Phase 4 | 2 | `:endercore:fabric:check`, `runServer` boots |
-| 6 | Fabric common implementations: registries, networking, menus, config, attachments, data maps, loot, ingredients | Phase 5 | 3 | Fabric server boots with enderio, recipes load |
-| 7 | Transfer bridges (Transfer API items/fluids, TR Energy) + bridge game tests both directions | Phase 6 | 2.5 | test matrix from `docs/testing.md` passes |
+| 4 | Restructure into common/neoforge/fabric (git mv in one freeze window, history kept) + `checkCommonImports` in `check` | Phase 3 non-client done, all agent branches merged, short freeze agreed | 0.5, optional (section 10) | NeoForge build/tests identical before and after |
+| 5 | Fabric bootstrap: Loom projects, `fabric.mod.json` (`breaks`), shim v1, rewrite wired, `checkJarPackages` + `checkInjectedInterfaces` in `check`; endercore-fabric launches | ~~Phase 4~~ (not needed, see section 10) | **endercore done**; enderio 0.5 | `:endercore-fabric:check`, `runServer` boots |
+| 6 | Fabric common implementations: registries, networking, menus, config, attachments, data maps, loot, ingredients | Phase 5 | 2 (endercore's services done) | Fabric server boots with enderio, recipes load |
+| 7 | Transfer bridges (Transfer API items/fluids, TR Energy) + bridge game tests both directions | Phase 6 | 1 (bridges + 8 tests done; enderio exposures, conduits left) | test matrix from `docs/testing.md` passes |
 | 8 | Event hooks on Fabric (Fabric API events + prefixed mixins) and server game tests ported | Phase 6 | 3 | all shared server game tests pass on Fabric |
 | 9 | Fabric client: model loading (conduits, painted, facades), BE renderers, screens, HUD, keys, particles, fluids, item decorations | Phase 8 + NeoForge client rewrite done | 4–5 | client game test screenshots pass (same checks as NeoForge) |
 | 10 | Integrations on Fabric (JEI, Jade, CC:T, Trinkets Updated for the Curios slots) | Phase 9 | 2 | JEI categories open in client test |
 | 11 | Compat/launch tests (rule 8), CI jobs for Fabric, release packaging | Phase 10 | 1 | CI green, compat launch passes |
 
-**Total for Fabric after the NeoForge port: about 25–29 agent-sessions** (phases 3–11; phase 1 is done, phase 10 grew
-by 0.5 for the Curios-to-Trinkets-Updated adapter). The dependency check found no blocker, so the estimate does not
-change otherwise. Phase 3 (6–8) also
+**Total for Fabric after the NeoForge port: about 20–24 agent-sessions** (phases 3–11; was 25–29 before
+`endercore-fabric`). The first Fabric artifact took one session and confirmed the hybrid approach: the shared endercore
+sources compiled on Fabric after 4 tiny shared fixes, 5 client exclusions and 4 compile stubs. Savings: phase 4 is
+optional (the copy-and-rewrite build works on the current layout), phase 5 is done for endercore, and phases 6 and 7
+are done for endercore's services and bridges. Unchanged: phase 3 for enderio (the biggest block), the event hooks
+(phase 8) and the client (phase 9). Phase 3 (6–8) also
 helps the NeoForge build, because it separates hooks from logic. The client (phase 9) has the widest range, because
 it depends on how much of the NeoForge client rewrite lands on vanilla 26.x model APIs.
 
@@ -231,7 +237,7 @@ it depends on how much of the NeoForge client rewrite lands on vanilla 26.x mode
   packages) and the most used unshimmed names, and writes the full list to `build/reports/shimReport/report.txt`. It
   excludes `com.enderio.core.platform.neoforge` (loader implementations). Nothing depends on it, so normal builds are
   unchanged. Run: `./gradlew :endercore:shimReport :enderio:shimReport`.
-- `CheckInjectedInterfacesTask` is not registered yet (needs the Fabric jars); the usage snippet is in its KDoc.
+- `CheckInjectedInterfacesTask` is registered in `endercore-fabric` (section 10); the usage snippet is in its KDoc.
 
 ## 6. Dependency availability for 26.3 (phase 0b, checked 2026-11-11)
 
@@ -241,7 +247,7 @@ from the downloaded files. Coordinates are also listed, commented out, in `gradl
 | Dependency | Coordinates | Repository | Status |
 | --- | --- | --- | --- |
 | Fabric Loader | `net.fabricmc:fabric-loader:0.20.1` | maven.fabricmc.net | available |
-| Loom | `net.fabricmc.fabric-loom` `1.20.0-alpha.28` | maven.fabricmc.net | available (plan used alpha.23) |
+| Loom | `net.fabricmc.fabric-loom` `1.20.0-alpha.28` | maven.fabricmc.net | available (plan used alpha.23), but needs Gradle 9.9; **1.19.4 is used** (section 10) |
 | Fabric API | `net.fabricmc.fabric-api:fabric-api:0.166.2+26.3` | maven.fabricmc.net | available |
 | ↳ transfer | `fabric-transfer-api-v1` 8.0.27 (`Storage`, `ItemStorage.SIDED`, `FluidStorage`, `ContainerItemContext`, transactions) | in Fabric API | available |
 | ↳ networking | `fabric-networking-api-v1` 6.4.1 | in Fabric API | available |
@@ -480,3 +486,112 @@ Next steps for `enderio` (phase 3b), in order of payoff: `EIOBlockEntities` to `
 (`CapacitorBankBlockEntity`, `SolarPanelBlockEntity`, `ConduitBundleBlockEntity`) to `cache*`/`createCache`; item
 capability registrations in `EIOCapabilityProviders` to `exposeItemEnergy`/`exposeItemFluids`/`ItemLookup`. Then
 delete the deprecated bridges above and their baseline entries.
+
+## 10. Progress: endercore on Fabric (`endercore-fabric`, 2026-11-11)
+
+Result: **endercore builds, launches and passes its bridge game tests on Fabric**, built from the unmoved shared
+sources with the hybrid approach of section 1.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build + isolation checks | `./gradlew :endercore-fabric:build` | green; jar `endercore-fabric-<version>.jar`, 286 classes, all in `com.enderio.core`, nested `META-INF/jars/energy-5.0.0.jar` |
+| Dedicated server launch | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart` | 48 mods incl. endercore, FCAP, TR Energy; `Done (1.822s)!`, then the dev hook stops it; no ERROR lines |
+| Transfer bridge game tests | `./gradlew :endercore-fabric:runGametest` | 8/8 endercore tests pass (report: `endercore-fabric/build/gametest/report.xml`) |
+| Client launch smoke test | `./gradlew :endercore-fabric:runClient -PendercoreStopAfterStart` | starts (OpenGL), loads the client mixin targets, quits; no errors |
+| NeoForge unaffected | `./gradlew :endercore:check :enderio:compileJava`, `./gradlew -p buildSrc test` | green (49 endercore tests, 14 buildSrc tests) |
+
+### How the build works
+
+`endercore-fabric/build.gradle.kts` (Loom, plugin `net.fabricmc.fabric-loom`, i.e. no remapping):
+
+1. `rewriteSharedNeoForge`: `RewriteShimImportsTask` copies `endercore/src/main/java` minus
+   `com.enderio.core.platform.neoforge` and `com.enderio.core.data` (datagen runs on NeoForge, its output is shared),
+   minus the excluded files below, and rewrites `ShimAllowList.SHIMMED` + `FABRIC_COMPILE_STUBS` to
+   `com.enderio.core.shim.neoforged`. Any other NeoForge reference fails the build.
+2. `rewriteSharedSources`: a second pass maps the one remaining `com.enderio.core.platform.neoforge` import of a
+   deprecated bridge to `com.enderio.core.platform.fabric.legacy`.
+3. The rewritten copy is compiled with `src/shim/java` (shim), `src/stubs/java` (compile stubs) and `src/main/java`
+   (Fabric platform services, entry points, mixins). Shared resources are copied minus `META-INF/services`.
+4. `check` runs `checkJarPackages` (only `com.enderio.core`; nested jars must be declared: only TR Energy),
+   `checkInjectedInterfaces` (prefix `endercore$`, reference jars: the Fabric API bundle with its nested modules, FCAP,
+   TR Energy) and `:endercore:checkSharedSources`.
+
+Because the copy-and-rewrite works on the current layout, **phase 4 (the physical move) is no longer needed** for
+Fabric; it can still be done later for clarity.
+
+Build changes outside the project: Loom **1.19.4** instead of 1.20.0-alpha.28 (the alpha needs Gradle 9.9, the build
+uses 9.8.2); Loom needs a Java 25 Gradle daemon (`gradle/gradle-daemon-jvm.properties`, toolchain 25); Loom's
+repositories come from its settings plugin `net.fabricmc.fabric-loom-repositories` (projects may not declare
+repositories). `buildSrc`: `RewriteShimImportsTask.excludedFiles`, `CheckJarPackagesTask.checkNestedJars` /
+`allowedNestedJars`, `ShimAllowList.FABRIC_COMPILE_STUBS` / `FABRIC_LEGACY_STUBS`.
+
+### Shim (`com.enderio.core.shim.neoforged`, written from the public API shape)
+
+| Shim type | Notes |
+| --- | --- |
+| `DeferredRegister` (+ `Items`, `Blocks`, `DataComponents`), `DeferredHolder`, `DeferredItem`, `DeferredBlock` | Entries are collected as on NeoForge; the Fabric entry point calls the new `register()` (replaces `register(IEventBus)`), in vanilla registry order. Holders extend `Holder.Reference` and resolve lazily. No custom registries, no aliases (logged). |
+| `FluidStack`, `SimpleFluidContent` | Same codec field names (`id`, `amount`, `components`); names via `FluidVariantAttributes`. No `FluidType`. |
+| `IPayloadContext`, `PacketDistributor`, `ClientPacketDistributor` | Over Fabric play networking and `PlayerLookup`; multiple payloads are sent one by one. |
+| `SizedIngredient`, `Lazy`, `LogicalSide`, `EffectiveSide`, `Dist`, `OnlyIn` | `SizedIngredient.NESTED_CODEC` always writes `count`, as NeoForge does. |
+| Not written yet (endercore does not use them) | `Tags` (the `c:` tag keys) and `fluids.crafting` (`FluidIngredient`, `SizedFluidIngredient`): needed for enderio (phase 6). |
+
+Compile stubs (`src/stubs/java`, throw if used, never reached): `BlockCapability`, `BlockCapabilityCache`,
+`ICapabilityProvider`, `IItemDecorator`, `platform.fabric.legacy.NeoForgeCapabilityBridge`. They only exist for the
+deprecated bridges in section 9; delete them together with those bridges.
+
+### Platform services (`com.enderio.core.platform.fabric`)
+
+| Service | State | Fabric implementation |
+| --- | --- | --- |
+| `PLATFORM` | full | `FabricLoader`; `currentServer()` tracked from `SERVER_STARTING`/`SERVER_STOPPED` |
+| `EVENTS` | full | lifecycle/tick/connection/command/tags events, `ResourceLoader` reload listeners; player tick from `PlayerTickMixin`; common setup runs from endercore's `client`/`server` entry points (after every `main` entry point) |
+| `TRANSFER` | full | `FabricTransferAdapters` (Transfer API items/fluids, TR Energy; `SnapshotParticipant` journals per state object, like NeoForge's), `FabricItemTransfer` (single-slot item context writing through to the stack), `ComponentEnergyItemStorage`, `ComponentFluidItemStorage` (incl. the strict filter); caches over `BlockApiCache` |
+| `MENUS` | full, one gap | `ExtendedMenuType` with the extra data as raw bytes; feature flags of the flagged overload are ignored |
+| `ATTACHMENTS` | full | Fabric data attachments (`persistent(serializer.codec())`, `copyOnDeath`, `syncWith(..., all())`) |
+| `NETWORKING` | full, one gap | `PayloadTypeRegistry` + global receivers (client receivers from the client entry point); `PayloadRegistrations.version()` is not enforced |
+| `CONFIG` | full | Forge Config API Port `ConfigRegistry` (`LOCAL` -> `COMMON`, `SYNCED` -> `SERVER`; FCAP 26.3.1 still uses the old names) |
+| `LOOKUPS` | full | `BlockApiLookup`/`ItemApiLookup` (`Direction`/`Void` context); `invalidate` is a no-op |
+| `BLOCK_ENTITIES` | full | no-op (no model data on Fabric) |
+| `ClientServices.CLIENT` | full, untested in game | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter`, `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback` |
+
+Registrations made during mod construction for objects that are not registered yet (block entity types, items, fluids,
+menu types) wait for the registry entry (`FabricRegistration`, via `RegistryEntryAddedCallback`); unresolved ones are
+logged after all entry points. Other hooks: `EnderBlockEntity#onLoad`/`onChunkUnloaded` from the block entity load and
+chunk unload events (server and client), `onDataPacket`/`handleUpdateTag` from two client `@WrapOperation` mixins
+(`ClientPacketListener`, `LevelChunk`), `RecipeManager#recipeMap()` injected with NeoForge's signature (the one entry in
+`allowedMembers`), recipe sync to clients by marking the serializers of `RecipeLookup.syncToClients` types
+(`RecipeSynchronization`) and rebuilding a `RecipeMap` on the client.
+
+### Shared code: excluded files and fixes
+
+Excluded from the Fabric build (`excludedSharedFiles` in the build script):
+
+| File | Reason | Unblocked by |
+| --- | --- | --- |
+| `common/transfer/TransferAdapters.java`, `common/capability/StrictFluidHandlerItemStack.java` | deprecated NeoForge bridges | enderio phase 3b, then delete |
+| `common/registries/FluidDeferredRegister.java`, `FluidDeferredHolders.java`, `client/fluid/FluidModelRegistration.java` | NeoForge `FluidType`/`BaseFlowingFluid` builder API | phase 3c (`FluidProperties` + platform fluid factory) |
+| `client/fluid/FluidClientUtil.java`, `client/FluidRendererUtil.java`, `client/item/FluidBarDecorator.java` | NeoForge's `FluidModel#fluidTintSource` | client phase 9 (files are being rewritten on NeoForge) |
+| `client/gui/screen/EnderContainerScreen.java` | `AbstractContainerScreen#renderSlotContents` hook, `Screen#getMinecraft` | client phase 9 |
+| `client/gui/widgets/BaseEnumPickerWidget.java` | `Gui#pushScreenLayer`/`popScreenLayer` | client phase 9 |
+
+Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour on NeoForge), commit
+`fix(port): Use vanilla APIs in four shared endercore spots for Fabric`: `BlockEntityTypeDeferredRegister` (vanilla
+`BlockEntityType(supplier, Set<Block>)`), `ArmorSlot` (`getNoItemIcon()` override instead of `setBackground`),
+`NbtSavedDataType` (vanilla `SavedDataType` constructor; registries from the running server), `EnderBlockEntity`
+(NeoForge's `ValueOutput#store(CompoundTag)` default spelled out).
+
+### Behaviour differences on Fabric (endercore)
+
+- Fluids: Ender IO handlers work in millibuckets; transfers are rounded down to whole millibuckets (81 droplets).
+- `PlatformEvents.onCommonSetup` runs after all `main` entry points, `PlatformClient.onClientSetup` at `CLIENT_STARTED`.
+- Attachments: values persist as `serializer.codec()` (nested), level attachments only on server levels.
+- Payload protocol versions are not negotiated; `EffectiveSide` treats only the server thread as the server.
+
+### Next steps
+
+1. enderio on Fabric (phase 5 for enderio, 0.5): an `enderio-fabric` project with the same two rewrite passes and an
+   `EnderIOFabric` entry point that calls `register()` on enderio's deferred registers. It needs the enderio phase 3
+   decoupling first (shimReport: 419 references), plus the `Tags` and `fluids.crafting` shims.
+2. Remove the deprecated bridges (section 9) to drop the compile stubs and two exclusions.
+3. Add the rule 7 `fabric.mod.json` unit test and the rule 3 `RegistryNamespaceTest`.
+4. Optional: move to Loom 1.20 together with a Gradle 9.9 upgrade.
