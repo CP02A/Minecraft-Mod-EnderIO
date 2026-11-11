@@ -269,6 +269,17 @@ are **no longer registered**.
 - Facades are no longer drawn by `AddSectionGeometryEvent`; they are parts of the conduit bundle model (hidden facades =
   translucent layer, alpha 0x55).
 
+### Dev client / server launch (2026-11-11)
+
+- `runServer`: loads, creates `config/enderio/{base,conduits,machines}-common.toml`, generates a world, no Ender IO
+  warnings. All mixins apply (`RecipeMapMixin`, `SingleItemRecipeAccessor`, `PlayerMixin` on the server; with
+  `defaultRequire: 1` a non-matching injector now crashes at load, so a clean start proves they match).
+- `runClient` (with JEI + CC: Tweaked): reaches the title screen; only cosmetic sprite warnings (mip levels, unused
+  animation frames, a CC: Tweaked turtle model). `GliderRotationMixin`/`BlockBreakingFacadeMixin` apply (screenshot
+  runs render players and worlds). The NeoForge load warnings (`@OnlyIn`, `logoFile`) were removed.
+- **JEI not checked at runtime**: plugins load on world join; `--quickPlaySingleplayer` did not enter the world
+  unattended. Join a world by hand and check the categories, transfer handlers and recipe counts.
+
 ### Known gaps / TODO(26.3-client)
 
 - Not covered by the screenshot scenarios yet: IO config overlay/PiP scenes, enderface screen, outline glow (travel
