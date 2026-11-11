@@ -17,6 +17,10 @@ tasks.test {
     useJUnitPlatform()
 }
 
+tasks.named<CheckJarPackagesTask>("checkJarPackages") {
+    allowedPackages.set(listOf("com.enderio.core"))
+}
+
 neoForge {
     enable {
         version = libs.versions.neoforge.get()

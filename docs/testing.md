@@ -1,0 +1,145 @@
+# Testing Ender IO
+
+| Suite | Source | Command | Needs |
+| --- | --- | --- | --- |
+| Unit tests | `*/src/test` | `./gradlew test` | nothing |
+| Server game tests | `enderio/src/gametest` | `./gradlew :enderio:runGameTestServer` | nothing (headless) |
+| Client screenshot tests | `enderio/src/screenshotTest` | `./gradlew :enderio:runClientScreenshotTests` | a GPU / display |
+| Screenshot check unit tests | `enderio/src/screenshotCheckTest` | `./gradlew :enderio:screenshotCheckTest` | nothing |
+| Jar package check | `buildSrc/.../CheckJarPackagesTask.kt` | `./gradlew checkJarPackages` | a built jar |
+
+`./gradlew check` runs the unit tests, the screenshot check unit tests and the jar package check.
+
+## Server game tests
+
+Written with the NeoForge test framework (`net.neoforged.testframework`): a class annotated `@ForEachTest`, static
+methods annotated with the framework's `@GameTest` (`net.neoforged.testframework.gametest.GameTest`, not vanilla's,
+which no longer exists since game tests became registry-based test instances) and `@TestHolder`. The method either
+takes a `DynamicTest` (register a template with `StructureTemplateBuilder`, then `onGameTest(EnderGameTestHelper.class, ...)`)
+or directly an `EnderGameTestHelper` together with `@GameTest(template = ...)`.
+
+`./gradlew :enderio:runGameTestServer` starts a game test server with only Ender IO and the `enderio_tests` mod,
+runs every test and exits non-zero if a required test fails. Results: `enderio/build/test-results/gameTestServer/`
+(JUnit XML, also published by CI). `./gradlew :enderio:runGameTestClient` opens a client with the tests loaded; use
+`/test` in game and `O`/`M` for the test overlay and manager.
+
+Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
+
+- `machines`: alloy smelter (alloying and vanilla smelting with power), SAG mill, slicer, soul binder, stirling
+  generator (burns fuel, needs a capacitor, charges an adjacent capacitor bank), capacitor banks (store, multiblock
+  merge/split).
+- `conduits`: item, fluid and energy transfer between blocks, network merging/splitting, breaking.
+- `content`: fluid tank, fire crafting, glass variants (placement, light, blast resistance, collision), painted blocks,
+  travel anchor targets, soul vial capture/release.
+- `transfer`: the bridge between Ender IO's transfer interfaces and the loader's transfer API, both directions (see below).
+- `regressions`: one class per fixed GitHub issue.
+
+Test-only data (recipes, tags) lives in `enderio/src/gametest/resources/data/enderio_test`.
+
+## Client screenshot tests
+
+`./gradlew :enderio:runClientScreenshotTests` boots the real client with Ender IO and the test-only mod
+`enderio_screenshot_tests` and then, without any input:
+
+1. waits for the title screen, applies fixed client options (FOV 70, GUI scale 2, no view bobbing, clouds, particles or
+   chunk fade-in) and creates a fresh superflat world (`run/screenshot-tests/saves/enderio_screenshot_tests`, fixed seed,
+   creative, peaceful), with fixed time (noon), clear weather and no mob spawning;
+2. runs each scenario: builds a scene on the server thread, places the camera with `/tp`, waits for chunks to render,
+   opens screens where needed and captures the frame (vanilla `Screenshot.takeScreenshot`, 854x480 window);
+3. checks every screenshot right away and the game log for model/texture errors;
+4. leaves the world and exits with code 0 (passed), 1 (failed) or 2 (timed out, default 15 min). A crash also exits
+   non-zero.
+
+Afterwards Gradle runs `checkScreenshots`, which verifies the output again outside the game.
+
+Output, all in `enderio/build/screenshots/`:
+
+- `<screenshot>.png`, the captures;
+- `manifest.txt`: screenshots the run intended to take (a missing one fails the check);
+- `result.txt`: `PASSED` or `FAILED` plus the failures, written by the client; missing means the client crashed;
+- `report.txt`: every finding (FAIL / WARN / INFO);
+- `diff/<screenshot>.png`: differing pixels in red, when a reference comparison fails.
+
+JUnit XML: `enderio/build/test-results/clientScreenshotTests/TEST-screenshots.xml`. Game log:
+`enderio/run/screenshot-tests/logs/latest.log`.
+
+Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/scenarios`):
+
+| Scenario | Screenshots | Shows |
+| --- | --- | --- |
+| `machines` | `machines_front`, `machines_angle` | 15 machines with facing, a running stirling generator |
+| `conduits` | `conduits`, `conduits_close` | bundles with item/fluid/energy/redstone conduits, a branch, connections to a chest and a machine, upgraded tiers |
+| `decoration` | `decoration`, `decoration_glass` | every glass variant (plain and dyed), painted blocks with different paints, bars, chassis, alloy blocks |
+| `power` | `power` | capacitor banks (single, multiblock), solar panel arrays per tier, chargers |
+| `items` | `items_hand`, `items_inventory` | Ender IO items in the hotbar, in first-person hand and in the inventory screen |
+| `guis` | `gui_alloy_smelter`, `gui_sag_mill`, `gui_stirling_generator`, `gui_capacitor_bank`, `gui_travel_anchor`, `gui_painting_machine` | machine screens opened by right click, with slot contents |
+
+Options:
+
+- `-PscreenshotTests=machines,guis`: run only these scenarios.
+- `-PupdateScreenshotReferences`: write this run's screenshots to `enderio/src/screenshotTest/resources/references`
+  instead of comparing. Check every image by eye before committing them.
+
+### What fails a screenshot test
+
+- **Missing texture**: at least 32 magenta-ish pixels (red ≈ blue, little green; this matches the shaded and
+  mip-mapped magenta/black missing texture but not Ender IO's purple textures).
+- **Blank frame**: more than 98 % of the pixels have the same colour.
+- **Reference mismatch** (only when `references/<screenshot>.png` exists): more than 2 % of the pixels differ by more
+  than 32 in a colour channel. Without a reference the check only warns, so new scenarios do not fail.
+- **Log problems**: log entries that mention `enderio` and match a model/texture/blockstate loading warning
+  (`Missing textures in model`, `Missing block model`, `Unable to bake model`, `Exception loading blockstate definition`,
+  ...; list in `LogScanner`).
+- **Scenario errors**: an exception in a scenario, a screen that does not open, a timeout.
+
+The checks are plain Java (`enderio/src/screenshotCheck`, no Minecraft classes) with unit tests in
+`enderio/src/screenshotCheckTest`; `ScreenshotVerifier` also has a command line entry point used by `checkScreenshots`.
+
+### Writing a scenario
+
+Implement `ScreenshotScenario` and add it to `Scenarios.ALL`. Use only the `ClientTestContext` (blocking calls from the
+test thread: `runOnServer`, `runOnClient`, `waitTicks`, `waitFor`, `waitForChunksRendered`, `takeScreenshot`), `Scene`
+(server-side placement: blocks with facing, painted blocks, conduits placed the way a player places them, machine
+inventories) and `Shots` (camera, HUD, opening/closing screens). These use vanilla and Ender IO common code only, so the
+same scenarios will run on Fabric.
+
+### Running on CI
+
+The client needs OpenGL. On Linux CI it can run under `xvfb-run` with Mesa (llvmpipe); software rendering looks a
+little different, so references for CI should be generated on CI. Not wired into the workflows yet.
+
+## Isolation checks (Fabric port)
+
+From `docs/Isolation-rules.md`:
+
+- **Rule 8, jar contents**: `checkJarPackages` (in every project, part of `check`) fails if the jar contains classes
+  outside the project's packages: `com.enderio.core` (endercore), `com.enderio.enderio` (enderio),
+  `com.enderio.modded_conduits`. Nested jars (Jar-in-Jar) are allowed, shaded classes in foreign packages are not.
+  The Fabric project registers the same `CheckJarPackagesTask` for its remapped jar, with the shim packages under
+  `com.enderio.<mod>.shim` allowed. Still to do for rule 8: a launch test together with a mod that ships its own
+  NeoForge shim.
+- **Rule 6, transfer bridges**: `TransferBridgeTests` covers both directions on NeoForge (loader API → Ender IO with
+  transaction rollback and commit; Ender IO views → foreign blocks with simulate/execute). Fabric needs the same matrix
+  as Fabric game tests once the Fabric project exists:
+
+  | Direction | Items | Fluids | Energy |
+  | --- | --- | --- | --- |
+  | Fabric API → Ender IO block | `ItemStorage.SIDED` insert/extract into a machine, abort and commit a `Transaction` | `FluidStorage.SIDED` into a tank (droplets ↔ mB conversion: 81000 ↔ 1000) | Team Reborn Energy `EnergyStorage.SIDED` into a capacitor bank |
+  | Ender IO → Fabric block | Ender IO's `IItemHandler` view of a vanilla chest via `TransferAdapters` | `IFluidHandler` view of a cauldron | `IEnergyStorage` view of a Team Reborn Energy block (test-only block) |
+
+  Also check that `c:` tags resolve for Ender IO's items on Fabric.
+
+### Fabric client tests
+
+Fabric API's `fabric-client-gametest-api-v1` provides what the NeoForge harness had to build: a
+`FabricClientGameTest` entrypoint gets a `ClientGameTestContext` (blocking test-thread API, world builder,
+screenshots). The Fabric side then needs only a small adapter:
+
+- `ClientTestContext.waitTicks/waitFor/runOnClient/computeOnClient` → the same `ClientGameTestContext` methods;
+- `runOnServer/computeOnServer` → `TestSingleplayerContext.getServer().runOnServer/computeOnServer`;
+- the world → `context.worldBuilder().setUseConsistentSettings(true).create()` instead of `TestWorld`;
+- `waitForChunksRendered` → `TestSingleplayerContext.getClientWorld().waitForChunksRender()`;
+- `takeScreenshot` → `ScreenshotRecorder.capture` (vanilla) or Fabric's `takeScreenshot`, then
+  `ScreenshotRecorder.record`, so the same checks, reports and `checkScreenshots` apply.
+
+The scenarios, `Scene`, `Shots`, the checks and `ScreenshotTestRunner` stay shared; only `neoforge/` is loader specific.

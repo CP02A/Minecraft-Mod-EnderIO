@@ -8,6 +8,7 @@ import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +54,7 @@ public class PaintedBlockTests {
 
                 var pos = helper.absolutePos(new BlockPos(x, 1, 0));
                 if (!(stack.getItem() instanceof BlockItem blockItem)) {
-                    throw helper.assertionException(net.minecraft.network.chat.Component.literal(painted + " has no block item"));
+                    throw helper.assertionException(Component.literal(painted + " has no block item"));
                 }
 
                 player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -62,7 +63,7 @@ public class PaintedBlockTests {
 
                 helper.assertBlockPresent(painted, new BlockPos(x, 1, 0));
                 if (!(helper.getLevel().getBlockEntity(pos) instanceof PaintedBlockEntity paintedEntity)) {
-                    throw helper.assertionException(net.minecraft.network.chat.Component.literal("No painted block entity for " + painted));
+                    throw helper.assertionException(Component.literal("No painted block entity for " + painted));
                 }
 
                 helper.assertValueEqual(paintedEntity.getPrimaryPaint().orElse(null), Blocks.OAK_PLANKS, "paint of " + painted);

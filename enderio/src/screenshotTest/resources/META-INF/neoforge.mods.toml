@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="enderio_screenshot_tests"
+displayName="EnderIO: Screenshot Tests"
+description="Test-only client mod: builds scenes, takes screenshots and checks them. See docs/testing.md."
+
+[[dependencies.enderio_screenshot_tests]]
+modId="enderio"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="CLIENT"
