@@ -11,7 +11,8 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
@@ -26,7 +27,7 @@ import static mezz.jei.api.recipe.RecipeIngredientRole.*;
 
 public class SlicingRecipeCategory extends MachineRecipeCategory<RecipeHolder<SlicingRecipe>> {
 
-    public static final RecipeType<RecipeHolder<SlicingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
+    public static final IRecipeHolderType<SlicingRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "slicing", SlicingRecipe.class);
 
     public static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/viewer/slice_and_splice.png");
@@ -42,7 +43,7 @@ public class SlicingRecipeCategory extends MachineRecipeCategory<RecipeHolder<Sl
     }
 
     @Override
-    public RecipeType<RecipeHolder<SlicingRecipe>> getRecipeType() {
+    public IRecipeHolderType<SlicingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -64,8 +65,8 @@ public class SlicingRecipeCategory extends MachineRecipeCategory<RecipeHolder<Sl
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SlicingRecipe> recipe, IFocusGroup focuses) {
         // Tool slots
-        builder.addSlot(CATALYST, 11, 1).addIngredients(Ingredient.of(ItemTags.AXES));
-        builder.addSlot(CATALYST, 29, 1).addIngredients(Ingredient.of(Tags.Items.TOOLS_SHEAR));
+        builder.addSlot(CRAFTING_STATION, 11, 1).addIngredients(JEIUtils.tag(ItemTags.AXES));
+        builder.addSlot(CRAFTING_STATION, 29, 1).addIngredients(JEIUtils.tag(Tags.Items.TOOLS_SHEAR));
 
         builder.addSlot(INPUT, 1, 25).addIngredients(recipe.value().inputs().get(0));
         builder.addSlot(INPUT, 19, 25).addIngredients(recipe.value().inputs().get(1));

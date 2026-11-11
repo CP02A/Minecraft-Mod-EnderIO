@@ -16,7 +16,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +29,7 @@ import java.util.List;
 
 public class WeatherChangeCategory extends MachineRecipeCategory<RecipeHolder<WeatherChangeRecipe>> {
 
-    public static final RecipeType<RecipeHolder<WeatherChangeRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID, "weather_change",
+    public static final IRecipeHolderType<WeatherChangeRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID, "weather_change",
         WeatherChangeRecipe.class);
 
     private final IDrawable background;
@@ -46,7 +47,7 @@ public class WeatherChangeCategory extends MachineRecipeCategory<RecipeHolder<We
     }
 
     @Override
-    public RecipeType<RecipeHolder<WeatherChangeRecipe>> getRecipeType() {
+    public IRecipeHolderType<WeatherChangeRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -76,7 +77,7 @@ public class WeatherChangeCategory extends MachineRecipeCategory<RecipeHolder<We
     }
 
     @Override
-    public void draw(RecipeHolder<WeatherChangeRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+    protected void drawExtras(RecipeHolder<WeatherChangeRecipe> recipe, IRecipeSlotsView recipeSlotsView,
         GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         animatedFlame.draw(guiGraphics, 63, 24);
     }

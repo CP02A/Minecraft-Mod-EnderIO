@@ -15,7 +15,7 @@ sourceSets {
         }
         java {
             // TODO(26.3): Integrations without 26.3 builds.
-            listOf("cctweaked", "jade", "laserio", "ftb_ultimine").forEach {
+            listOf("jade", "laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
             }
         }
@@ -112,9 +112,9 @@ dependencies {
     compileOnly(libs.bundles.jeiApi)
     localRuntime(libs.bundles.jei)
 
-    // // CC: Tweaked
-    // compileOnly(libs.bundles.ccTweakedApi)
-    // localRuntime(libs.ccTweakedForge)
+    // CC: Tweaked
+    compileOnly(libs.bundles.ccTweakedApi)
+    localRuntime(libs.ccTweakedForge)
 
     // // Jade for conduit addon
     // compileOnly(libs.jade)

@@ -8,7 +8,8 @@ import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPa
 import com.enderio.enderio.init.EIOMenus;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
@@ -44,7 +45,7 @@ public class WeatherObeliskTransferHelper implements IRecipeTransferHandler<Weat
     }
 
     @Override
-    public RecipeType<RecipeHolder<WeatherChangeRecipe>> getRecipeType() {
+    public IRecipeHolderType<WeatherChangeRecipe> getRecipeType() {
         return WeatherChangeCategory.TYPE;
     }
 
@@ -71,15 +72,15 @@ public class WeatherObeliskTransferHelper implements IRecipeTransferHandler<Weat
         }
 
         if (doTransfer) {
-            ClientPacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(Ingredient.of(fireWork)), WeatherObeliskMenu.INPUTS_INDEX,WeatherObeliskMenu.LAST_INDEX + 1, maxTransfer));
+            ClientPacketDistributor.sendToServer(new ServerboundTransferItemsPacket(List.of(fireWork.isEmpty() ? Optional.<Ingredient>empty() : Optional.of(Ingredient.of(fireWork.getItem()))), WeatherObeliskMenu.INPUTS_INDEX,WeatherObeliskMenu.LAST_INDEX + 1, maxTransfer));
         }
         return null;
     }
 
     private ItemStack getIngredientItem(Player player) {
-        for (var item : player.getInventory().items) {
+        for (var item : player.getInventory().getNonEquipmentItems()) {
             if (item.is(Items.FIREWORK_ROCKET)) {
-                return new ItemStack(item.getItem(), 1);
+                return new ItemStack(item.typeHolder(), 1);
             }
         }
         return ItemStack.EMPTY;

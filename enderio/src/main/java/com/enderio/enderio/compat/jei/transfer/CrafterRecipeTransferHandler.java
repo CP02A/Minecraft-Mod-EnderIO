@@ -7,7 +7,8 @@ import com.enderio.enderio.init.EIOMenus;
 import com.mojang.logging.LogUtils;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
@@ -47,7 +48,7 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
     }
 
     @Override
-    public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
+    public IRecipeHolderType<CraftingRecipe> getRecipeType() {
         return RecipeTypes.CRAFTING;
     }
 
@@ -56,8 +57,8 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
             IRecipeSlotsView recipeSlots, Player player, boolean maxTransfer, boolean doTransfer) {
 
         List<ItemStack> placedStacks = new ArrayList<>();
-        var ingredients = recipe.value().getIngredients();
         if (recipe.value() instanceof ShapedRecipe shapedRecipe) {
+            var ingredients = shapedRecipe.getIngredients();
             // Order matters, this makes indices go in 1,2,3 order.
             for (int y = 0; y < 3; y++) {
                 for (int x = 0; x < 3; x++) {
@@ -70,14 +71,11 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
 
                     var ingredient = ingredients.get(ingredientIndex);
 
-                    if (ingredient.isEmpty()) {
-                        placedStacks.add(ItemStack.EMPTY);
-                    } else {
-                        placedStacks.add(getIngredientItem(player, ingredient));
-                    }
+                    placedStacks.add(ingredient.map(i -> getIngredientItem(player, i)).orElse(ItemStack.EMPTY));
                 }
             }
-        } else if (recipe.value() instanceof ShapelessRecipe) {
+        } else if (recipe.value() instanceof ShapelessRecipe shapelessRecipe) {
+            var ingredients = shapelessRecipe.placementInfo().ingredients();
             // order still matters
             for (int y = 0; y < 3; y++) {
                 for (int x = 0; x < 3; x++) {
@@ -104,12 +102,12 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
     }
 
     private ItemStack getIngredientItem(Player player, Ingredient ingredient) {
-        for (var item : player.getInventory().items) {
+        for (var item : player.getInventory().getNonEquipmentItems()) {
             if (ingredient.test(item)) {
-                return new ItemStack(item.getItem(), 1);
+                return new ItemStack(item.typeHolder(), 1);
             }
         }
 
-        return ingredient.getItems()[0];
+        return ingredient.items().findFirst().map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 }

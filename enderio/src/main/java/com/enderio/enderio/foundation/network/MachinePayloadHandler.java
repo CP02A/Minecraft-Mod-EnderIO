@@ -19,6 +19,7 @@ import com.enderio.enderio.foundation.souldata.SpawnerSoul;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -99,7 +100,7 @@ public class MachinePayloadHandler {
                             continue;
                         }
 
-                        if ((recipeSlot.getItem().isEmpty() && packet.stacks().get(relative).test(invSlot.getItem()))
+                        if ((recipeSlot.getItem().isEmpty() && Ingredient.testOptionalIngredient(packet.stacks().get(relative), invSlot.getItem()))
                                 || ItemStack.isSameItemSameComponents(invSlot.getItem(), recipeSlot.getItem())) {
                             if (packet.maxTransfer()) {
                                 int toTransfer = invSlot.getItem().getMaxStackSize() - recipeSlot.getItem().getCount();

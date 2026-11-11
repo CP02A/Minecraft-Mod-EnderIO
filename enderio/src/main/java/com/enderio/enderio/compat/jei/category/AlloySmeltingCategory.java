@@ -16,7 +16,8 @@ import mezz.jei.api.gui.drawable.IDrawableStatic;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -36,7 +37,7 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
     private static final int WIDTH = 67 + 40; // + 40 text space
     private static final int HEIGHT = 73;
 
-    public static final RecipeType<RecipeHolder<AlloySmeltingRecipe>> TYPE = JEIUtils
+    public static final IRecipeHolderType<AlloySmeltingRecipe> TYPE = JEIUtils
             .createRecipeType(EnderIO.MOD_ID, "alloy_smelting", AlloySmeltingRecipe.class);
 
     private final IDrawable background;
@@ -55,7 +56,7 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
     }
 
     @Override
-    public RecipeType<RecipeHolder<AlloySmeltingRecipe>> getRecipeType() {
+    public IRecipeHolderType<AlloySmeltingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -79,19 +80,19 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
         List<SizedIngredient> inputs = recipe.value().inputs();
 
         if (!inputs.isEmpty()) {
-            builder.addSlot(INPUT, 1, 11).addItemStacks(Arrays.stream(inputs.get(0).getItems()).toList());
+            builder.addSlot(INPUT, 1, 11).addItemStacks(JEIUtils.stacks(inputs.get(0)));
         } else {
             builder.addSlot(RENDER_ONLY, 1, 11);
         }
 
         if (inputs.size() > 1) {
-            builder.addSlot(INPUT, 26, 1).addItemStacks(Arrays.stream(inputs.get(1).getItems()).toList());
+            builder.addSlot(INPUT, 26, 1).addItemStacks(JEIUtils.stacks(inputs.get(1)));
         } else {
             builder.addSlot(RENDER_ONLY, 26, 1);
         }
 
         if (inputs.size() > 2) {
-            builder.addSlot(INPUT, 50, 11).addItemStacks(Arrays.stream(inputs.get(2).getItems()).toList());
+            builder.addSlot(INPUT, 50, 11).addItemStacks(JEIUtils.stacks(inputs.get(2)));
         } else {
             builder.addSlot(RENDER_ONLY, 50, 11);
         }
@@ -100,7 +101,7 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
     }
 
     @Override
-    public void draw(RecipeHolder<AlloySmeltingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+    protected void drawExtras(RecipeHolder<AlloySmeltingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
             GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         animatedFlame.draw(guiGraphics, 3, 29);
         animatedFlame.draw(guiGraphics, 51, 29);
@@ -108,7 +109,7 @@ public class AlloySmeltingCategory extends MachineRecipeCategory<RecipeHolder<Al
     }
 
     @Override
-    public List<Component> getTooltipStrings(RecipeHolder<AlloySmeltingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+    protected List<Component> getTooltipStrings(RecipeHolder<AlloySmeltingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
         if (mouseX > 60 && mouseY > 50 && mouseX < 60 + mc.font.width(getBasicEnergyString(recipe))

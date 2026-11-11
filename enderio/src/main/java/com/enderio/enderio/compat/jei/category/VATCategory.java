@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei.category;
 
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.machines.gui.screen.VatScreen;
 import com.enderio.enderio.compat.jei.JEILang;
@@ -15,7 +16,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,7 +30,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
 public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRecipe>> {
-    public static final RecipeType<RecipeHolder<FermentingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
+    public static final IRecipeHolderType<FermentingRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "vat_fermenting", FermentingRecipe.class);
 
     private final IDrawable background;
@@ -40,7 +42,7 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
     }
 
     @Override
-    public RecipeType<RecipeHolder<FermentingRecipe>> getRecipeType() {
+    public IRecipeHolderType<FermentingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -63,20 +65,18 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<FermentingRecipe> recipe, IFocusGroup focuses) {
 
         builder.addSlot(RecipeIngredientRole.INPUT, 28, 2)
-                .addIngredients(Ingredient.of(recipe.value().firstReagent()))
-                .addTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(Component.literal("x"
+                .addIngredients(JEIUtils.tag(recipe.value().firstReagent()))
+                .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(Component.literal("x"
                         + getModifier(recipeSlotView.getDisplayedItemStack().get(), recipe.value().firstReagent()))));
 
         builder.addSlot(RecipeIngredientRole.INPUT, 77, 2)
-                .addIngredients(Ingredient.of(recipe.value().secondReagent()))
-                .addTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(Component.literal("x"
+                .addIngredients(JEIUtils.tag(recipe.value().secondReagent()))
+                .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(Component.literal("x"
                         + getModifier(recipeSlotView.getDisplayedItemStack().get(), recipe.value().secondReagent()))));
 
-        for (var fluid : recipe.value().input().getFluids()) {
-            builder.addSlot(RecipeIngredientRole.INPUT, 2, 2)
-                    .addFluidStack(fluid.getFluid(), recipe.value().input().amount())
-                    .setFluidRenderer(VatBlockEntity.TANK_CAPACITY, false, 15, 47);
-        }
+        builder.addSlot(RecipeIngredientRole.INPUT, 2, 2)
+                .addIngredients(NeoForgeTypes.FLUID_STACK, JEIUtils.fluids(recipe.value().input()))
+                .setFluidRenderer(VatBlockEntity.TANK_CAPACITY, false, 15, 47);
 
         builder.addSlot(RecipeIngredientRole.OUTPUT, 104, 2)
                 .addFluidStack(recipe.value().output().getFluid(), (long) (recipe.value().output().getAmount()))
@@ -92,7 +92,7 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
     }
 
     @Override
-    public void draw(RecipeHolder<FermentingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
+    protected void drawExtras(RecipeHolder<FermentingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         // left modifier
         ItemStack item = recipeSlotsView.getSlotViews().get(0).getDisplayedItemStack().get();
@@ -100,13 +100,13 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
         String text = "x" + modifier;
         Font font = Minecraft.getInstance().font;
         int x = 28 + 8 - font.width(text) / 2;
-        guiGraphics.text(font, text, x, 22, 4210752, false);
+        guiGraphics.text(font, text, x, 22, 0xFF404040, false);
 
         // right modifier
         item = recipeSlotsView.getSlotViews().get(1).getDisplayedItemStack().get();
         modifier = FermentingRecipe.getModifier(item, recipe.value().secondReagent());
         text = "x" + modifier;
         x = 77 + 8 - font.width(text) / 2;
-        guiGraphics.text(font, text, x, 22, 4210752, false);
+        guiGraphics.text(font, text, x, 22, 0xFF404040, false);
     }
 }

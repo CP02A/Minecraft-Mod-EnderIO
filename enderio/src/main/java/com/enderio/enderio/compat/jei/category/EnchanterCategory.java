@@ -11,7 +11,8 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
@@ -28,7 +29,7 @@ import static mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT;
 
 public class EnchanterCategory extends MachineRecipeCategory<WrappedEnchanterRecipe> {
 
-    public static final RecipeType<WrappedEnchanterRecipe> TYPE = RecipeType.create(EnderIO.MOD_ID, "enchanter",
+    public static final IRecipeType<WrappedEnchanterRecipe> TYPE = IRecipeType.create(EnderIO.MOD_ID, "enchanter",
             WrappedEnchanterRecipe.class);
 
     private final IDrawable background;
@@ -45,7 +46,7 @@ public class EnchanterCategory extends MachineRecipeCategory<WrappedEnchanterRec
     }
 
     @Override
-    public RecipeType<WrappedEnchanterRecipe> getRecipeType() {
+    public IRecipeType<WrappedEnchanterRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -75,7 +76,7 @@ public class EnchanterCategory extends MachineRecipeCategory<WrappedEnchanterRec
     }
 
     @Override
-    public void draw(WrappedEnchanterRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
+    protected void drawExtras(WrappedEnchanterRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
 

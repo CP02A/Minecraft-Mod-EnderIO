@@ -1,9 +1,12 @@
 package com.enderio.enderio.compat.jei.extension;
 
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.api.soul.SoulBoundUtils;
-import com.enderio.enderio.compat.jei.EnderIOJEI;
+import com.enderio.enderio.compat.jei.JEIUtils;
 import com.enderio.enderio.foundation.soul.ShapedEntityStorageRecipe;
 import com.enderio.enderio.foundation.util.EntityCaptureUtils;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -37,10 +40,10 @@ public class ShapedEntityStorageCategoryExtension implements ICraftingCategoryEx
                 .findFirst();
 
         ShapedEntityStorageRecipe recipe = recipeHolder.value();
-        ItemStack resultItem = EnderIOJEI.getResultItem(recipe);
-        List<List<ItemStack>> inputs = recipe.getIngredients()
+        ItemStack resultItem = recipe.getWrapped().assemble(CraftingInput.EMPTY);
+        List<List<ItemStack>> inputs = ingredientStacks(recipe)
                 .stream()
-                .map(ingredient -> Arrays.stream(ingredient.getItems())
+                .map(ingredient -> ingredient.stream()
                         .<ItemStack>mapMulti((ingredientItem, consumer) -> consumer.accept(ingredientItem))
                         .toList())
                 .toList();
@@ -53,11 +56,9 @@ public class ShapedEntityStorageCategoryExtension implements ICraftingCategoryEx
                 if (SoulBoundUtils.tryBindSoul(resultItem, soul)) {
                     noData = false;
 
-                    inputs = recipe
-                        .getIngredients()
+                    inputs = ingredientStacks(recipe)
                         .stream()
-                        .map(ingredient -> Arrays
-                            .stream(ingredient.getItems())
+                        .map(ingredient -> ingredient.stream()
                             .<ItemStack>mapMulti((ingredientItem, consumer) -> SoulBoundUtils.getBoundIfCapable(ingredientItem, soul).ifPresent(consumer))
                             .toList())
                         .toList();
@@ -73,9 +74,9 @@ public class ShapedEntityStorageCategoryExtension implements ICraftingCategoryEx
 
                 if (soul != Soul.EMPTY) {
                     noData = false;
-                    inputs = recipe.getIngredients()
+                    inputs = ingredientStacks(recipe)
                             .stream()
-                            .map(ingredient -> Arrays.stream(ingredient.getItems())
+                            .map(ingredient -> ingredient.stream()
                                     .<ItemStack>mapMulti((ingredientItem, consumer) -> SoulBoundUtils.getBoundIfCapable(ingredientItem, soul).ifPresent(consumer))
                                     .toList())
                             .toList();
@@ -99,9 +100,9 @@ public class ShapedEntityStorageCategoryExtension implements ICraftingCategoryEx
             SoulBoundUtils.tryBindSoul(result, Soul.EMPTY);
             results.add(result);
 
-            inputs = recipe.getIngredients()
+            inputs = ingredientStacks(recipe)
                     .stream()
-                    .map(ingredient -> Arrays.stream(ingredient.getItems())
+                    .map(ingredient -> ingredient.stream()
                             .<ItemStack>mapMulti((ingredientItem, consumer) -> {
                                 if (SoulBoundUtils.canBindSoul(ingredientItem)) {
                                     for (var entityType : capturableEntityTypes) {
@@ -120,6 +121,20 @@ public class ShapedEntityStorageCategoryExtension implements ICraftingCategoryEx
 
         craftingGridHelper.createAndSetOutputs(builder, results);
         craftingGridHelper.createAndSetInputs(builder, inputs, getWidth(recipeHolder), getHeight(recipeHolder));
+    }
+
+    @Override
+    public List<SlotDisplay> getIngredients(RecipeHolder<ShapedEntityStorageRecipe> recipeHolder) {
+        return recipeHolder.value()
+                .getWrapped()
+                .getIngredients()
+                .stream()
+                .map(Ingredient::optionalIngredientToDisplay)
+                .toList();
+    }
+
+    private static List<List<ItemStack>> ingredientStacks(ShapedEntityStorageRecipe recipe) {
+        return recipe.getWrapped().getIngredients().stream().map(JEIUtils::stacks).toList();
     }
 
     @Override

@@ -80,8 +80,53 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
 - **Other helpers added:** `EntityNBT.saveWithoutId`, `EntityNBT.create` (entity from NBT with id, skips spawn checks),
   `EnderBlockEntity.readAsTag(ValueInput)`, `FuelHelper` (cooking fuel via loot context),
   `FusedQuartzBlockItem` (blocks no longer provide item tooltips), `StackNBT`, `INBTSerializable`, `SlotItemHandler`.
-- Integrations stubbed/disabled: curios, almostunified, jade, laserio, ftb ultimine, cctweaked, jei (+ `jei_machines_to_merge`).
-  `enderio/build.gradle.kts` excludes their source folders. Note: a CC: Tweaked 26.3 build exists in the Gradle cache.
+- Integrations stubbed/disabled: curios, almostunified, jade, laserio, ftb ultimine.
+  `enderio/build.gradle.kts` excludes their source folders. JEI and CC: Tweaked are re-enabled; see "Integrations".
+
+## Integrations
+
+### JEI (31.17.0.109) — re-enabled, compiles
+
+- `jei_machines_to_merge` (left over from when machines were a separate mod) is **merged into `compat.jei`**: one
+  plugin `EnderIOJEI` (uid `enderio:base`; the old `enderio:machines` plugin is gone), categories in `jei/category`,
+  transfer handlers in `jei/transfer`, helpers in `jei/util`. Recipe type UIDs are unchanged.
+- **Recipes on the client.** JEI 26.x does not hand plugins a recipe map. JEI itself only syncs vanilla types
+  (`OnDatapackSyncEvent.sendRecipes`); each mod must sync its own. `EIORecipes.register` now calls
+  `RecipeLookup.syncToClients(...)` for every Ender IO recipe type on common setup, and the plugin reads them with
+  `JEIUtils.recipes()` (= `RecipeLookup.of(clientLevel)`, filled by endercore's `RecipesReceivedEvent` handler).
+  This also makes the client-side machine recipe caches (`MachineRecipeCaches`, slicer, etc.) work again.
+- API changes handled: `RecipeType` → `IRecipeType`/`IRecipeHolderType`; `getBackground()` and
+  `getTooltipStrings()` removed (our `util/BackgroundRecipeCategory` re-adds them: size from the background, background
+  drawn before `drawExtras`); `CATALYST` → `CRAFTING_STATION`; `addTooltipCallback` → `addRichTooltipCallback`;
+  `ISubtypeInterpreter#getLegacyStringSubtypeInfo` removed; `ICraftingCategoryExtension#getIngredients` (SlotDisplays)
+  added; `Ingredient#getItems`/`Ingredient.of(tag)`/`Ingredient.EMPTY` gone (`JEIUtils.stacks/tag/fluids`).
+  Fluids use `NeoForgeTypes.FLUID_STACK` (NeoForge `FluidStack` still exists).
+- `WrappedEnchanterRecipe` is now a plain display object (no longer pretends to be a `Recipe`).
+- `ServerboundTransferItemsPacket` now carries `List<Optional<Ingredient>>` (empty ingredients no longer exist).
+  Note: `MachinePayloadHandler.handleTransferItems` skips empty recipe slots before testing the ingredient, so the
+  "fill empty slot" path never runs. This predates the port; worth checking when testing.
+- **Stubbed:** Fire crafting category's 3D block+fire scene is replaced by an enlarged item icon (TODO(26.3): needs
+  picture-in-picture block rendering).
+- Only attribution-phase errors are checked while client code is broken (javac skips flow analysis when errors
+  exist). Recheck once `enderio` compiles fully, then test in game: category layouts (text colours now need alpha),
+  click areas, ghost slots, transfer handlers.
+
+### CC: Tweaked (1.121.0, `cc-tweaked-26.3-*`) — re-enabled, compiles
+
+API unchanged (`ComputerCraftAPI.registerBundledRedstoneProvider`). Hooked back into `EnderIO.MOD_INTEGRATIONS`.
+Runtime jar `cc-tweaked-26.3-forge` (the NeoForge build keeps the `forge` name) is on maven.squiddev.cc.
+
+### Availability of other stubbed integrations (checked 2026-11-11)
+
+| Mod | 26.3 build? | Where |
+| --- | --- | --- |
+| Curios | Yes: `17.0.1+26.3` (`top.theillusivec4.curios:curios-neoforge`) | maven.theillusivec4.top |
+| Jade | Yes: `26.3.5+neoforge` (`maven.modrinth:jade`) | Modrinth maven |
+| Almost Unified | No (latest `1.21.1-1.4.2`) | maven.blamejared.com / modmaven |
+| FTB Ultimine | No (latest `26.1.2.7`) | maven.ftb.dev |
+| LaserIO | Not checked (CurseMaven file ids) | — |
+
+Curios and Jade can be re-enabled next (bump versions in `libs.versions.toml`, drop the exclude, port the sources).
 
 ## Next steps, in order
 
@@ -102,7 +147,7 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
 2. **Client rewrite** (~924 errors): block/conduit/painted models (26.x `BlockStateModel`, `BakedQuad` record),
    block-entity renderers (render-state/submit system), GUI leftovers, particles, hang glider renderer.
 3. **Datagen**: vanilla `ModelProvider`, recipe bootstrap (`RecipeProvider.asBootstrap`), loot providers; regenerate.
-4. Re-enable and port **JEI**; reconsider CC: Tweaked.
+4. ~~Re-enable and port JEI; reconsider CC: Tweaked.~~ Done (compiles); needs in-game testing, see "Integrations".
 5. Run unit tests and gametests, then launch the client.
 6. Port `enderio-modded-conduits`.
 7. **Multiloader restructure** and Fabric (`TransferAdapters` equivalent over Fabric Transfer API, registration,

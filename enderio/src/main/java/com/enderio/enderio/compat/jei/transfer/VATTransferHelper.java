@@ -1,5 +1,6 @@
 package com.enderio.enderio.compat.jei.transfer;
 
+import com.enderio.enderio.compat.jei.JEIUtils;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.compat.jei.category.VATCategory;
 import com.enderio.enderio.content.machines.vat.FermentingRecipe;
@@ -8,7 +9,8 @@ import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPa
 import com.enderio.enderio.init.EIOMenus;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
@@ -44,7 +46,7 @@ public class VATTransferHelper implements IRecipeTransferHandler<VatMenu, Recipe
     }
 
     @Override
-    public RecipeType<RecipeHolder<FermentingRecipe>> getRecipeType() {
+    public IRecipeHolderType<FermentingRecipe> getRecipeType() {
         return VATCategory.TYPE;
     }
 
@@ -52,11 +54,11 @@ public class VATTransferHelper implements IRecipeTransferHandler<VatMenu, Recipe
     public @Nullable IRecipeTransferError transferRecipe(VatMenu container, RecipeHolder<FermentingRecipe> recipe, IRecipeSlotsView recipeSlots, Player player,
         boolean maxTransfer, boolean doTransfer) {
 
-        boolean hasFluid = recipe.value().input().ingredient().test(new FluidStack(container.getInputTank().contents().getFluid(), container.getInputTank().contents().getAmount()));
+        boolean hasFluid = recipe.value().input().ingredient().test(container.getInputTank().contents());
         boolean hasLeft = container.slots.get(VatMenu.INPUTS_INDEX).getItem().is(recipe.value().firstReagent());
         boolean hasRight = container.slots.get(VatMenu.INPUTS_INDEX + 1).getItem().is(recipe.value().secondReagent());
-        Ingredient left = getIngredientItem(player, Ingredient.of(recipe.value().firstReagent()));
-        Ingredient right = getIngredientItem(player, Ingredient.of(recipe.value().secondReagent()));
+        Optional<Ingredient> left = getIngredientItem(player, JEIUtils.tag(recipe.value().firstReagent()));
+        Optional<Ingredient> right = getIngredientItem(player, JEIUtils.tag(recipe.value().secondReagent()));
 
         if (!hasLeft || !hasRight || !hasFluid) {
             Component message = Component.translatable("jei.tooltip.error.recipe.transfer.missing");
@@ -81,12 +83,12 @@ public class VATTransferHelper implements IRecipeTransferHandler<VatMenu, Recipe
         return null;
     }
 
-    private Ingredient getIngredientItem(Player player, Ingredient ingredient) {
-        for (var item : player.getInventory().items) {
+    private Optional<Ingredient> getIngredientItem(Player player, Ingredient ingredient) {
+        for (var item : player.getInventory().getNonEquipmentItems()) {
             if (ingredient.test(item)) {
-                return ingredient;
+                return Optional.of(ingredient);
             }
         }
-        return Ingredient.of(ItemStack.EMPTY);
+        return Optional.empty();
     }
 }

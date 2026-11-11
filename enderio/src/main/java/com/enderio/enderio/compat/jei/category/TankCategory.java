@@ -14,8 +14,9 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
-import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
+import com.enderio.enderio.compat.jei.util.BackgroundRecipeCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -25,8 +26,8 @@ import java.util.Arrays;
 import java.util.List;
 
 // TODO: 1.20.1+ Add a custom TankRecipe for JEI to show mending and maybe fill/empty too.
-public class TankCategory implements IRecipeCategory<RecipeHolder<TankRecipe>> {
-    public static final RecipeType<RecipeHolder<TankRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID, "tank",
+public class TankCategory extends BackgroundRecipeCategory<RecipeHolder<TankRecipe>> {
+    public static final IRecipeHolderType<TankRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID, "tank",
             TankRecipe.class);
 
     private final IDrawable background;
@@ -38,7 +39,7 @@ public class TankCategory implements IRecipeCategory<RecipeHolder<TankRecipe>> {
     }
 
     @Override
-    public RecipeType<RecipeHolder<TankRecipe>> getRecipeType() {
+    public IRecipeHolderType<TankRecipe> getRecipeType() {
         return TYPE;
     }
 

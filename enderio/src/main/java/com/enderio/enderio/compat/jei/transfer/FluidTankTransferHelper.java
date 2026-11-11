@@ -8,7 +8,8 @@ import com.enderio.enderio.foundation.network.packets.ServerboundTransferItemsPa
 import com.enderio.enderio.init.EIOMenus;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,7 +45,7 @@ public class FluidTankTransferHelper implements IRecipeTransferHandler<FluidTank
     }
 
     @Override
-    public RecipeType<RecipeHolder<TankRecipe>> getRecipeType() {
+    public IRecipeHolderType<TankRecipe> getRecipeType() {
         return TankCategory.TYPE;
     }
 
@@ -58,7 +60,7 @@ public class FluidTankTransferHelper implements IRecipeTransferHandler<FluidTank
         }
 
         boolean hasItem = recipe.value().input().test(container.slots.get(0).getItem());
-        Ingredient item = getIngredientItem(player, recipe.value().input());
+        Optional<Ingredient> item = getIngredientItem(player, recipe.value().input());
 
         if (!hasItem || !hasFluid) {
             Component message = Component.translatable("jei.tooltip.error.recipe.transfer.missing");
@@ -75,7 +77,7 @@ public class FluidTankTransferHelper implements IRecipeTransferHandler<FluidTank
         }
 
         if (doTransfer) {
-            List<Ingredient> toSend = NonNullList.withSize(4, Ingredient.EMPTY);
+            List<Optional<Ingredient>> toSend = new ArrayList<>(Collections.nCopies(4, Optional.<Ingredient>empty()));
             if (recipe.value().mode() == TankRecipe.Mode.EMPTY) {
                 toSend.set(0, item);
             } else {
@@ -86,12 +88,12 @@ public class FluidTankTransferHelper implements IRecipeTransferHandler<FluidTank
         return null;
     }
 
-    private Ingredient getIngredientItem(Player player, Ingredient ingredient) {
-        for (var item : player.getInventory().items) {
+    private Optional<Ingredient> getIngredientItem(Player player, Ingredient ingredient) {
+        for (var item : player.getInventory().getNonEquipmentItems()) {
             if (ingredient.test(item)) {
-                return ingredient;
+                return Optional.of(ingredient);
             }
         }
-        return Ingredient.EMPTY;
+        return Optional.empty();
     }
 }

@@ -1,23 +1,20 @@
 package com.enderio.enderio.compat.jei.util;
 
+import com.enderio.enderio.compat.jei.JEIUtils;
 import com.enderio.enderio.content.enchanter.EnchanterRecipe;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.Tags;
 
-import java.util.Arrays;
 import java.util.List;
 
-public class WrappedEnchanterRecipe implements Recipe<EnchanterRecipe.Input> {
+/**
+ * One enchanter recipe at a specific enchantment level, for display in JEI.
+ */
+public class WrappedEnchanterRecipe {
     private final RecipeHolder<EnchanterRecipe> recipe;
     private final int level;
 
@@ -27,15 +24,18 @@ public class WrappedEnchanterRecipe implements Recipe<EnchanterRecipe.Input> {
     }
 
     public Identifier id() {
-        return Identifier.fromNamespaceAndPath(recipe.id().getNamespace(), recipe.id().getPath() + "_" + level);
+        Identifier id = recipe.id().identifier();
+        return Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_" + level);
     }
 
     public List<ItemStack> getInputs() {
-        return Arrays.stream(recipe.value().input().getItems()).map(item -> item.copyWithCount(item.getCount() * level)).toList();
+        var input = recipe.value().input();
+        return input.ingredient().items().map(item -> new ItemStack(item, input.count() * level)).toList();
     }
 
     public List<ItemStack> getLapis() {
-        return Arrays.stream(Ingredient.of(Tags.Items.GEMS_LAPIS).getItems()).map(item -> item.copyWithCount(recipe.value().getLapisForLevel(level))).toList();
+        int count = recipe.value().getLapisForLevel(level);
+        return JEIUtils.tag(Tags.Items.GEMS_LAPIS).items().map(item -> new ItemStack(item, count)).toList();
     }
 
     public ItemStack getBook() {
@@ -52,35 +52,5 @@ public class WrappedEnchanterRecipe implements Recipe<EnchanterRecipe.Input> {
 
     public int getCost() {
         return recipe.value().getXPCostForLevel(level);
-    }
-
-    @Override
-    public boolean matches(EnchanterRecipe.Input recipeInput, Level level) {
-        return false;
-    }
-
-    @Override
-    public ItemStack assemble(EnchanterRecipe.Input recipeInput, HolderLookup.Provider registryAccess) {
-        return null;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registryAccess) {
-        return null;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
-        return null;
-    }
-
-    @Override
-    public RecipeType<?> getType() {
-        return recipe.value().getType();
     }
 }

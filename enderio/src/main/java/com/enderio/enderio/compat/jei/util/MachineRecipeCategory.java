@@ -3,7 +3,7 @@ package com.enderio.enderio.compat.jei.util;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.foundation.MachineRecipe;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
-import mezz.jei.api.recipe.category.IRecipeCategory;
+import com.enderio.enderio.compat.jei.util.BackgroundRecipeCategory;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -17,7 +17,7 @@ import java.util.Locale;
  * Currently has very little, but I'd like this to house some
  *  rendering stuff when that gets more complex.
  */
-public abstract class MachineRecipeCategory<T> implements IRecipeCategory<T> {
+public abstract class MachineRecipeCategory<T> extends BackgroundRecipeCategory<T> {
     protected static boolean playerHasEnoughLevels(@Nullable LocalPlayer player, int cost) {
         if (player == null) {
             return true;

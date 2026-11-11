@@ -13,11 +13,13 @@ import com.enderio.enderio.init.EIOBlocks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.ingredient.IRecipeSlotTooltipCallback;
+import mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +39,7 @@ import java.util.stream.Collectors;
 import static mezz.jei.api.recipe.RecipeIngredientRole.*;
 
 public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMillingRecipe>> {
-    public static final RecipeType<RecipeHolder<SagMillingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
+    public static final IRecipeHolderType<SagMillingRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "sagmilling", SagMillingRecipe.class);
 
     private static final Identifier BG_TEXTURE = EnderIO.rl("textures/gui/viewer/sag_mill.png");
@@ -53,7 +55,7 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
     }
 
     @Override
-    public RecipeType<RecipeHolder<SagMillingRecipe>> getRecipeType() {
+    public IRecipeHolderType<SagMillingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -74,16 +76,15 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SagMillingRecipe> recipe, IFocusGroup focuses) {
-        builder.addSlot(INPUT, 32, 1).addItemStacks(List.of(recipe.value().input().getItems()));
+        builder.addSlot(INPUT, 32, 1).addIngredients(recipe.value().input());
 
-        IRecipeSlotBuilder gridingBallSlot = builder.addSlot(CATALYST, 74, 12).addItemStack(new ItemStack(Items.AIR));
+        IRecipeSlotBuilder gridingBallSlot = builder.addSlot(CRAFTING_STATION, 74, 12).setSlotName("grinding_ball");
         if (recipe.value().bonusType().useGrindingBall()) {
             List<ItemStack> grindingBalls = BuiltInRegistries.ITEM
                 .getDataMap(GrindingBallData.DATA_MAP_TYPE)
                 .keySet()
                 .stream()
-                .map(BuiltInRegistries.ITEM::get)
-                .filter(Objects::nonNull)
+                .flatMap(key -> BuiltInRegistries.ITEM.get(key).stream())
                 .map(ItemStack::new)
                 .collect(Collectors.toList());
 
@@ -94,29 +95,29 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
         if (!results.isEmpty()) {
             builder.addSlot(OUTPUT, 1, 48)
                     .addItemStack(results.get(0).getItemStack())
-                    .addTooltipCallback(chanceTooltip(recipe, results.get(0)));
+                    .addRichTooltipCallback(chanceTooltip(recipe, results.get(0)));
         }
 
         if (results.size() > 1) {
             builder.addSlot(OUTPUT, 22, 48)
                     .addItemStack(results.get(1).getItemStack())
-                    .addTooltipCallback(chanceTooltip(recipe, results.get(1)));
+                    .addRichTooltipCallback(chanceTooltip(recipe, results.get(1)));
         }
 
         if (results.size() > 2) {
             builder.addSlot(OUTPUT, 43, 48)
                     .addItemStack(results.get(2).getItemStack())
-                    .addTooltipCallback(chanceTooltip(recipe, results.get(2)));
+                    .addRichTooltipCallback(chanceTooltip(recipe, results.get(2)));
         }
 
         if (results.size() > 3) {
             builder.addSlot(OUTPUT, 64, 48)
                     .addItemStack(results.get(3).getItemStack())
-                    .addTooltipCallback(chanceTooltip(recipe, results.get(3)));
+                    .addRichTooltipCallback(chanceTooltip(recipe, results.get(3)));
         }
     }
 
-    private IRecipeSlotTooltipCallback chanceTooltip(RecipeHolder<SagMillingRecipe> recipe,
+    private IRecipeSlotRichTooltipCallback chanceTooltip(RecipeHolder<SagMillingRecipe> recipe,
             SagMillingRecipe.OutputItem item) {
         return (recipeSlotView, tooltip) -> {
             if (item.chance() < 1.0f) {
@@ -133,14 +134,14 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
     }
 
     @Override
-    public void draw(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
+    protected void drawExtras(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         guiGraphics.text(Minecraft.getInstance().font, getEnergyString(recipe, recipeSlotsView), 83, 47,
                 0xff808080, false);
     }
 
     @Override
-    public List<Component> getTooltipStrings(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+    protected List<Component> getTooltipStrings(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
         if (mouseX > 83 && mouseY > 47 && mouseX < 83 + mc.font.width(getEnergyString(recipe, recipeSlotsView))
@@ -153,9 +154,8 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
 
     private Component getEnergyString(RecipeHolder<SagMillingRecipe> recipe, IRecipeSlotsView recipeSlotsView) {
         @Nullable
-        GrindingBallData data = recipeSlotsView.getSlotViews()
-                .get(1)
-                .getDisplayedItemStack()
+        GrindingBallData data = recipeSlotsView.findSlotByName("grinding_ball")
+                .flatMap(IRecipeSlotView::getDisplayedItemStack)
                 .map(i -> i.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE))
                 .orElse(GrindingBallData.IDENTITY);
 

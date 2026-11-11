@@ -21,7 +21,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,7 +41,7 @@ import static mezz.jei.api.recipe.RecipeIngredientRole.INPUT;
 import static mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT;
 
 public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<SoulBindingRecipe>> {
-    public static final RecipeType<RecipeHolder<SoulBindingRecipe>> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
+    public static final IRecipeHolderType<SoulBindingRecipe> TYPE = JEIUtils.createRecipeType(EnderIO.MOD_ID,
             "soul_binding", SoulBindingRecipe.class);
 
     private final IDrawable background;
@@ -52,7 +53,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
     }
 
     @Override
-    public RecipeType<RecipeHolder<SoulBindingRecipe>> getRecipeType() {
+    public IRecipeHolderType<SoulBindingRecipe> getRecipeType() {
         return TYPE;
     }
 
@@ -159,7 +160,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
     }
 
     @Override
-    public void draw(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
+    protected void drawExtras(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
 
@@ -178,7 +179,7 @@ public class SoulBindingCategory extends MachineRecipeCategory<RecipeHolder<Soul
     }
 
     @Override
-    public List<Component> getTooltipStrings(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
+    protected List<Component> getTooltipStrings(RecipeHolder<SoulBindingRecipe> recipe, IRecipeSlotsView recipeSlotsView,
             double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
         if (mouseX > 5 && mouseY > 34 && mouseX < 5 + mc.font.width(getBasicEnergyString(recipe))
