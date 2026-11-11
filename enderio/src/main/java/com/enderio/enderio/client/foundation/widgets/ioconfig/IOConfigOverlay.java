@@ -276,9 +276,7 @@ public class IOConfigOverlay extends BaseOverlay {
     public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (visible) {
             guiGraphics.enableScissor(getX(), getY(), getX() + width, getY() + height);
-            RenderSystem.disableDepthTest();
             guiGraphics.fill(getX(), getY(), getX() + width, getY() + height, 0xFF000000);
-            RenderSystem.enableDepthTest();
 
             // Calculate widget center
             int centerX = getX() + (width / 2);
@@ -423,7 +421,6 @@ public class IOConfigOverlay extends BaseOverlay {
 
         TextureAtlasSprite tex = MINECRAFT.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(SELECTED_ICON);
         RenderSystem.setShaderTexture(0, tex.atlasLocation());
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
         var selectedFace = selection.get();
         BlockPos blockPos = selectedFace.blockPos;
@@ -512,9 +509,7 @@ public class IOConfigOverlay extends BaseOverlay {
                     original.bufferSize(), original.affectsCrumbling(), true, () -> {
                         original.setupRenderState();
 
-                        RenderSystem.disableDepthTest();
                     }, () -> {
-                        RenderSystem.enableDepthTest();
 
                         original.clearRenderState();
                     });
@@ -537,14 +532,9 @@ public class IOConfigOverlay extends BaseOverlay {
                     original.bufferSize(), original.affectsCrumbling(), true, () -> {
                         original.setupRenderState();
 
-                        RenderSystem.disableDepthTest();
-                        RenderSystem.enableBlend();
                         RenderSystem.setShaderColor(1, 1, 1,
                                 MachinesConfig.CLIENT.IO_CONFIG_NEIGHBOUR_TRANSPARENCY.get().floatValue());
                     }, () -> {
-                        RenderSystem.setShaderColor(1, 1, 1, 1);
-                        RenderSystem.disableBlend();
-                        RenderSystem.enableDepthTest();
 
                         original.clearRenderState();
                     });

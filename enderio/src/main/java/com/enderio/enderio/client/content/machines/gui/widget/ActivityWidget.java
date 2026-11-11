@@ -34,9 +34,6 @@ public class ActivityWidget extends AbstractWidget {
 
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
 
         MachineState prio = null;
         for (MachineState machineState : state.get()) {
@@ -55,8 +52,6 @@ public class ActivityWidget extends AbstractWidget {
             guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, Objects.requireNonNull(MachineEnumIcons.MACHINE_STATE_TYPE.get(prio.type())), getX(), getY(), 16, 16);
         }
 
-        RenderSystem.disableBlend();
-        RenderSystem.disableDepthTest();
 
         updateTooltip();
     }

@@ -36,8 +36,6 @@ public class NewEnergyWidget extends EIOWidget {
             return;
         }
 
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
 
         // Avoid growing beyond 100%, see GH-1106.
         float filledVolume = Math.min(1.0f, (float)(getEnergyStored(storage) / (double) getMaxEnergyStored(storage)));
@@ -46,7 +44,6 @@ public class NewEnergyWidget extends EIOWidget {
 
         guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ENERGY_BAR_FILL_SPRITE, width, height, 0, hiddenHeight, x, y + hiddenHeight, width, renderableHeight);
 
-        RenderSystem.disableDepthTest();
 
         renderToolTip(guiGraphics, mouseX, mouseY);
     }

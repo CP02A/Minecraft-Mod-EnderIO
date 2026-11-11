@@ -85,7 +85,7 @@ public class TravelAnchorHud implements LayeredDraw.Layer {
         guiGraphics.fill(bgFromX, bgFromY, bgToX, bgToY, 0x87000000);
 
         // Text
-        guiGraphics.text(font, txt, textX, textY, 16777215, false);
+        guiGraphics.text(font, txt, textX, textY, 0xFFFFFFFF, false);
     }
 
     private static int getOffset(int offsetAmount, int size, int direction) {

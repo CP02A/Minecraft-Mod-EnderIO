@@ -2,33 +2,45 @@ package com.enderio.enderio.client.content.machines.renderer.blockentity;
 
 import com.enderio.core.client.RenderUtil;
 import com.enderio.enderio.EnderIO;
-import com.enderio.enderio.content.machines.capacitor_bank.DisplayMode;
-import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankManager;
+import com.enderio.enderio.client.foundation.ClientSprites;
+import com.enderio.enderio.client.foundation.renderer.EIORenderTypes;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankBlockEntity;
-import com.enderio.enderio.foundation.block.entity.multienergy.CapacityTier;
+import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankManager;
+import com.enderio.enderio.content.machines.capacitor_bank.DisplayMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 
-public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockEntity> {
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Draws the energy bars and IO displays on capacitor bank faces.
+ * <p>
+ * All level access (neighbouring banks, light, synced bank data) happens in {@link #extractRenderState}; the render
+ * state only keeps a list of prepared draw operations which {@link #submit} replays.
+ */
+public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockEntity, CapacitorBankBER.RenderState> {
 
     private static final Identifier FULL_BAR = EnderIO.rl("block/capacitor_additionals/capacitor_bank_bar_full");
     private static final Identifier END_BAR = EnderIO.rl("block/capacitor_additionals/capacitor_bank_bar_end");
@@ -39,31 +51,58 @@ public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockE
 
     private static final Direction[] HORIZONTAL_DIRECTIONS = new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    public CapacitorBankBER(BlockEntityRendererProvider.Context context) {
+    public static class RenderState extends BlockEntityRenderState {
+        final List<DrawOp> ops = new ArrayList<>();
+    }
 
+    @FunctionalInterface
+    interface DrawOp {
+        void submit(PoseStack poseStack, SubmitNodeCollector collector);
+    }
+
+    public CapacitorBankBER(BlockEntityRendererProvider.Context context) {
     }
 
     @Override
-    public void render(CapacitorBankBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight,
-        int packedOverlay) {
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
 
-        if (blockEntity.getLevel() != null) {
-            for (Direction direction: HORIZONTAL_DIRECTIONS) {
-                BlockPos facingPos = blockEntity.getBlockPos().relative(direction);
-                if (Block.shouldRenderFace(blockEntity.getBlockState(), blockEntity.getLevel(), blockEntity.getBlockPos(), direction, facingPos)) {
-                    DisplayMode mode = blockEntity.getDisplayMode(direction);
-                    if (mode == DisplayMode.BAR) {
-                        renderBar(blockEntity, poseStack, bufferSource, direction);
-                    }
-                    if (mode == DisplayMode.IO) {
-                        renderIO(blockEntity, poseStack, bufferSource, direction);
-                    }
+    @Override
+    public void extractRenderState(CapacitorBankBlockEntity blockEntity, RenderState state, float partialTicks,
+            Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
+        state.ops.clear();
+
+        Level level = blockEntity.getLevel();
+        if (level == null) {
+            return;
+        }
+
+        for (Direction direction : HORIZONTAL_DIRECTIONS) {
+            BlockPos facingPos = blockEntity.getBlockPos().relative(direction);
+            if (Block.shouldRenderFace(level, blockEntity.getBlockPos(), blockEntity.getBlockState(),
+                    level.getBlockState(facingPos), direction)) {
+                DisplayMode mode = blockEntity.getDisplayMode(direction);
+                if (mode == DisplayMode.BAR) {
+                    extractBar(blockEntity, state.ops, direction);
+                }
+                if (mode == DisplayMode.IO) {
+                    extractIO(blockEntity, level, state.ops, direction);
                 }
             }
         }
     }
 
-    private static void renderBar(CapacitorBankBlockEntity blockEntity, PoseStack poseStack, MultiBufferSource bufferSource, Direction facing) {
+    @Override
+    public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
+            CameraRenderState camera) {
+        for (DrawOp op : state.ops) {
+            op.submit(poseStack, submitNodeCollector);
+        }
+    }
+
+    private static void extractBar(CapacitorBankBlockEntity blockEntity, List<DrawOp> ops, Direction facing) {
         if (getDisplayModeRelative(blockEntity, facing, new Vector2i(0,-1)) == DisplayMode.BAR) {
             return;
         }
@@ -76,40 +115,51 @@ public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockE
                 break;
             }
         }
-        for (int i = 0; i < length; i++) {
-            poseStack.pushPose();
-            poseStack.translate(0, -i, 0);
-            VertexConsumer buffer = bufferSource.getBuffer(RenderType.cutout());
-            PoseStack.Pose last = poseStack.last();
-            renderTopHalf(last, buffer, facing, i == 0);
-            renderBottomHalf(last, buffer, facing, i == length - 1);
-            poseStack.popPose();
-        }
+
+        final int barLength = length;
         CapacitorBankManager.CapacitorSyncData data = CapacitorBankManager.getData(blockEntity.getUuid());
+        final int totalFilledPixels;
         if (data != null && data.capacity() > 0) {
             float f = data.storedEnergy() / (float) data.capacity();
-            int filledPixels = Math.round(f * (10 + (length-1)*16));
-            for (int i = length - 1; i >= 0; i--) {
+            totalFilledPixels = Math.round(f * (10 + (length-1)*16));
+        } else {
+            totalFilledPixels = -1;
+        }
+
+        ops.add((poseStack, collector) -> collector.submitCustomGeometry(poseStack, EIORenderTypes.blockCutout(), (pose, buffer) -> {
+            PoseStack local = new PoseStack();
+            local.last().set(pose);
+            for (int i = 0; i < barLength; i++) {
+                local.pushPose();
+                local.translate(0, -i, 0);
+                PoseStack.Pose last = local.last();
+                renderTopHalf(last, buffer, facing, i == 0);
+                renderBottomHalf(last, buffer, facing, i == barLength - 1);
+                local.popPose();
+            }
+
+            int filledPixels = totalFilledPixels;
+            if (filledPixels < 0) {
+                return;
+            }
+
+            for (int i = barLength - 1; i >= 0; i--) {
                 if (filledPixels <= 0) {
                     break;
                 }
 
-                poseStack.pushPose();
-                poseStack.translate(0, -i, 0);
-                VertexConsumer buffer = bufferSource.getBuffer(RenderType.cutout());
-                PoseStack.Pose last = poseStack.last();
-                boolean isBottomEnd = i == length - 1;
-                renderEnergy(last, buffer, facing, filledPixels, isBottomEnd);
+                local.pushPose();
+                local.translate(0, -i, 0);
+                boolean isBottomEnd = i == barLength - 1;
+                renderEnergy(local.last(), buffer, facing, filledPixels, isBottomEnd);
                 filledPixels -= isBottomEnd ? 13 : 16;
-                poseStack.popPose();
+                local.popPose();
             }
-        }
+        }));
     }
-    private static void renderIO(CapacitorBankBlockEntity capacitorBank, PoseStack poseStack, MultiBufferSource bufferSource, Direction facing) {
-        int light = LightCoordsUtil.FULL_BRIGHT;
-        if (capacitorBank.getLevel() != null) {
-            light = LevelRenderer.getLightColor(capacitorBank.getLevel(), capacitorBank.getBlockPos().relative(facing));
-        }
+
+    private static void extractIO(CapacitorBankBlockEntity capacitorBank, Level level, List<DrawOp> ops, Direction facing) {
+        int light = LightCoordsUtil.getLightCoords(level, capacitorBank.getBlockPos().relative(facing));
 
         CapacitorBankManager.CapacitorSyncData data = CapacitorBankManager.getData(capacitorBank.getUuid());
         if (data == null) {
@@ -117,62 +167,57 @@ public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockE
         }
 
         Size size = findSize(capacitorBank, facing);
-        renderTexture(poseStack.last(), bufferSource.getBuffer(RenderType.cutout()), facing, size.getTexture(), light);
+        Identifier texture = size.getTexture();
+        ops.add((poseStack, collector) -> collector.submitCustomGeometry(poseStack, EIORenderTypes.blockCutout(),
+                (pose, buffer) -> renderTexture(pose, buffer, facing, texture, light)));
+
         if ((-size.x0 == size.x1 || -size.x0 +1 == size.x1)
             && (-size.y0 == size.y1 || -size.y0 +1 == size.y1)) {
             int height = size.y1 - size.y0 + 1;
             int width = size.x1 - size.x0 + 1;
             boolean isLongInformation = height > 1.4f * width;
-            poseStack.pushPose();
-            poseStack.translate(0.5, 0.5, 0.5);
-            poseStack.mulPose(Axis.YN.rotationDegrees(facing.get2DDataValue()*90));
-            poseStack.translate(width%2 == 0 ? 0.5f : 0, height%2 == 0 ? -0.5f : 0,0.502f);
-            poseStack.scale(1/16f,-1/16f,1/16f);
-            Font font = Minecraft.getInstance().font;
-            float fontWidthScale = width / (float)font.width("OutputOutput");
-            float fontHeightScale = height / (float)(font.lineHeight * 5);
-            float scale = Math.min(fontWidthScale, fontHeightScale) * 16;
-            poseStack.scale(scale,scale,scale);
-            if (!isLongInformation) {
+            long added = data.added();
+            long send = data.send();
+
+            ops.add((poseStack, collector) -> {
                 poseStack.pushPose();
-                poseStack.translate(-font.width("I/0") / 2f, -font.lineHeight * 1.5f, 0);
-                font.drawInBatch("I/0", 0, 0, 0xFF000000, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
-                poseStack.popPose();
-                poseStack.pushPose();
-                long energySurplus = data.added() - data.send();
-                int color = 0;
-                if (energySurplus > 0) {
-                    color = 0xFF00FF00;
+                poseStack.translate(0.5, 0.5, 0.5);
+                poseStack.rotate(Axis.YN.rotationDegrees(facing.get2DDataValue()*90));
+                poseStack.translate(width%2 == 0 ? 0.5f : 0, height%2 == 0 ? -0.5f : 0,0.502f);
+                poseStack.scale(1/16f,-1/16f,1/16f);
+                Font font = Minecraft.getInstance().font;
+                float fontWidthScale = width / (float)font.width("OutputOutput");
+                float fontHeightScale = height / (float)(font.lineHeight * 5);
+                float scale = Math.min(fontWidthScale, fontHeightScale) * 16;
+                poseStack.scale(scale,scale,scale);
+                if (!isLongInformation) {
+                    drawCentered(poseStack, collector, font, "I/0", -font.lineHeight * 1.5f, 0xFF000000, light);
+                    long energySurplus = added - send;
+                    int color = 0xFF000000;
+                    if (energySurplus > 0) {
+                        color = 0xFF00FF00;
+                    }
+
+                    if (energySurplus < 0) {
+                        color = 0xFFFF0000;
+                    }
+
+                    drawCentered(poseStack, collector, font, String.valueOf(energySurplus), font.lineHeight * 0.5f, color, light);
+                } else {
+                    drawCentered(poseStack, collector, font, "Input", -font.lineHeight * 3.5f, 0xFF000000, light);
+                    drawCentered(poseStack, collector, font, String.valueOf(added), -font.lineHeight * 1.5f, 0xFF00FF00, light);
+                    drawCentered(poseStack, collector, font, "Output", font.lineHeight * 0.5f, 0xFF000000, light);
+                    drawCentered(poseStack, collector, font, String.valueOf(send), font.lineHeight * 2.5f, 0xFFFF0000, light);
                 }
-
-                if (energySurplus < 0) {
-                    color = 0xFFFF0000;
-                }
-
-                poseStack.translate(-font.width(String.valueOf(energySurplus)) / 2f, font.lineHeight * 0.5f, 0);
-                font.drawInBatch(String.valueOf(energySurplus), 0, 0, color, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
                 poseStack.popPose();
-            } else {
-                poseStack.pushPose();
-                poseStack.translate(-font.width("Input") / 2f, -font.lineHeight * 3.5f, 0);
-                font.drawInBatch("Input", 0, 0, 0xFF000000, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
-                poseStack.popPose();
-                poseStack.pushPose();
-                poseStack.translate(-font.width(String.valueOf(data.added())) / 2f, -font.lineHeight * 1.5f, 0);
-                font.drawInBatch(String.valueOf(data.added()), 0, 0, 0xFF00FF00, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
-                poseStack.popPose();
-                poseStack.pushPose();
-                poseStack.translate(-font.width("Output") / 2f, font.lineHeight * 0.5f, 0);
-                font.drawInBatch("Output", 0, 0, 0xFF000000, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
-                poseStack.popPose();
-                poseStack.pushPose();
-                poseStack.translate(-font.width(String.valueOf(data.send())) / 2f, font.lineHeight * 2.5f, 0);
-                font.drawInBatch(String.valueOf(data.send()), 0, 0, 0xFFFF0000, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, light, false);
-                poseStack.popPose();
-
-            }
-            poseStack.popPose();
+            });
         }
+    }
+
+    private static void drawCentered(PoseStack poseStack, SubmitNodeCollector collector, Font font, String text, float y,
+            int color, int light) {
+        collector.submitText(poseStack, -font.width(text) / 2f, y, Component.literal(text).getVisualOrderText(), false,
+                Font.DisplayMode.NORMAL, light, color, 0, 0);
     }
 
     /**
@@ -195,26 +240,27 @@ public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockE
         return DisplayMode.NONE;
     }
 
+
     public static void renderBottomHalf(PoseStack.Pose pose, VertexConsumer consumer, Direction facing, boolean isEnd) {
-        TextureAtlasSprite texture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(isEnd ? END_BAR : FULL_BAR);
+        TextureAtlasSprite texture = ClientSprites.block(isEnd ? END_BAR : FULL_BAR);
         float inset = -0.001F;
         RenderUtil.renderFace(facing, pose, consumer, texture, 0, 0, inset, 1, 0.5f, 0xFFFFFFFF);
     }
 
     public static void renderTopHalf(PoseStack.Pose pose, VertexConsumer consumer, Direction facing, boolean isEnd) {
-        TextureAtlasSprite texture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(isEnd ? END_BAR : FULL_BAR);
+        TextureAtlasSprite texture = ClientSprites.block(isEnd ? END_BAR : FULL_BAR);
         float inset = -0.001F;
         RenderUtil.renderFace(facing, pose, consumer, texture, 0, 0.5f, inset, 1, 0.5f, 0xFFFFFFFF);
     }
 
     public static void renderEnergy(PoseStack.Pose pose, VertexConsumer consumer, Direction facing, int pixels, boolean isBottomEnd) {
-        TextureAtlasSprite texture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ENERGY_BAR);
+        TextureAtlasSprite texture = ClientSprites.block(ENERGY_BAR);
         float inset = -0.002F;
         RenderUtil.renderFace(facing, pose, consumer, texture, 0, isBottomEnd ? 3/16f : 0, inset, 1, Math.min(pixels, isBottomEnd ? 13 : 16)/16f, 0xFFFFFFFF);
     }
 
     public static void renderTexture(PoseStack.Pose pose, VertexConsumer consumer, Direction facing, Identifier rl, int light) {
-        TextureAtlasSprite texture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(rl);
+        TextureAtlasSprite texture = ClientSprites.block(rl);
         float inset = -0.001F;
         RenderUtil.renderFace(facing, pose, consumer, texture, 0, 0, inset, 1, 1, 0xFFFFFFFF, light);
     }

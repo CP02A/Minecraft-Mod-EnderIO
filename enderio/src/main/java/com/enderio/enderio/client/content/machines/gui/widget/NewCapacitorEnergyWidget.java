@@ -49,11 +49,6 @@ public class NewCapacitorEnergyWidget extends NewEnergyWidget {
         for (String s : split) {
             list.add(Component.literal(s.stripLeading().stripTrailing()));
         }
-
-        PoseStack pose = guiGraphics.pose();
-        pose.pushMatrix();
-        pose.translate(0, 0, 1);
         guiGraphics.setComponentTooltipForNextFrame(minecraft.font, list, mouseX, mouseY);
-        pose.popMatrix();
     }
 }

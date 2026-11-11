@@ -65,22 +65,22 @@ public abstract class ObeliskScreen<J extends ObeliskBlockEntity<J>, T extends O
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
         guiGraphics.text(font, getMenu().getBlockEntity().getRange() + "",
                 leftPos + imageWidth - 8 - 16 - font.width(getMenu().getBlockEntity().getRange() + "") - 10,
-                topPos + 16 * 2 + 6, 0, false);
+                topPos + 16 * 2 + 6, 0xFF000000, false);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 6 - font.width(MachinesLang.RANGE), 16 + 8, 4210752, false);
+        guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 6 - font.width(MachinesLang.RANGE), 16 + 8, 0xFF404040, false);
 
-        guiGraphics.text(font, MachinesLang.MAX_RANGE, imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 5, 0,
+        guiGraphics.text(font, MachinesLang.MAX_RANGE, imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 5, 0xFF000000,
                 false);
         String maxRange = getMenu().getMaxRange() + "";
-        guiGraphics.text(font, maxRange, imageWidth / 2 - font.width(maxRange) / 2, 5 + font.lineHeight + 3, 0,
+        guiGraphics.text(font, maxRange, imageWidth / 2 - font.width(maxRange) / 2, 5 + font.lineHeight + 3, 0xFF000000,
                 false);
 
         guiGraphics.text(font,
                 TooltipUtil.withArgs(MachinesLang.OBELISK_UPKEEP, getMenu().getBlockEntity().getPerTickEnergyCost()),
-                imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 62, 0, false);
+                imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 62, 0xFF000000, false);
 
         super.extractLabels(guiGraphics, mouseX, mouseY);
     }
@@ -90,11 +90,9 @@ public abstract class ObeliskScreen<J extends ObeliskBlockEntity<J>, T extends O
             @Nullable String countString) {
         if (menu.getBlockEntity().requiresFilter() && slot.index == 1 && itemstack.isEmpty()) {
             ItemStack stack = new ItemStack(EIOItems.BASIC_SOUL_FILTER.get());
-            RenderSystem.setShaderColor(1, 1, 1, 100 / 255f);
-            RenderSystem.enableBlend();
+            // Faded filter hint: GUI items cannot be drawn translucent any more, so cover it with a translucent fill.
             guiGraphics.fakeItem(stack, slot.x, slot.y);
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1);
+            guiGraphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x9C8B8B8B);
 
         } else {
             super.renderSlotContents(guiGraphics, itemstack, slot, countString);

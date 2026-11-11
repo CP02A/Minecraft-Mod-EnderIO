@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.tools;
 
+import net.minecraft.client.input.KeyEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
@@ -59,17 +60,17 @@ public class CoordinateMenuScreen extends EnderContainerScreen<CoordinateMenu> {
         int y = topPos + 48;
         String txt = getMenu().getSelection().pos().toShortString();
         int x = midX - font.width(txt) / 2;
-        guiGraphics.text(this.font, txt, x, y, 0xFFFFFF, true);
+        guiGraphics.text(this.font, txt, x, y, 0xFFFFFFFF, true);
         txt = getMenu().getSelection().getLevelName();
         y += font.lineHeight + 4;
         x = midX - font.width(txt) / 2;
-        guiGraphics.text(this.font, txt, x, y, 0xFFFFFF, true);
+        guiGraphics.text(this.font, txt, x, y, 0xFFFFFFFF, true);
     }
 
     @Override
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (nameInput.isFocused()) {
-            if (nameInput.keyPressed(event) || nameInput.canConsumeInput()) {
+            if (nameInput.keyPressed(new KeyEvent(keyCode, scanCode, modifiers)) || nameInput.canConsumeInput()) {
                 return true;
             }
         }

@@ -61,9 +61,6 @@ public class ConduitSelectionButton extends AbstractButton {
             return;
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ConduitScreen.TEXTURE, getX(), getY(), 227, 0, this.width, this.height, 256, 256);
         if (currentConduit.get() == conduit) {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ConduitScreen.TEXTURE, getX() - 3, getY(), 224, 0, 3, this.height, 256, 256);
@@ -79,8 +76,6 @@ public class ConduitSelectionButton extends AbstractButton {
 
         guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, iconLocation, getX() + 3, getY() + 6, 12, 12);
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
     }
 
     @Override

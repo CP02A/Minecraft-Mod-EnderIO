@@ -57,17 +57,17 @@ public class SoulEngineScreen extends MachineScreen<SoulEngineMenu> {
         EntityType<?> entityType = getMenu().getBlockEntity().getEntityType();
         if (entityType != null) {
             String name = entityType.getDescription().getString();
-            guiGraphics.text(font, name, imageWidth / 2f - font.width(name) / 2f, 10, 4210752, false);
+            guiGraphics.text(font, name, imageWidth / 2 - font.width(name) / 2, 10, 0xFF404040, false);
 
             EngineSoul.ENGINE.matches(entityType).ifPresent(data -> {
                 double burnRate = menu.getBlockEntity().getBurnRate();
                 float genRate = menu.getBlockEntity().getGenerationRate();
-                guiGraphics.text(font, FORMAT.format((int) (data.powerpermb() * genRate) * burnRate / data.tickpermb()) + " µI/t", imageWidth / 2f + 12, 40, 4210752,
+                guiGraphics.text(font, FORMAT.format((int) (data.powerpermb() * genRate) * burnRate / data.tickpermb()) + " µI/t", imageWidth / 2 + 12, 40, 0xFF404040,
                     false);
-                guiGraphics.text(font, FORMAT.format(data.tickpermb() / burnRate) + " t/mb", imageWidth / 2f + 12, 50, 4210752,
+                guiGraphics.text(font, FORMAT.format(data.tickpermb() / burnRate) + " t/mb", imageWidth / 2 + 12, 50, 0xFF404040,
                         false);
-                guiGraphics.text(font, (int) (data.powerpermb() * genRate) + " µI/mb", imageWidth / 2f + 12, 60,
-                        4210752, false);
+                guiGraphics.text(font, (int) (data.powerpermb() * genRate) + " µI/mb", imageWidth / 2 + 12, 60,
+                        0xFF404040, false);
             });
         }
 

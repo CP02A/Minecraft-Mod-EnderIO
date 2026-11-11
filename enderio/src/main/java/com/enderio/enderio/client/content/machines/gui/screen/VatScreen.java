@@ -138,14 +138,14 @@ public class VatScreen extends MachineScreen<VatMenu> {
         double modifier = FermentingRecipe.getModifier(item, recipe.value().firstReagent());
         String text = "x" + modifier;
         int x = getGuiLeft() + 63 - minecraft.font.width(text) / 2;
-        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
+        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 0xFF404040, false);
 
         // right modifier
         item = getMenu().getSlot(1).getItem();
         modifier = FermentingRecipe.getModifier(item, recipe.value().secondReagent());
         text = "x" + modifier;
         x = getGuiLeft() + 113 - minecraft.font.width(text) / 2;
-        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 4210752, false);
+        guiGraphics.text(minecraft.font, text, x, getGuiTop() + 32, 0xFF404040, false);
 
     }
 }

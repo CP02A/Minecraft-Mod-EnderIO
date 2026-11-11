@@ -15,6 +15,7 @@ import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import com.enderio.enderio.client.foundation.widgets.FluidGuiRendering;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -73,52 +74,7 @@ public class NiardScreen extends MachineScreen<NiardMenu> {
     private void renderFluidBg(GuiGraphicsExtractor guiGraphics, FluidStack fluidStack, int x, int y, int width, int height) {
         if (fluidStack.isEmpty()) return;
 
-        Minecraft minecraft = Minecraft.getInstance();
-
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-        Identifier still = props.getStillTexture(fluidStack);
-
-        if (still != null) {
-            AbstractTexture texture = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-            if (texture instanceof TextureAtlas atlas) {
-                TextureAtlasSprite sprite = atlas.getSprite(still);
-
-                int color = props.getTintColor();
-                RenderSystem.setShaderColor(
-                    ARGB.red(color) / 255.0F,
-                    ARGB.green(color) / 255.0F,
-                    ARGB.blue(color) / 255.0F,
-                    ARGB.alpha(color) / 255.0F
-                );
-
-                RenderSystem.enableBlend();
-
-                int atlasWidth = (int) (sprite.contents().width() / (sprite.getU1() - sprite.getU0()));
-                int atlasHeight = (int) (sprite.contents().height() / (sprite.getV1() - sprite.getV0()));
-
-                float uOffset = sprite.getU0() * atlasWidth;
-                float vOffset = sprite.getV0() * atlasHeight;
-                int spriteWidth = (int)((sprite.getU1() - sprite.getU0()) * atlasWidth);
-                int spriteHeight = (int)((sprite.getV1() - sprite.getV0()) * atlasHeight);
-
-                PoseStack poseStack = guiGraphics.pose();
-                poseStack.pushMatrix();
-
-                poseStack.translate(x, y, 0);
-
-                float scaleX = (float) width / (float) spriteWidth;
-                float scaleY = (float) height / (float) spriteHeight;
-                poseStack.scale(scaleX, scaleY, 1.0F);
-
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TextureAtlas.LOCATION_BLOCKS, 0, 0, uOffset, vOffset, spriteWidth, spriteHeight, atlasWidth, atlasHeight);
-
-                poseStack.popMatrix();
-
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                RenderSystem.disableBlend();
-
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, x, y, 200, 0, width, height, 256, 256);
-            }
-        }
+        FluidGuiRendering.drawStretched(guiGraphics, fluidStack, x, y, width, height);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, x, y, 200, 0, width, height, 256, 256);
     }
 }

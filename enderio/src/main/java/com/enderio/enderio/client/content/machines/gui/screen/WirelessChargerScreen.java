@@ -67,18 +67,18 @@ public class WirelessChargerScreen extends MachineScreen<WirelessChargerMenu> {
         int rangeOffset = 50;
         guiGraphics.text(font, getMenu().getBlockEntity().getRange() + "",
                 leftPos + imageWidth - 8 - 16 - font.width(getMenu().getBlockEntity().getRange() + "") - 10,
-                topPos + rangeOffset + 5, 0, false);
+                topPos + rangeOffset + 5, 0xFF000000, false);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         int rangeOffset = 50;
         guiGraphics.text(font, MachinesLang.RANGE, imageWidth - 9 - font.width(MachinesLang.RANGE), rangeOffset - 10,
-                4210752, false);
-        guiGraphics.text(font, MachinesLang.MAX_RANGE, imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 20, 0,
+                0xFF404040, false);
+        guiGraphics.text(font, MachinesLang.MAX_RANGE, imageWidth / 2 - font.width(MachinesLang.MAX_RANGE) / 2, 20, 0xFF000000,
                 false);
         String maxRange = getMenu().getMaxRange() + "";
-        guiGraphics.text(font, maxRange, imageWidth / 2 - font.width(maxRange) / 2, 20 + font.lineHeight + 3, 0,
+        guiGraphics.text(font, maxRange, imageWidth / 2 - font.width(maxRange) / 2, 20 + font.lineHeight + 3, 0xFF000000,
                 false);
         super.extractLabels(guiGraphics, mouseX, mouseY);
     }
