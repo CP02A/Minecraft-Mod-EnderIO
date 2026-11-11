@@ -18,8 +18,8 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 
 | Module | State |
 | --- | --- |
-| `endercore` | Compiles; 32/32 unit tests passed earlier (re-run after the latest helpers were added). |
-| `enderio` common code | **~103 compile errors** left (from ~720). See `common_errors_snapshot.txt`. |
+| `endercore` | Compiles; 32/32 unit tests pass. |
+| `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
 | `enderio` client code | **~924 compile errors**, essentially untouched. |
 | `enderio` datagen (`src/datagen`) | Not ported. |
 | `enderio-modded-conduits` | Commented out in `settings.gradle.kts` (`TODO(26.3)`). |
@@ -37,6 +37,9 @@ javac only reports later-phase errors once earlier ones are fixed, so counts can
 - `overrides.py <errfile> [client]` – which overridden method names no longer exist.
 - `jp.sh <class> [regex]` – javap lookup against the real 26.3 jar. **Use this, not memory**: many classes moved
   or vanished (e.g. `Tuple`, `AxeItem`, `NumberProvider`, block `codec()`, `FuelValues`).
+- **Full 26.3 sources are available**: `enderio/build/moddev/artifacts/minecraft-patched-26.3.0.102-sources.jar`
+  (Minecraft with NeoForge patches) and `~/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.102/*/neoforge-26.3.0.102-sources.jar`.
+  Unzip both somewhere outside the repo and grep them; much faster than javap.
 - Decompiled sources are not in the repo. To look at method bodies, decompile the jar above (earlier sessions used
   a partial decompile; it missed many classes) or unzip `*.java` entries where the merged jar includes them.
 
@@ -65,22 +68,37 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   regenerated** by datagen.
 - **Saved data** uses `NbtSavedDataType.create(...)` (endercore) to keep the NBT format. Files moved from
   `data/enderio_<name>.dat` to `data/enderio/<name>.dat`. **Existing worlds need a migration** (not written).
-- **Other helpers added:** `EntityNBT.saveWithoutId`, `FuelHelper` (cooking fuel via loot context),
+- **Config types.** FML 12 renamed `ModConfig.Type.COMMON` to `LOCAL` (and `SERVER` to `SYNCED`). Our common configs
+  are registered as `LOCAL`; file names are unchanged.
+- **Smelting -> alloy smelting conversion** moved from `RecipeManagerMixin` to `RecipeMapMixin` (recipes are a
+  reloadable registry now; `RecipeMap.create` builds the lookup maps). Converted recipes are not registry entries.
+- **Energy conduit** exposes `EnergyConduitStorage` through `TransferAdapters.exposeEnergy(..., StateSnapshotter.STATELESS)`:
+  it holds no energy, and the handlers it forwards to are journaled through nested transactions.
+- **Painted block entities** (`SinglePaintedBlockEntity`, `DoublePaintedBlockEntity`) use `ValueInput/ValueOutput` directly
+  (same keys). Painted block items apply paint in NeoForge's `BlockItem#onBlockPlacedBy` hook (vanilla's
+  `updateCustomBlockEntityTag` is static now).
+- **Other helpers added:** `EntityNBT.saveWithoutId`, `EntityNBT.create` (entity from NBT with id, skips spawn checks),
+  `EnderBlockEntity.readAsTag(ValueInput)`, `FuelHelper` (cooking fuel via loot context),
   `FusedQuartzBlockItem` (blocks no longer provide item tooltips), `StackNBT`, `INBTSerializable`, `SlotItemHandler`.
 - Integrations stubbed/disabled: curios, almostunified, jade, laserio, ftb ultimine, cctweaked, jei (+ `jei_machines_to_merge`).
   `enderio/build.gradle.kts` excludes their source folders. Note: a CC: Tweaked 26.3 build exists in the Gradle cache.
 
 ## Next steps, in order
 
-1. **Finish `enderio` common errors** (`common_errors_snapshot.txt`). Known remaining items:
-   conduit bundle block entity update-tag / `onDataPacket`, `ConduitNetworkSavedData` (Optional NBT getters, chunk
-   events), energy conduit capability (expose `EnergyConduitStorage` through `TransferAdapters`), soul vial and
-   powered spawner entity creation (`EntityType.create(ValueInput, …)`), weather obelisk (`WeatherData`),
-   bonemeal (`BonemealSource`), `EntityTeleportEvent` constructors, crafter (`assemble(input)`), recipe builder
-   (`ShapedEntityStorageRecipeBuilder`), `RecipeManagerMixin`, `EIOAttachments` serializer, `EIOEntities`
-   (`ResourceKey` for builder), config registration, datapack registry event, painted block entities, travel anchors,
-   `SizedFluidIngredientHelper`, `EntityType` tag checks (`builtInRegistryHolder().is(tag)`), solar day time
-   (`getDefaultClockTime()`), Slicer axe check (no `AxeItem`; use `ItemTags.AXES`).
+1. ~~Finish `enderio` common errors~~ (done). Behaviour changes to verify in game:
+   - Legacy 7.0 `redstone_control` attachment (bare string) can no longer be read (`TODO(26.3)` in `EIOAttachments`);
+     `action_range`/`io_config` legacy attachments still load.
+   - Travel/teleport: `EntityTeleportEvent` needs a `ServerLevel`, so the client no longer posts it before sending a
+     travel request; the server still posts it.
+   - Powered toggled items (electromagnet, levitation staff) tick server-side only (`Item#inventoryTick` is server-only).
+   - Weather obelisk sets server-wide weather (`MinecraftServer#setWeatherParameters`, vanilla moved weather there).
+   - Soul vial: on a successful capture the `EntityInteract` event is now cancelled, so the target's own interaction
+     (trading, horse inventory) no longer runs on the discarded entity.
+   - Powered spawner: entities are created with `EntitySpawnReason.SPAWNER` and normal spawn checks (e.g. no hostile
+     mobs in peaceful), like the vanilla spawner.
+   - Slicer accepts items tagged `#minecraft:axes` whose `Tool` mining speed on logs beats `ToolMaterial.WOOD`.
+   - Solar panels use `level.getDefaultClockTime()` (the dimension's default world clock).
+   - Untested at runtime: `RecipeMapMixin` (MixinExtras `@Local` on `RecipeMap.create`), `SingleItemRecipeAccessor`.
 2. **Client rewrite** (~924 errors): block/conduit/painted models (26.x `BlockStateModel`, `BakedQuad` record),
    block-entity renderers (render-state/submit system), GUI leftovers, particles, hang glider renderer.
 3. **Datagen**: vanilla `ModelProvider`, recipe bootstrap (`RecipeProvider.asBootstrap`), loot providers; regenerate.

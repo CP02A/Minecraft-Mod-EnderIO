@@ -8,6 +8,7 @@ import com.enderio.enderio.content.machines.obelisks.inhibitor.InhibitorObeliskM
 import com.enderio.enderio.content.machines.obelisks.relocator.RelocatorObeliskManager;
 import com.enderio.enderio.foundation.attachment.ActionRange;
 import com.enderio.enderio.foundation.io.IOConfig;
+import com.mojang.serialization.MapCodec;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -19,18 +20,20 @@ public class EIOAttachments {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister
             .create(NeoForgeRegistries.ATTACHMENT_TYPES, EnderIO.MOD_ID);
 
+    // TODO(26.3): attachments are now stored as a child compound per key, so the old bare-string
+    //  value of this legacy attachment cannot be read back; old (7.0) redstone control data is lost.
     @Deprecated(forRemoval = true, since = "7.1")
     public static final Supplier<AttachmentType<RedstoneControl>> REDSTONE_CONTROL = ATTACHMENT_TYPES.register(
             "redstone_control",
-            () -> AttachmentType.builder(() -> RedstoneControl.ALWAYS_ACTIVE).serialize(RedstoneControl.CODEC).build());
+            () -> AttachmentType.builder(() -> RedstoneControl.ALWAYS_ACTIVE).serialize(RedstoneControl.CODEC.fieldOf("value")).build());
 
     @Deprecated(forRemoval = true, since = "7.1")
     public static final Supplier<AttachmentType<ActionRange>> ACTION_RANGE = ATTACHMENT_TYPES.register("action_range",
-            () -> AttachmentType.builder(() -> new ActionRange(3, false)).serialize(ActionRange.CODEC).build());
+            () -> AttachmentType.builder(() -> new ActionRange(3, false)).serialize(MapCodec.assumeMapUnsafe(ActionRange.CODEC)).build());
 
     @Deprecated(forRemoval = true, since = "7.1")
     public static final Supplier<AttachmentType<IOConfig>> IO_CONFIG = ATTACHMENT_TYPES.register("io_config",
-            () -> AttachmentType.builder(IOConfig::empty).serialize(IOConfig.CODEC).build());
+            () -> AttachmentType.builder(IOConfig::empty).serialize(MapCodec.assumeMapUnsafe(IOConfig.CODEC)).build());
 
     public static final Supplier<AttachmentType<AversionObeliskManager>> AVERSION_OBELISK_MANAGER = ATTACHMENT_TYPES
             .register("aversion_obelisk_manager", () -> AttachmentType.builder(AversionObeliskManager::new).build());

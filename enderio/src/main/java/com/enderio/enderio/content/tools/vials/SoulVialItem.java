@@ -2,6 +2,7 @@ package com.enderio.enderio.content.tools.vials;
 
 import net.minecraft.util.Prediction;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
+import com.enderio.core.common.util.EntityNBT;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.soul.Soul;
@@ -23,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -130,7 +132,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
                 player.setItemInHand(usedHand, filledVial);
             } else {
                 if (!player.addItem(filledVial)) {
-                    player.placeItemBackInInventory(filledVial, Prediction.SERVER_ONLY);
+                    player.getInventory().placeItemBackInInventory(filledVial, Prediction.SERVER_ONLY);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -155,7 +157,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
             context.getItemInHand().shrink(1);
             var emptyVial = EIOItems.SOUL_VIAL.get().getDefaultInstance();
             if (!player.addItem(emptyVial)) {
-                player.placeItemBackInInventory(emptyVial, Prediction.SERVER_ONLY);
+                player.getInventory().placeItemBackInInventory(emptyVial, Prediction.SERVER_ONLY);
             }
         };
 
@@ -242,7 +244,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
             float rotation = Mth.wrapDegrees(level.getRandom().nextFloat() * 360.0f);
 
             // Try to get the entity NBT from the item.
-            Optional<Entity> entity = EntityType.create(storedSoul.getEntityTagWithId(), level);
+            Optional<Entity> entity = EntityNBT.create(storedSoul.getEntityTagWithId(), level, EntitySpawnReason.LOAD);
 
             // Position the entity and add it.
             entity.ifPresent(ent -> {
@@ -284,7 +286,7 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
      * - Wolves
      */
     @SubscribeEvent
-    public static void onLivingInteract(PlayerInteractEvent.EntityInteractSpecific event) {
+    public static void onLivingInteract(PlayerInteractEvent.EntityInteract event) {
         ItemStack stack = event.getItemStack();
 
         // Use a copy of the stack if we're in creative.
@@ -295,7 +297,13 @@ public class SoulVialItem extends Item implements AdvancedTooltipProvider {
         if (stack.is(EIOItems.SOUL_VIAL)) {
             if (event.getTarget() instanceof AbstractHorse || event.getTarget() instanceof Villager
                     || event.getTarget() instanceof WanderingTrader || event.getTarget() instanceof Wolf) {
-                stack.interactLivingEntity(event.getEntity(), (LivingEntity) event.getTarget(), event.getHand());
+                InteractionResult result = stack.interactLivingEntity(event.getEntity(),
+                        (LivingEntity) event.getTarget(), event.getHand());
+                // The captured entity is gone, so stop its own interaction (trading, horse inventory, ...).
+                if (result.consumesAction()) {
+                    event.setCancellationResult(result);
+                    event.setCanceled(true);
+                }
             }
         }
     }

@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,7 +41,7 @@ public class BrokenSpawnerLootModifier extends LootModifier {
             return generatedLoot;
         }
         if (entity instanceof SpawnerBlockEntity spawnerBlockEntity) {
-            ItemStack tool = context.getOptional(LootContextParams.TOOL);
+            ItemInstance tool = context.getOptional(LootContextParams.TOOL);
             if (tool != null && !tool.is(EIOTags.Items.BROKEN_SPAWNER_BLACKLIST)) {
                 if (context.getRandom().nextFloat() < BaseConfig.COMMON.BLOCKS.BROKEN_SPAWNER_DROP_CHANCE.get()) {
                     BaseSpawner spawner = spawnerBlockEntity.getSpawner();

@@ -14,7 +14,9 @@ import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -37,8 +40,11 @@ public abstract class PoweredToggledItem extends Item implements AdvancedTooltip
             .component(EIODataComponents.TOGGLED, false));
     }
 
-    protected abstract void onTickWhenActive(Player player, ItemStack stack, Level level, Entity entity, int slotId,
-        boolean isSelected);
+    /**
+     * Called every tick while the item is enabled and charged. Server side only since 26.3.
+     */
+    protected abstract void onTickWhenActive(Player player, ItemStack stack, Level level, Entity entity,
+        @Nullable EquipmentSlot slot);
 
     protected abstract int getMaxEnergy();
 
@@ -98,12 +104,12 @@ public abstract class PoweredToggledItem extends Item implements AdvancedTooltip
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
         if (entity instanceof Player player) {
             if (isEnabled(stack)) {
                 if (hasCharge(stack)) {
                     consumeCharge(stack);
-                    onTickWhenActive(player, stack, level, entity, slotId, isSelected);
+                    onTickWhenActive(player, stack, level, entity, slot);
                 } else {
                     disable(stack);
                 }

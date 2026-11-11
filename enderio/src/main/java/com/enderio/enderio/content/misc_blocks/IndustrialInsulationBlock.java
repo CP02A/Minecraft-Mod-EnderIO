@@ -1,9 +1,9 @@
 package com.enderio.enderio.content.misc_blocks;
 
 import com.google.common.collect.Lists;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -29,14 +29,14 @@ public class IndustrialInsulationBlock extends SpongeBlock {
 
     @Override
     protected void tryAbsorbWater(Level level, BlockPos pos) {
-        Queue<Tuple<BlockPos, Integer>> queue = Lists.newLinkedList();
-        queue.add(new Tuple<>(pos, 0));
+        Queue<Pair<BlockPos, Integer>> queue = Lists.newLinkedList();
+        queue.add(Pair.of(pos, 0));
         int checkedBlocksCount = 0;
 
         while (!queue.isEmpty()) {
-            Tuple<BlockPos, Integer> tuple = queue.poll();
-            BlockPos blockpos = tuple.getA();
-            int currentRange = tuple.getB();
+            Pair<BlockPos, Integer> tuple = queue.poll();
+            BlockPos blockpos = tuple.getFirst();
+            int currentRange = tuple.getSecond();
 
             for (Direction direction : Direction.values()) {
                 BlockPos blockToCheckPos = blockpos.relative(direction);
@@ -47,7 +47,7 @@ public class IndustrialInsulationBlock extends SpongeBlock {
                     ++checkedBlocksCount;
 
                     if (currentRange < MAX_RANGE) {
-                        queue.add(new Tuple<>(blockToCheckPos, currentRange + 1));
+                        queue.add(Pair.of(blockToCheckPos, currentRange + 1));
                     }
 
                 } else if (blockToCheckState.getBlock() instanceof LiquidBlock) {
@@ -59,7 +59,7 @@ public class IndustrialInsulationBlock extends SpongeBlock {
                     ++checkedBlocksCount;
 
                     if (currentRange < MAX_RANGE) {
-                        queue.add(new Tuple<>(blockToCheckPos, currentRange + 1));
+                        queue.add(Pair.of(blockToCheckPos, currentRange + 1));
                     }
                 }
             }

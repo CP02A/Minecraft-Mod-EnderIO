@@ -8,14 +8,8 @@ import net.minecraft.world.item.SpawnEggItem;
 public class SoulUtility {
     public static ItemStack getStackForDisplay(Soul soul) {
         // Show spawn egg if available - this is easier to identify visually.
-        ItemStack renderItem;
-        var spawnEgg = SpawnEggItem.byId(soul.entityType());
-        if (spawnEgg != null) {
-            renderItem = spawnEgg.getDefaultInstance();
-        } else {
-            renderItem = SoulVialItem.forSoul(soul);
-        }
-
-        return renderItem;
+        return SpawnEggItem.byId(soul.entityType())
+                .map(spawnEgg -> new ItemStack(spawnEgg))
+                .orElseGet(() -> SoulVialItem.forSoul(soul));
     }
 }

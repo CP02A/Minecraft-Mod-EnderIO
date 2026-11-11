@@ -116,4 +116,12 @@ public class TravelAnchorBlockEntity extends MachineBlockEntity {
         TravelTargetApi.INSTANCE.set(level, target);
     }
 
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            TravelTargetApi.INSTANCE.removeAt(level, pos);
+        }
+    }
 }

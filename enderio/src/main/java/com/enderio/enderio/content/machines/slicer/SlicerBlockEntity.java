@@ -24,20 +24,23 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
 import org.jetbrains.annotations.Nullable;
@@ -142,10 +145,12 @@ public class SlicerBlockEntity extends PoweredMachineBlockEntity {
     }
 
     private boolean validAxe(int slot, ItemStack stack) {
-        if (stack.getItem() instanceof AxeItem axeItem) {
-            return axeItem.getTier() != Tiers.WOOD;
+        // 26.3 has no AxeItem/Tiers any more: accept anything tagged as an axe that is better than a wooden axe.
+        if (!stack.is(ItemTags.AXES)) {
+            return false;
         }
-        return false;
+        Tool tool = stack.get(DataComponents.TOOL);
+        return tool != null && tool.getMiningSpeed(Blocks.OAK_LOG.defaultBlockState()) > ToolMaterial.WOOD.speed();
     }
 
     @Override

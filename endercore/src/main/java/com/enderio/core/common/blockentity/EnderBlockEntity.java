@@ -282,9 +282,14 @@ public class EnderBlockEntity extends BlockEntity {
     @Override
     protected final void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        @SuppressWarnings("deprecation")
-        CompoundTag tag = input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
-        loadAdditional(tag, input.lookup());
+        loadAdditional(readAsTag(input), input.lookup());
+    }
+
+    /**
+     * Read the whole content of a {@link ValueInput} as a {@link CompoundTag}, for code that still works with NBT.
+     */
+    protected static CompoundTag readAsTag(ValueInput input) {
+        return input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
     }
 
     /**

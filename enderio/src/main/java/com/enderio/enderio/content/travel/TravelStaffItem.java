@@ -86,12 +86,12 @@ public class TravelStaffItem extends Item implements AdvancedTooltipProvider, IC
     public boolean performAction(Item item, Level level, Player player) {
         if (player.isShiftKeyDown()) {
             if (TravelHandler.shortTeleport(level, player)) {
-                player.getCooldowns().addCooldown(item, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
+                player.getCooldowns().addCooldown(item.getDefaultInstance(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
                 return true;
             }
         } else {
             if (TravelHandler.blockTeleport(level, player)) {
-                player.getCooldowns().addCooldown(item, BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
+                player.getCooldowns().addCooldown(item.getDefaultInstance(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());
                 return true;
             } else if (TravelHandler.interact(level, player)) {
                 player.getCooldowns().addCooldown(getDefaultInstance(), BaseConfig.COMMON.ITEMS.TRAVELLING_BLINK_DISABLED_TIME.get());

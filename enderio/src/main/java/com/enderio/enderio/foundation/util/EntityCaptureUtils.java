@@ -69,11 +69,11 @@ public class EntityCaptureUtils {
 
         // Whitelist takes precedence over all
         // This allows easier allowing of restricted mobs than removing from tags.
-        if (type.is(EIOTags.EntityTypes.SOUL_VIAL_WHITELIST)) {
+        if (type.builtInRegistryHolder().is(EIOTags.EntityTypes.SOUL_VIAL_WHITELIST)) {
             return CapturableStatus.CAPTURABLE;
         }
 
-        if (type.is(EIOTags.EntityTypes.SOUL_VIAL_BLACKLIST)) {
+        if (type.builtInRegistryHolder().is(EIOTags.EntityTypes.SOUL_VIAL_BLACKLIST)) {
             return CapturableStatus.BLACKLISTED;
         }
 
