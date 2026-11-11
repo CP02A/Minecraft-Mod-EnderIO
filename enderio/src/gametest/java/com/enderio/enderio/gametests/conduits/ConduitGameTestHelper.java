@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.conduits;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.network.ConduitNetwork;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,8 +39,8 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
 
     public Holder<Conduit<?, ?>> getConduit(ResourceKey<Conduit<?, ?>> conduitType) {
         return getLevel().registryAccess()
-                .registryOrThrow(EnderIORegistries.Keys.CONDUIT)
-                .getHolderOrThrow(conduitType);
+                .lookupOrThrow(EnderIORegistries.Keys.CONDUIT)
+                .getOrThrow(conduitType);
     }
 
     public Player getPlayer() {
@@ -50,7 +52,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
         var conduitItem = ConduitBlockItem.getStackFor(conduit, 1);
         if (conduitItem.getItem() instanceof BlockItem blockItem) {
             blockItem.place(new BlockPlaceContext(getLevel(), fakePlayer, InteractionHand.MAIN_HAND, conduitItem,
-                    new BlockHitResult(absolutePos.getCenter(), Direction.DOWN, absolutePos, false)));
+                    new BlockHitResult(Vec3.atCenterOf(absolutePos), Direction.DOWN, absolutePos, false)));
         }
     }
 
@@ -87,7 +89,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
         }
 
         if (!allowMissing) {
-            throw new GameTestAssertException("No conduit bundle at " + x + ", " + y + ", " + z);
+            throw new EnderAssertException("No conduit bundle at " + x + ", " + y + ", " + z);
         }
         return null;
     }
@@ -99,7 +101,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
                 for (int z = startZ; z <= endZ; z++) {
                     var bundle = getConduitBundle(x, y, z, allowMissingBundles);
                     if (bundle != null && !predicate.test(bundle)) {
-                        throw new GameTestAssertException(errorMessage + " at " + x + ", " + y + ", " + z);
+                        throw new EnderAssertException(errorMessage + " at " + x + ", " + y + ", " + z);
                     }
                 }
             }
@@ -126,7 +128,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
                     }
 
                     if (network != bundle.getConduitNode(conduit).getNetwork()) {
-                        throw new GameTestAssertException("Conduit node networks differ at " + x + ", " + y + ", " + z);
+                        throw new EnderAssertException("Conduit node networks differ at " + x + ", " + y + ", " + z);
                     }
                 }
             }
@@ -160,7 +162,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
                                 var nodeB = bundleB.getConduitNode(conduit);
 
                                 if (nodeA.getNetwork() == nodeB.getNetwork()) {
-                                    throw new GameTestAssertException("Conduit nodes have same network at " + x1 + ", "
+                                    throw new EnderAssertException("Conduit nodes have same network at " + x1 + ", "
                                             + y1 + ", " + z1 + " and " + x2 + ", " + y2 + ", " + z2);
                                 }
                             }
@@ -180,7 +182,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
         var secondNode = secondBundle.getConduitNode(conduit);
 
         if (firstNode.getNetwork() != secondNode.getNetwork()) {
-            throw new GameTestAssertException("Conduit nodes have different networks at " + x1 + ", " + y1 + ", " + z1
+            throw new EnderAssertException("Conduit nodes have different networks at " + x1 + ", " + y1 + ", " + z1
                     + " and " + x2 + ", " + y2 + ", " + z2);
         }
     }
@@ -194,7 +196,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
         var secondNode = secondBundle.getConduitNode(conduit);
 
         if (firstNode.getNetwork() == secondNode.getNetwork()) {
-            throw new GameTestAssertException("Conduit nodes have same network at " + x1 + ", " + y1 + ", " + z1
+            throw new EnderAssertException("Conduit nodes have same network at " + x1 + ", " + y1 + ", " + z1
                     + " and " + x2 + ", " + y2 + ", " + z2);
         }
     }

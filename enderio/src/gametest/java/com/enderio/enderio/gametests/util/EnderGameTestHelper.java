@@ -26,7 +26,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         if (blockEntity instanceof IOConfigurable ioConfigurable) {
             configurer.accept(ioConfigurable);
         } else {
-            throw new GameTestAssertException("No IOConfigurable at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No IOConfigurable at " + x + "," + y + "," + z);
         }
     }
 
@@ -40,7 +40,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (itemHandler == null) {
-            throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No item handler at " + x + "," + y + "," + z);
         }
 
         int count = itemStack.getCount();
@@ -55,7 +55,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         }
 
         if (count > 0) {
-            throw new GameTestAssertException(
+            throw new EnderAssertException(
                 "Could not insert " + itemStack.getCount() + " " + itemStack.getItem() + " into container at " + x + "," + y + "," + z);
         }
     }
@@ -64,7 +64,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (itemHandler == null) {
-            throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No item handler at " + x + "," + y + "," + z);
         }
 
         int foundCount = 0;
@@ -76,7 +76,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         }
 
         if (foundCount != count) {
-            throw new GameTestAssertException("Expected " + count + " of " + item + " in container at " + x + "," + y
+            throw new EnderAssertException("Expected " + count + " of " + item + " in container at " + x + "," + y
                 + "," + z + " but found " + foundCount);
         }
     }
@@ -85,7 +85,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (itemHandler == null) {
-            throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No item handler at " + x + "," + y + "," + z);
         }
 
         int foundCount = 0;
@@ -97,7 +97,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         }
 
         if (foundCount < count) {
-            throw new GameTestAssertException("Expected " + count + " of " + item + " in container at " + x + "," + y
+            throw new EnderAssertException("Expected " + count + " of " + item + " in container at " + x + "," + y
                 + "," + z + " but found " + foundCount);
         }
     }
@@ -108,12 +108,12 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void insertItemIntoSlot(int x, int y, int z, int slot, ItemStack itemStack) {
         var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (itemHandler == null) {
-            throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No item handler at " + x + "," + y + "," + z);
         }
 
         var remainder = itemHandler.insertItem(slot, itemStack, false);
         if (!remainder.isEmpty()) {
-            throw new GameTestAssertException(
+            throw new EnderAssertException(
                 "Could not insert " + itemStack.getCount() + " " + itemStack.getItem() + " into slot " + slot + " at " + x + "," + y + "," + z +
                     ", " + remainder.getCount() + " items remained");
         }
@@ -125,7 +125,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public ItemStack getItemInSlot(int x, int y, int z, int slot) {
         var itemHandler = TransferAdapters.wrapItems(getLevel().getCapability(Capabilities.Item.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (itemHandler == null) {
-            throw new GameTestAssertException("No item handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No item handler at " + x + "," + y + "," + z);
         }
 
         return itemHandler.getStackInSlot(slot);
@@ -137,7 +137,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void assertSlotHasItem(int x, int y, int z, int slot, Item expectedItem) {
         ItemStack stack = getItemInSlot(x, y, z, slot);
         if (!stack.is(expectedItem)) {
-            throw new GameTestAssertException(
+            throw new EnderAssertException(
                 "Expected " + expectedItem + " in slot " + slot + " at " + x + "," + y + "," + z +
                     ", but found: " + (stack.isEmpty() ? "empty" : stack.getItem()));
         }
@@ -149,7 +149,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void assertSlotHasNoItem(int x, int y, int z, int slot) {
         ItemStack stack = getItemInSlot(x, y, z, slot);
         if (!stack.isEmpty()) {
-            throw new GameTestAssertException(
+            throw new EnderAssertException(
                 "Expected empty slot " + slot + " at " + x + "," + y + "," + z +
                     ", but found: " + stack.getItem());
         }
@@ -161,13 +161,13 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (fluidHandler == null) {
-            throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
 
         int filled = fluidHandler.fill(stack, IFluidHandler.FluidAction.EXECUTE);
 
         if (filled < stack.getAmount()) {
-            throw new GameTestAssertException(
+            throw new EnderAssertException(
                 "Could not fill tank with all " + stack.getAmount() + " of the fluid into container at " + x + "," + y + "," + z);
         }
     }
@@ -180,7 +180,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (fluidHandler == null) {
-            throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
 
         long totalAmount = 0;
@@ -197,13 +197,13 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (fluidHandler == null) {
-            throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
 
         int foundAmount = fluidHandler.drain(stack.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE).getAmount();
 
         if (foundAmount != stack.getAmount()) {
-            throw new GameTestAssertException("Expected " + stack.getAmount() + " of " + stack + " in tank at " + x + "," + y
+            throw new EnderAssertException("Expected " + stack.getAmount() + " of " + stack + " in tank at " + x + "," + y
                 + "," + z + " but found " + foundAmount);
         }
     }
@@ -212,13 +212,13 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
         var fluidHandler = TransferAdapters.wrapFluids(getLevel().getCapability(Capabilities.Fluid.BLOCK, absolutePos(new BlockPos(x, y, z)),
             null));
         if (fluidHandler == null) {
-            throw new GameTestAssertException("No fluid handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No fluid handler at " + x + "," + y + "," + z);
         }
 
         int foundAmount = fluidHandler.drain(new FluidStack(fluid, Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE).getAmount();
 
         if (foundAmount != amount) {
-            throw new GameTestAssertException("Expected " + amount + " of " + fluid + " in tank at " + x + "," + y
+            throw new EnderAssertException("Expected " + amount + " of " + fluid + " in tank at " + x + "," + y
                 + "," + z + " but found " + foundAmount);
         }
     }
@@ -229,14 +229,14 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void provideEnergyExact(int x, int y, int z, int amount) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         // Short path for MachineEnergyHandler to avoid insertion limits.
         if (energyHandler instanceof IMachineEnergyStorage machineEnergyStorage) {
             int inserted = machineEnergyStorage.addEnergy(amount);
             if (inserted != amount) {
-                throw new GameTestAssertException("Could not insert all " + amount + " energy into block at " + x + "," + y + "," + z + ", only inserted " + inserted);
+                throw new EnderAssertException("Could not insert all " + amount + " energy into block at " + x + "," + y + "," + z + ", only inserted " + inserted);
             }
 
             return;
@@ -244,7 +244,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
 
         int inserted = energyHandler.receiveEnergy(amount, false);
         if (inserted != amount) {
-            throw new GameTestAssertException("Could not insert all " + amount + " energy into block at " + x + "," + y + "," + z + ", only inserted " + inserted);
+            throw new EnderAssertException("Could not insert all " + amount + " energy into block at " + x + "," + y + "," + z + ", only inserted " + inserted);
         }
     }
 
@@ -254,7 +254,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void provideEnergy(int x, int y, int z, int amount) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         // Short path for MachineEnergyHandler to avoid insertion limits.
@@ -272,12 +272,12 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void assertEnergyStored(int x, int y, int z, int expectedAmount) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         int stored = energyHandler.getEnergyStored();
         if (stored != expectedAmount) {
-            throw new GameTestAssertException("Expected " + expectedAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
+            throw new EnderAssertException("Expected " + expectedAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
         }
     }
 
@@ -287,12 +287,12 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void assertEnergyStoredAtLeast(int x, int y, int z, int minAmount) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         int stored = energyHandler.getEnergyStored();
         if (stored < minAmount) {
-            throw new GameTestAssertException("Expected at least " + minAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
+            throw new EnderAssertException("Expected at least " + minAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
         }
     }
 
@@ -302,12 +302,12 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public void assertEnergyStoredAtMost(int x, int y, int z, int maxAmount) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         int stored = energyHandler.getEnergyStored();
         if (stored > maxAmount) {
-            throw new GameTestAssertException("Expected at most " + maxAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
+            throw new EnderAssertException("Expected at most " + maxAmount + " energy in block at " + x + "," + y + "," + z + ", but found " + stored);
         }
     }
 
@@ -317,7 +317,7 @@ public class EnderGameTestHelper extends ExtendedGameTestHelper {
     public int getEnergyStored(int x, int y, int z) {
         var energyHandler = TransferAdapters.wrapEnergy(getLevel().getCapability(Capabilities.Energy.BLOCK, absolutePos(new BlockPos(x, y, z)), null));
         if (energyHandler == null) {
-            throw new GameTestAssertException("No energy handler at " + x + "," + y + "," + z);
+            throw new EnderAssertException("No energy handler at " + x + "," + y + "," + z);
         }
 
         return energyHandler.getEnergyStored();

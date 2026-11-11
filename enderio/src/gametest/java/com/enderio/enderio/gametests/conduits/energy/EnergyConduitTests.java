@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.conduits.energy;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.io.IOMode;
 import com.enderio.enderio.api.io.RedstoneControl;
@@ -9,7 +10,7 @@ import com.enderio.enderio.gametests.conduits.ConduitGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOConduits;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -77,7 +78,7 @@ public class EnergyConduitTests {
                 int sourceEnergy = helper.getEnergyStored(0, 1, 0);
                 int sinkEnergy = helper.getEnergyStored(2, 1, 0);
                 if (sinkEnergy <= 0) {
-                    throw new GameTestAssertException(
+                    throw new EnderAssertException(
                         "Expected energy to transfer to sink, but sink has " + sinkEnergy + " energy (source has " + sourceEnergy + ")");
                 }
             })
@@ -116,7 +117,7 @@ public class EnergyConduitTests {
                 helper.assertEnergyStored(2, 1, 0, 0);
                 int sourceEnergy = helper.getEnergyStored(0, 1, 0);
                 if (sourceEnergy < transferRate) {
-                    throw new GameTestAssertException(
+                    throw new EnderAssertException(
                         "Expected source to retain energy with NEVER_ACTIVE, but source only has " + sourceEnergy);
                 }
             })
@@ -358,13 +359,13 @@ public class EnergyConduitTests {
                     
                     // First verify that energy actually transferred
                     if (sinkEnergy <= 0) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "No energy transferred to sink. Sink has " + sinkEnergy + " energy");
                     }
                     
                     // Then verify transfer was capped at basic rate (lowest tier in path)
                     if (transferred > basicRate * 2) {
-                        throw new GameTestAssertException(
+                        throw new EnderAssertException(
                             "Expected transfer to be capped at basic tier rate (~" + basicRate + "), but transferred " + transferred + " energy");
                     }
                 })
@@ -431,7 +432,7 @@ public class EnergyConduitTests {
 
                 // Both sinks should have received some energy
                 if (closerSinkEnergy <= 0 && furtherSinkEnergy <= 0) {
-                    throw new GameTestAssertException(
+                    throw new EnderAssertException(
                         "Expected both sinks to receive energy, but closer has " + closerSinkEnergy +
                         " and further has " + furtherSinkEnergy);
                 }

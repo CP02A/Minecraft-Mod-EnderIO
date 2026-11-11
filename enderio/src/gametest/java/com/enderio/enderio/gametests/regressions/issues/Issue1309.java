@@ -7,7 +7,7 @@ import com.enderio.enderio.content.conduits.type.item.ItemConduitConnectionConfi
 import com.enderio.enderio.init.EIOConduits;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.testframework.DynamicTest;

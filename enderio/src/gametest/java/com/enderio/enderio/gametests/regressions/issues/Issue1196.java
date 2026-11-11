@@ -1,5 +1,6 @@
 package com.enderio.enderio.gametests.regressions.issues;
 
+import com.enderio.enderio.gametests.util.EnderAssertException;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.enderio.api.io.IOMode;
 import com.enderio.enderio.content.machines.vat.FermentingRecipe;
@@ -9,7 +10,7 @@ import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOFluids;
 import com.enderio.enderio.init.EIORecipes;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -62,7 +63,7 @@ public class Issue1196 {
 
                     // Ensure no more fluid appeared out of thin air.
                     if (storedInVat + storedInTank > VatBlockEntity.TANK_CAPACITY + amountCreated) {
-                        throw new GameTestAssertException("Too much fluid output by Vat! Total: " + (storedInVat + storedInTank));
+                        throw new EnderAssertException("Too much fluid output by Vat! Total: " + (storedInVat + storedInTank));
                     }
                 })
                 .thenSucceed();

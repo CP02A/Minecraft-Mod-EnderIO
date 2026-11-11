@@ -1,7 +1,7 @@
 package com.enderio.enderio.gametests.conduits;
 
 import com.enderio.enderio.init.EIOConduits;
-import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
