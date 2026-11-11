@@ -73,6 +73,26 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `power` | `power` | capacitor banks (single, multiblock), solar panel arrays per tier, chargers |
 | `items` | `items_hand`, `items_inventory` | Ender IO items in the hotbar, in first-person hand and in the inventory screen |
 | `guis` | `gui_alloy_smelter`, `gui_sag_mill`, `gui_stirling_generator`, `gui_capacitor_bank`, `gui_travel_anchor`, `gui_painting_machine` | machine screens opened by right click, with slot contents |
+| `jei` | `jei_<category>` (10), `jei_transfer_alloy_smelter`, `jei_transfer_vat` | JEI at runtime, see below |
+
+### JEI
+
+The screenshot run loads JEI (`screenshotTestRuntimeOnly`, JEI only: Jade's HUD would change the world shots). JEI
+starts its runtime once the client has joined the world and received the recipes; the test-only JEI plugin
+`screenshottests/jei/ScreenshotJeiPlugin` (found by JEI's `@JeiPlugin` scan like any mod's plugin) keeps the
+`IJeiRuntime` and switches the ingredient list overlay off, so the other scenarios' screens only gain JEI's small
+corner buttons. `JeiDriver` holds every JEI call (public runtime API: `IRecipeManager` lookups, `IRecipesGui#showTypes`,
+`IRecipeTransferManager`), so no JEI class loads unless the `jei` scenario runs. The `jei` scenario:
+
+- checks that the Ender IO categories are exactly the ten expected ones and that each shows as many recipes as the
+  server has for the recipe type (enchanter: one per level; soul engine: soul data entries), and at least the number of
+  unconditional recipes in `src/generated`;
+- opens each category's recipe screen and takes `jei_<category uid path>`;
+- runs the recipe transfer handlers (what the "+" button does) for the alloy smelter (JEI's basic handler), the VAT
+  (also with "max"), the weather obelisk and the fluid tank, and checks the machine inventories on the server.
+
+Non-visual checks are reported through `ClientTestContext#check` (they fail the run like a screenshot check). The
+results are in the game log (`[screenshot] jei-...`) and in `build/screenshots/junit.xml`.
 
 Options:
 

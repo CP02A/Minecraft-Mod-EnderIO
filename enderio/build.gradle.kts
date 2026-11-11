@@ -226,6 +226,13 @@ dependencies {
     val screenshotCheckTestRuntimeOnly by configurations.getting
     screenshotCheckTestImplementation(libs.junitJupiter)
     screenshotCheckTestRuntimeOnly(libs.junitPlatformLauncher)
+
+    // The screenshot run loads JEI (the `jei` scenario drives it; its overlays are switched off for every other
+    // scenario by the test plugin). Only JEI: Jade's HUD would change the world screenshots.
+    val screenshotTestCompileOnly by configurations.getting
+    val screenshotTestRuntimeOnly by configurations.getting
+    screenshotTestCompileOnly(libs.jeiCommon)
+    screenshotTestRuntimeOnly(libs.bundles.jei)
 }
 
 neoForge {

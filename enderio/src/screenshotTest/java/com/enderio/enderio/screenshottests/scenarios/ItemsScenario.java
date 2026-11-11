@@ -77,7 +77,9 @@ public final class ItemsScenario implements ScreenshotScenario {
         Shots.camera(context, scene.center(0, 1.12, 1), scene.center(0, 0.5, -3), "creative");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(HELD_SLOT));
         Shots.hud(context, true);
-        context.waitTicks(20);
+        // The HUD vignette fades towards the light level only while the HUD is drawn (1 % per frame); give it time to
+        // settle so the shot does not depend on how long the HUD was hidden before.
+        context.waitTicks(200);
         context.waitForChunksRendered();
         context.takeScreenshot("items_hand");
 

@@ -16,7 +16,8 @@ public final class Scenarios {
         new DecorationScenario(),
         new PowerScenario(),
         new ItemsScenario(),
-        new MachineGuisScenario());
+        new MachineGuisScenario(),
+        new JeiScenario());
 
     private Scenarios() {
     }
