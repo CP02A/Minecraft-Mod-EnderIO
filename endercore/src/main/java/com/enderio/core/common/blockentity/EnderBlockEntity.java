@@ -4,6 +4,7 @@ import com.enderio.core.annotations.UseOnly;
 import com.enderio.core.common.network.ClientboundDataSlotChange;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.core.common.network.ServerboundCDataSlotUpdate;
+import com.enderio.core.common.util.LegacyDataFixer;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -39,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -131,6 +134,9 @@ public class EnderBlockEntity extends BlockEntity {
 
         // NEW: Add synced data properties.
         saveAdditionalSynced(data, registries);
+
+        // Mark the data as current so the client does not try to upgrade it (see loadAdditional).
+        LegacyDataFixer.stampVersion(data);
 
         return data;
     }
@@ -276,13 +282,30 @@ public class EnderBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         HolderLookup.Provider registries = registriesForSaving();
         saveAdditional(tag, registries);
+        if (!tag.isEmpty()) {
+            LegacyDataFixer.stampVersion(tag);
+        }
         output.store(tag);
     }
 
     @Override
     protected final void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        loadAdditional(readAsTag(input), input.lookup());
+        loadAdditional(upgradeLegacyData(readAsTag(input)), input.lookup());
+    }
+
+    // Keys at the root of a block entity tag that belong to vanilla/NeoForge, not to us.
+    private static final Set<String> VANILLA_ROOT_KEYS = Set.of("id", "x", "y", "z", "components",
+        AttachmentHolder.ATTACHMENTS_NBT_KEY);
+
+    /**
+     * Vanilla's DataFixer does not know Ender IO block entities, so item stacks in our NBT (inventories, filters,
+     * facades) keep the format of the Minecraft version that saved them. Upgrade them here. Data without a
+     * {@link LegacyDataFixer#DATA_VERSION_KEY} stamp was written by Ender IO on 1.21.1.
+     * The stamp is left in the tag so subclasses can upgrade other values with {@link LegacyDataFixer#readVersion}.
+     */
+    private static CompoundTag upgradeLegacyData(CompoundTag tag) {
+        return LegacyDataFixer.fixNestedItemStacks(tag, LegacyDataFixer.readVersion(tag), VANILLA_ROOT_KEYS);
     }
 
     /**

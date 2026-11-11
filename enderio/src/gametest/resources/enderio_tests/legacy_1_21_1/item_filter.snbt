@@ -1,0 +1,7 @@
+{
+    items: [
+        {index: 0, value: {id: "minecraft:enchanted_book", count: 1, components: {"minecraft:stored_enchantments": {levels: {"minecraft:sharpness": 3}}}}},
+        {index: 1, value: {id: "minecraft:chain", count: 1}}
+    ],
+    isInvert: 1b
+}

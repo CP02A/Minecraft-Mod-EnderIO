@@ -467,6 +467,9 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookupProvider) {
+        // Legacy machines keep redstone control in the attachment; 1.21.1 saved it in a form NeoForge no longer reads.
+        EIOAttachments.migrateLegacyRedstoneControl(this, tag);
+
         if (this.inventory != null) {
             inventory.deserializeNBT(lookupProvider, tag.getCompoundOrEmpty(MachineNBTKeys.ITEMS));
         }

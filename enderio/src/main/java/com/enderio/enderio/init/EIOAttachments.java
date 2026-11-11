@@ -9,19 +9,25 @@ import com.enderio.enderio.content.machines.obelisks.relocator.RelocatorObeliskM
 import com.enderio.enderio.foundation.attachment.ActionRange;
 import com.enderio.enderio.foundation.io.IOConfig;
 import com.mojang.serialization.MapCodec;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 
 public class EIOAttachments {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister
             .create(NeoForgeRegistries.ATTACHMENT_TYPES, EnderIO.MOD_ID);
 
-    // TODO(26.3): attachments are now stored as a child compound per key, so the old bare-string
-    //  value of this legacy attachment cannot be read back; old (7.0) redstone control data is lost.
+    // 26.x stores attachments as a child compound per key ({"value": "..."}); 1.21.1 stored this one as a bare string,
+    // which NeoForge can no longer hand to the serializer. Block entities read that form with migrateLegacyRedstoneControl.
     @Deprecated(forRemoval = true, since = "7.1")
     public static final Supplier<AttachmentType<RedstoneControl>> REDSTONE_CONTROL = ATTACHMENT_TYPES.register(
             "redstone_control",
@@ -43,6 +49,24 @@ public class EIOAttachments {
 
     public static final Supplier<AttachmentType<RelocatorObeliskManager>> RELOCATOR_OBELISK_MANAGER = ATTACHMENT_TYPES
             .register("relocator_obelisk_manager", () -> AttachmentType.builder(RelocatorObeliskManager::new).build());
+
+    /**
+     * Restore a {@link #REDSTONE_CONTROL} attachment that 1.21.1 saved as a bare string. NeoForge skips that value when it
+     * loads attachments, so it is read from the block entity's raw tag instead. Call before checking {@code hasData}.
+     */
+    @SuppressWarnings("removal")
+    public static void migrateLegacyRedstoneControl(BlockEntity blockEntity, CompoundTag tag) {
+        readLegacyRedstoneControl(tag).ifPresent(value -> blockEntity.setData(REDSTONE_CONTROL, value));
+    }
+
+    public static Optional<RedstoneControl> readLegacyRedstoneControl(CompoundTag tag) {
+        if (!(tag.getCompoundOrEmpty(AttachmentHolder.ATTACHMENTS_NBT_KEY).get(EnderIO.rl("redstone_control").toString())
+            instanceof StringTag legacyValue)) {
+            return Optional.empty();
+        }
+
+        return RedstoneControl.CODEC.parse(NbtOps.INSTANCE, legacyValue).result();
+    }
 
     public static void register(IEventBus bus) {
         ATTACHMENT_TYPES.register("fire_crafting_manager", () -> FireCraftingManager.ATTACHMENT_TYPE);

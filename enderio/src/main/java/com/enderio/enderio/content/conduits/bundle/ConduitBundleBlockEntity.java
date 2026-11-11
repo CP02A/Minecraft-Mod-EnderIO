@@ -77,6 +77,7 @@ import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
+import com.mojang.logging.LogUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -1433,12 +1434,20 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         } else {
             // New save format
             conduits.clear();
+            // Index-aligned with the connections list; null for conduits that no longer exist (e.g. from an addon
+            // that is not installed). Those are dropped instead of failing the whole bundle.
+            List<Holder<Conduit<?, ?>>> savedConduits = new ArrayList<>();
             if (tag.contains(CONDUITS_KEY)) {
-                // Get untyped list tag.
-                ListTag conduitList = (ListTag) tag.get(CONDUITS_KEY);
+                ListTag conduitList = tag.getListOrEmpty(CONDUITS_KEY);
                 for (var conduitTag : conduitList) {
-                    conduits.add(Conduit.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), conduitTag)
-                            .getOrThrow());
+                    var parsed = Conduit.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), conduitTag);
+                    if (parsed.isSuccess()) {
+                        conduits.add(parsed.getOrThrow());
+                        savedConduits.add(parsed.getOrThrow());
+                    } else {
+                        LogUtils.getLogger().warn("Dropping unknown conduit {} from bundle at {}", conduitTag, worldPosition);
+                        savedConduits.add(null);
+                    }
                 }
             }
 
@@ -1447,9 +1456,12 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             if (tag.contains(CONNECTIONS_KEY)) {
                 ListTag conduitConnectionsList = tag.getListOrEmpty(CONNECTIONS_KEY);
 
-                for (int i = 0; i < conduitConnectionsList.size(); i++) {
+                for (int i = 0; i < conduitConnectionsList.size() && i < savedConduits.size(); i++) {
                     ListTag connectionsList = conduitConnectionsList.getListOrEmpty(i);
-                    Holder<Conduit<?, ?>> conduit = conduits.get(i);
+                    Holder<Conduit<?, ?>> conduit = savedConduits.get(i);
+                    if (conduit == null) {
+                        continue;
+                    }
 
                     ConnectionContainer connections = new ConnectionContainer(conduit);
                     for (int j = 0; j < connectionsList.size(); j++) {
