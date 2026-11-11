@@ -14,14 +14,18 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No Parchment (26.x is unobfuscated).
 
-## Current state (as of commit 325b2e506)
+## Current state (as of the merge a9ed07f27, 2026-11-11)
+
+`./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: 79/79
+(`runGameTestServer`). Client screenshot tests: 15/15 pass and match the committed references (only timing-dependent
+pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `src/generated` exactly (0 files written).
 
 | Module | State |
 | --- | --- |
-| `endercore` | Compiles; 32/32 unit tests pass. |
-| `enderio` common code | **Compiles.** The 11 errors left in `common_errors_snapshot.txt` are all in client-only classes outside `client` packages (`ConduitModelModifier`, `ClientIntegration`, `EnderIOSelfClientIntegration`, `BlockRenderDispatcherMixin`) and belong to the client rewrite. |
-| `enderio` client code | **Compiles** (main + datagen source sets). Never run; see "Client port" for formats datagen must emit and open TODOs. |
-| `enderio` datagen (`src/datagen`) | **Type-checks (0 errors)** against main; not run yet. See "Datagen". |
+| `endercore` | Builds; unit tests pass. |
+| `enderio` common code | **Runs** (dev server, game tests). |
+| `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
+| `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
 | Fabric | Not started. |
 
