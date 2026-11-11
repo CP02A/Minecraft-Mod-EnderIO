@@ -183,7 +183,7 @@ starts, so the Fabric work never blocks or conflicts with the NeoForge stabilisa
 | 1 | Platform service scaffolding in **new files only**: `com.enderio.core.platform` interfaces + NeoForge impls (`isModLoaded`, environment, config registration, menu type/open helper, capability registrar, attachments accessor). New code uses them; old code stays. | none (new files) | done | Section 7; `:endercore:check` green (13 new unit tests) |
 | 2 | NeoForge stabilisation (main track, other agents) | — | — | enderio compiles fully, datagen run, game tests + screenshot tests green |
 | 3 | Decouple shared code, area by area, small PRs in files nobody is editing, following the recipe in section 8. Progress metric: `./gradlew :endercore:shimReport :enderio:shimReport`, on 2026-11-11 **endercore 55 references in 21 files, enderio 419 references in 171 files**; endercore after its
-pass: **18 in 9 files** (section 9). | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
+pass: **18 in 9 files** (section 9), after the enderio server-side pass **13 in 6 files**; enderio after its server-side pass: **173 in 89 files, 90 of them in non-client code** (section 10). | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
 | | 3a events: hooks + NeoForge subscribers (85 files) | | 3 | |
 | | 3b capabilities: `TransferAdapters.find*` + registrar (56 files) | | 2 | |
 | | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 | |
@@ -444,12 +444,12 @@ What moved where:
 Deprecated bridges (remove once `enderio` has migrated, and before phase 4; three of them import
 `platform.neoforge`, which `checkSharedLoaderImports` tracks):
 
-- `common.transfer.TransferAdapters`: delegates to `NeoForgeTransferAdapters`. Use `Services.TRANSFER`.
-- `common.capability.StrictFluidHandlerItemStack`: subclass of `NeoForgeStrictItemFluidHandler`. Use
-  `exposeItemFluids(component, capacity, validFluid, items)`; `setFluid` has no loader dependency.
-- `BlockEntityTypeDeferredRegister.Builder#capability(BlockCapability, ICapabilityProvider)`: queued through
-  `NeoForgeCapabilityBridge`. Use `exposeItems/exposeFluids/exposeEnergy/lookup`.
-- `EnderBlockEntity#getSelfCapability/getNeighbouringCapability`: use `getSelf*/getNeighbouring*`.
+- `common.transfer.TransferAdapters`: delegates to `NeoForgeTransferAdapters`. Use `Services.TRANSFER`. Still used
+  by enderio's conduit types (`EnergyConduit`, `*ConduitTicker`) and the NeoForge-specific tests; goes with the
+  conduit capability API (section 10).
+- ~~`common.capability.StrictFluidHandlerItemStack`~~, ~~`BlockEntityTypeDeferredRegister.Builder#capability`~~
+  (with `NeoForgeCapabilityBridge`) and ~~`EnderBlockEntity#getSelfCapability/getNeighbouringCapability`~~:
+  removed in the enderio pass (section 10).
 - `FluidModelRegistration.register(RegisterFluidModelsEvent, FluidDeferredRegister)`: use `register(fluids)`.
 - `EnergyBarDecorator`/`FluidBarDecorator` still implement `IItemDecorator`; register them with
   `ClientServices.CLIENT.registerItemDecorator` and drop the interface.
@@ -480,3 +480,86 @@ Next steps for `enderio` (phase 3b), in order of payoff: `EIOBlockEntities` to `
 (`CapacitorBankBlockEntity`, `SolarPanelBlockEntity`, `ConduitBundleBlockEntity`) to `cache*`/`createCache`; item
 capability registrations in `EIOCapabilityProviders` to `exposeItemEnergy`/`exposeItemFluids`/`ItemLookup`. Then
 delete the deprecated bridges above and their baseline entries.
+
+## 10. Progress: enderio decoupling, server side (phase 3, 2026-11-11)
+
+Result: `:enderio:shimReport` went from **426 references in 175 files** (419/171 when the plan was written) to
+**173 in 89 files**. Non-client code went from about **343 references in 147 files to 90 in 61**; the 83 client
+references were not touched (client rewrite in progress). endercore: **18 in 9 files to 13 in 6**. All 78 game tests,
+775 enderio and 54 endercore unit tests pass.
+
+NeoForge-only code of enderio lives in `com.enderio.enderio.platform.neoforge` (excluded from `shimReport` like
+endercore's `platform.neoforge`; moves to the NeoForge project in phase 4). Shared code must not import it.
+
+| Area | Before (shared) | After |
+| --- | --- | --- |
+| Entry point | `@Mod` on `EnderIO`, `IEventBus` in every `init` class | `platform.neoforge.NeoForgeEnderIO` calls `EnderIO.init(registrar)`; `EIO*.register(Consumer<DeferredRegister<?>>)` (same order); `FluidDeferredRegister#registers()` added. `NewRegistryEvent`, datapack registries, pack finders and inventory sorter IMC stay in the NeoForge entry point |
+| Config | `ModContainer#registerConfig` | `Services.CONFIG` (same types and file names) |
+| Own capabilities | `BlockCapability`/`ItemCapability` in `EnderIOCapabilities`, `stack.getCapability(...)` | `Services.LOOKUPS` lookups with the same ids (same NeoForge capabilities), `X.find(stack, null)`, `find(level, pos, side)` |
+| Item energy/fluids | `RegisterCapabilitiesEvent` + `ItemAccessEnergyHandler`/`StrictFluidHandlerItemStack` | `Services.TRANSFER.exposeItemEnergy/exposeItemFluids` from `EIOCapabilityProviders.register()` (construction) |
+| Block entity exposure | `Builder#capability(Capabilities.X.BLOCK, ICapabilityProvider)` | `Builder#exposeItems/exposeFluids/exposeEnergy/lookup` with `SidedExposure`/`BlockLookup.Provider` |
+| Lookups and caches | `level.getCapability` + `TransferAdapters.wrap*`, `BlockCapabilityCache`, `getSelfCapability` | `Services.TRANSFER.find*/cacheEnergy`, `getSelfItems/getNeighbouringItems/...`; `PlatformTransfer#unwrapEnergy` (new) for "is this one of ours" |
+| Lifecycle/tick events | `@EventBusSubscriber` | `Services.EVENTS` from `init.EIOEvents` (login, common setup, player/level tick, server started, reload listeners) |
+| Gameplay events | `@SubscribeEvent` with NeoForge event parameters | shared hook methods with vanilla parameters (e.g. `CapacitorBankBlock.rightClickBlock(player, level, hit)` returns "cancel", `AversionObeliskManager.onFinalizeSpawn(...)`); `NeoForgeEnderIOEvents` / physical-client-only `NeoForgeEnderIOClientEvents` adapt the events with the same priorities and cancellation |
+| Datapack sync, teleport event | `NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent)`, `NeoForge.EVENT_BUS.post(new EntityTeleportEvent(...))` | `PlatformEvents#onDatapackSync`, `PlatformEvents#fireEntityTeleport` (new) |
+| Networking | `RegisterPayloadHandlersEvent` | `Services.NETWORKING` (`EIONetwork.register()`, same version "3" and ids) |
+| Attachments | `DeferredRegister<AttachmentType>`, `be.getData(T)` | `Services.ATTACHMENTS` (same ids, codecs, order), `EIOAttachments.X.get(be)`; `FireCraftingManager.ATTACHMENT_TYPE` became `EIOAttachments.FIRE_CRAFTING_MANAGER` |
+| Menus | `player.openMenu(provider, pos/writer)` | `Services.MENUS.openMenu(player, provider, writer)` |
+| Data maps | `@EventBusSubscriber` `EIODataMaps` | registered in `NeoForgeEnderIOEvents` (types stay NeoForge, see below) |
+| Misc | `ModList`, `FMLEnvironment.isProduction`, `ServerLifecycleHooks`, `FluidType.BUCKET_VOLUME` | `Services.PLATFORM`, `EnderFluidUtil.BUCKET_VOLUME` (new constant) |
+
+Service methods added (the Fabric implementations must add them): `PlatformTransfer#unwrapEnergy(IEnergyStorage)`
+(Fabric: return the Ender IO storage behind a Team Reborn Energy storage that Ender IO exposed),
+`PlatformEvents#onDatapackSync(DatapackSync)` (Fabric: `ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS`, once per
+player) and `PlatformEvents#fireEntityTeleport(Entity, ServerLevel, Vec3)` (Fabric: Ender IO's own teleport callback
+list, which the inhibitor obelisk hook also needs; return the target unchanged when nothing cancels).
+
+Behaviour notes for NeoForge:
+
+- Item capability providers, block entity exposures and lookups now register in endercore's
+  `RegisterCapabilitiesEvent` listener (as in section 9), conduit bundle capabilities, spawn eggs and proxyable
+  capabilities (`HIGHEST`) in `NeoForgeCapabilities`. No capability is registered twice for the same type.
+- `RecipeLookup.syncToClients` runs in common setup's main-thread work queue instead of on the parallel
+  `FMLCommonSetupEvent` thread.
+- `SetConduitConnectionConfigPacket` now also has its client handler (same `ConduitCommonPayloadHandler`). With the
+  26.x single-handler `playBidirectional` only the server side was registered, so the server-to-client config sync
+  in `ConduitMenu#broadcastChanges` had no handler. This is a deliberate fix, not a refactor.
+- Payload handlers and attachment types are registered during mod construction (queued, replayed in the same events).
+- Gameplay hooks keep NeoForge's semantics: `ConduitBundleBlock.handleCancelledBlockBreak` still only runs for a
+  cancelled `BreakBlockEvent` reaching a `LOWEST` listener that does not receive cancelled events (so effectively
+  never, as before).
+
+Remaining non-client references (90), by area, with the planned approach:
+
+- **Conduit capability API** (`api/conduits` 6, `content/conduits` 13, `EIOConduitTypes`): `ConduitType#exposeCapability`,
+  `Conduit#proxyCapability`, `ConduitCapabilityAccessor#getCapability/getSidedCapability` and
+  `IConduitNodeAttachment#getCapability` are generic over NeoForge `BlockCapability`, and the bundle keeps
+  `BlockCapabilityCache`s per neighbour. The item/fluid/energy conduits go through `Capabilities.*.BLOCK` +
+  `TransferAdapters`. Proposal: make the API generic over `BlockLookup` (third-party capabilities such as AE2's are
+  reachable as `Services.LOOKUPS.sidedBlock(sameId, sameType)`, which is the same interned NeoForge capability), add
+  typed accessors `getItems/getFluids/getEnergy(direction)` backed by `Services.TRANSFER.cache*`, and expose energy
+  through `Services.TRANSFER.exposeEnergy(CONDUIT, ...)`. This is an addon API change (`enderio-modded-conduits`
+  uses `exposeCapability`, `proxyCapability` and `getSidedCapability`), so keep deprecated `BlockCapability`
+  overloads in the NeoForge project. Then delete `TransferAdapters`. About 1 session.
+- **Custom ingredients** (`ICustomIngredient`/`IngredientType`, 4 files + `EIOIngredientTypes`): platform ingredient
+  registration (phase 3c).
+- **Fluids** (`FireWaterFluid` `BaseFlowingFluid`, `EventHooks.fireFluidPlaceBlockEvent`; endercore
+  `FluidDeferredRegister`): `FluidProperties` + platform fluid factory (phase 3c).
+- **Data maps** (`foundation/datamap`, `GrindingBallData`): Ender IO data map service; Fabric reads the same files.
+- **Loot modifiers** (`EIOLootModifiers`, `BrokenSpawnerLootModifier`): move the serializer register and modifier to
+  the NeoForge project, Fabric uses `LootTableEvents.MODIFY` with a shared hook.
+- **Ender IO API events** (`RegisterFarmTasksEvent`, `RegisterConduitScreenTypesEvent`,
+  `RegisterConduitModelModifiersEvent`, `RegisterTravelRenderersEvent`, `ModLoader.postEvent`) and the deprecated
+  `api.integration` classes (`IEventBus`): Ender IO callback lists (addon API change).
+- **NeoForge extension hooks**: `FakePlayer` (farming station, attractor), `SpecialPlantable`, `IOwnedSpawner`,
+  `IBlockExtension` (`PaintedBlock`), `IEntityWithComplexSpawn` (`PaintedSandEntity`), `EventHooks.finalizeMobSpawn`
+  (`MobSpawnTask`), `CommonHooks`/`BlockEvent` in `ConduitServerPayloadHandler`, `DeferredSoundType`,
+  `NeoForgeLootContextParams`, `ICondition`, `RegistryBuilder`, `MutableDataComponentHolder`, `FluidStackTemplate`:
+  per-case platform methods or shim entries (value types such as `FluidStackTemplate` and
+  `MutableDataComponentHolder` are allow-list candidates).
+- **`ModelData`/`ModelProperty`** in block entities (machines, painted blocks, capacitor bank, conduit bundle):
+  follows the client rewrite (`EnderBlockEntity` model data hook).
+
+Not touched: all `client` packages (except three mechanical `EnderIOCapabilities.X.find(...)` call-site updates in
+`TooltipHandler` and `ConduitScreen` that the capability change required), `compat/laserio` (not compiled; updated to
+the new API without a compile check).
