@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.slicer;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.init.EIORecipes;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
@@ -9,7 +10,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.core.Holder;
 import net.neoforged.fml.util.thread.EffectiveSide;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -59,7 +59,7 @@ public class SlicerRecipeManager {
 
     private static void checkCacheRebuild() {
         if (clearCache && EffectiveSide.get().isServer()) {
-            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager().recipeMap());
+            rebuildCache(Services.PLATFORM.currentServer().getRecipeManager().recipeMap());
             clearCache = false;
         }
     }

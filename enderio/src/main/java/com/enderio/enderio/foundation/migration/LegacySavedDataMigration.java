@@ -3,7 +3,6 @@ package com.enderio.enderio.foundation.migration;
 import net.minecraft.server.MinecraftServer;
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -24,7 +23,7 @@ import java.util.stream.Stream;
  * {@code dimensions/<namespace>/<path>/} and saved data ids are namespaced: {@code data/enderio/<name>.dat}.
  * Vanilla's file fixer ({@code DimensionStorageFileFix}) only moves vanilla's own files, so ours stay behind.
  * <p>
- * Runs on {@link ServerAboutToStartEvent}: after vanilla's file fixer, before any level (and so any saved data) is
+ * Runs on the server-about-to-start hook: after vanilla's file fixer, before any level (and so any saved data) is
  * loaded. The file contents are unchanged: the format is the same, and the files carry their own {@code DataVersion}.
  */
 public final class LegacySavedDataMigration {

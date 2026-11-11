@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.phys.Vec3;
 import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
@@ -70,7 +71,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
@@ -670,7 +670,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         if (!hasConduitStrict(conduit)) {
-            if (!FMLEnvironment.isProduction()) {
+            if (Services.PLATFORM.isDevelopmentEnvironment()) {
                 throw new IllegalArgumentException(
                         "Conduit: " + conduit.getRegisteredName() + " is not present in conduit bundle "
                                 + Arrays.toString(conduits.stream().map(Holder::getRegisteredName).toArray()));

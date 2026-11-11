@@ -1,6 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import com.enderio.core.platform.Services;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
@@ -71,9 +71,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -361,7 +358,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         // Ensure we've not left the conduit 'empty' - the short-circuit clause above this should have caught this case
-        if (!FMLEnvironment.isProduction() && conduitBundle.isEmpty()) {
+        if (Services.PLATFORM.isDevelopmentEnvironment() && conduitBundle.isEmpty()) {
             throw new IllegalStateException("Bundle became empty - should not have reached non-empty break logic.");
         }
 
@@ -429,7 +426,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 stack.shrink(1);
             }
         } else {
-            if (!FMLEnvironment.isProduction()) {
+            if (Services.PLATFORM.isDevelopmentEnvironment()) {
                 throw new IllegalStateException(
                         "ConduitBundleAccessor#canAddConduit returned true, but addConduit returned BLOCKED");
             }

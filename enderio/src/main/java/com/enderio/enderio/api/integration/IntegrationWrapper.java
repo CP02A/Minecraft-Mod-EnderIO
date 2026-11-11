@@ -1,7 +1,7 @@
 package com.enderio.enderio.api.integration;
 
+import com.enderio.core.platform.Services;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,7 +18,7 @@ public class IntegrationWrapper<T extends Integration> {
 
     public IntegrationWrapper(String modid, Supplier<Supplier<T>> supplier, IEventBus modEventBus) {
         this.modid = modid;
-        value = ModList.get().isLoaded(modid) ? supplier.get().get() : null;
+        value = Services.PLATFORM.isModLoaded(modid) ? supplier.get().get() : null;
         ifPresent(integration -> {
             IntegrationManager.addIntegration(integration);
             integration.addEventListener(modEventBus, NeoForge.EVENT_BUS);

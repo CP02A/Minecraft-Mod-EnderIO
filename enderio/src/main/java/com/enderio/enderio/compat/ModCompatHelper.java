@@ -1,6 +1,6 @@
 package com.enderio.enderio.compat;
 
-import net.neoforged.fml.ModList;
+import com.enderio.core.platform.Services;
 
 public class ModCompatHelper {
 
@@ -21,8 +21,8 @@ public class ModCompatHelper {
 
     private static void init() {
         if (!initialized) {
-            hasJEI = ModList.get().isLoaded("jei");
-            hasIris = ModList.get().isLoaded("iris");
+            hasJEI = Services.PLATFORM.isModLoaded("jei");
+            hasIris = Services.PLATFORM.isModLoaded("iris");
             initialized = true;
         }
     }

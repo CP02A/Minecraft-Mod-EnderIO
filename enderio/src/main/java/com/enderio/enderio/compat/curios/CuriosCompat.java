@@ -1,8 +1,8 @@
 package com.enderio.enderio.compat.curios;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
 
@@ -18,7 +18,7 @@ public class CuriosCompat {
      * is not loaded.
      */
     public static Optional<List<ItemStack>> getActiveCurios(Player player, @Nullable Predicate<ItemStack> filter) {
-        if (!ModList.get().isLoaded("curios")) {
+        if (!Services.PLATFORM.isModLoaded("curios")) {
             return Optional.empty();
         }
 
