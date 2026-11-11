@@ -17,7 +17,7 @@ Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No P
 ## Current state (as of the merge a9ed07f27, 2026-11-11)
 
 `./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: 79/79
-(`runGameTestServer`). Client screenshot tests: 15/15 pass and match the committed references (only timing-dependent
+(`runGameTestServer`). Client screenshot tests: 41/41 (incl. JEI) pass and match the committed references (only timing-dependent
 pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `src/generated` exactly (0 files written).
 
 | Module | State |
@@ -116,12 +116,20 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   VAT, weather obelisk and fluid tank transfer buttons never filled empty slots (pre-existing bug). **Fixed:** empty
   slots take items matching the slot's ingredient (and `Slot#mayPlace`), filled slots are topped up with the same item
   up to `Slot#getMaxStackSize(stack)`, one inventory stack may feed several recipe slots, and the source slot is
-  marked changed. Needs an in-game check.
+  marked changed. **Verified at runtime** by the `jei` screenshot scenario (VAT incl. "max" top-up, weather obelisk,
+  fluid tank empty/fill recipes).
 - **Stubbed:** Fire crafting category's 3D block+fire scene is replaced by an enlarged item icon (TODO(26.3): needs
   picture-in-picture block rendering).
-- Only attribution-phase errors are checked while client code is broken (javac skips flow analysis when errors
-  exist). Recheck once `enderio` compiles fully, then test in game: category layouts (text colours now need alpha),
-  click areas, ghost slots, transfer handlers.
+- **Runtime check (screenshot scenario `jei`, see docs/testing.md):** JEI starts on world join; all ten Ender IO
+  categories are registered and their recipe counts equal the server's: alloy smelting 120 (43 recipes + 77 converted
+  smelting recipes), enchanter 108 (36 recipes, one entry per level), fire crafting 2, SAG milling 71 (86 in datagen,
+  15 need optional ore tags), slicing 5, soul binding 22, soul engine 6, tank 21, VAT 10, weather 3. Each category's
+  recipe page was checked by eye (`jei_<category>.png` references): layouts, text (alpha), fluid gauges (tank, VAT,
+  soul engine, weather obelisk), no missing textures. Recipe transfer works for the alloy smelter (JEI basic handler),
+  VAT, weather obelisk and fluid tank (server-side inventories checked).
+- Not checked yet: recipe click areas on our screens, ghost ingredient drag into filters/machine ghost slots,
+  the crafting-table extension for `ShapedEntityStorageRecipe`, subtype interpreters (soul vials/conduits listed
+  separately in the ingredient list).
 
 ### CC: Tweaked (1.121.0, `cc-tweaked-26.3-*`) — re-enabled, compiles
 
@@ -264,7 +272,7 @@ lazily; resetting levers and silent pressure plates now use the id-bearing block
 
 ## Client port
 
-State: **runs; all 30 client screenshot tests pass** and the references are committed
+State: **runs; all 41 client screenshot tests pass** (29 world/item/GUI shots + 12 JEI) and the references are committed
 (`enderio/src/screenshotTest/resources/references`). Machines (facing, IO overlay, active state, enchanter), conduit
 bundles (connections, branch, tiers), glass (plain + dyed), painted blocks, decoration blocks, capacitor banks, solar
 panels, held/hotbar/inventory items and the six machine GUIs were checked by eye. Added and checked by eye since: Ender IO
@@ -356,8 +364,7 @@ are **no longer registered**.
 - `runClient` (with JEI + CC: Tweaked): reaches the title screen; only cosmetic sprite warnings (mip levels, unused
   animation frames, a CC: Tweaked turtle model). `GliderRotationMixin`/`BlockBreakingFacadeMixin` apply (screenshot
   runs render players and worlds). The NeoForge load warnings (`@OnlyIn`, `logoFile`) were removed.
-- **JEI not checked at runtime**: plugins load on world join; `--quickPlaySingleplayer` did not enter the world
-  unattended. Join a world by hand and check the categories, transfer handlers and recipe counts.
+- **JEI runtime** is covered by the `jei` screenshot scenario (the harness joins a world, so JEI starts); see "JEI".
 
 ### Known gaps / TODO(26.3-client)
 

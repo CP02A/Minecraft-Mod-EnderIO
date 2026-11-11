@@ -224,6 +224,22 @@ public final class NeoForgeClientTestDriver implements ClientTestContext {
         recorder.record(name, join(capture, "screenshot " + name));
     }
 
+    @Override
+    public void check(String test, boolean passed, String message) {
+        if (passed) {
+            LOGGER.info("[screenshot] {}: OK: {}", test, message);
+            recorder.info(test, "OK: " + message);
+        } else {
+            recorder.fail(test, message);
+        }
+    }
+
+    @Override
+    public void info(String test, String message) {
+        LOGGER.info("[screenshot] {}: {}", test, message);
+        recorder.info(test, message);
+    }
+
     // endregion
 
     private static void assertTestThread() {

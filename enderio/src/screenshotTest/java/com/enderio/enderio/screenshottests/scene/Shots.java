@@ -72,6 +72,21 @@ public final class Shots {
         context.runCommand(String.format(Locale.ROOT, "tp @a %.3f %.3f %.3f %.2f %.2f", eye.x, eye.y - EYE_HEIGHT, eye.z, yaw, pitch));
         context.waitFor(mc -> mc.player != null && mc.player.position().distanceToSqr(eye.x, eye.y - EYE_HEIGHT, eye.z) < 0.01
             && Math.abs(mc.player.getXRot() - pitch) < 0.5f, 100, "camera at " + eye);
+        if (gameMode.equals("creative")) {
+            // Keep the creative player flying, as it is after a spectator shot: flying widens the FOV (FOV effects), so
+            // a creative shot would otherwise depend on which scenario ran before it. A player standing on the ground
+            // stops flying on its next tick, hence the onGround and velocity reset.
+            context.runOnServer(server -> server.getPlayerList().getPlayers().forEach(player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            }));
+            context.runOnClient(mc -> {
+                mc.player.getAbilities().flying = true;
+                mc.player.setOnGround(false);
+                mc.player.setDeltaMovement(Vec3.ZERO);
+            });
+        }
+
         context.waitTicks(2);
     }
 

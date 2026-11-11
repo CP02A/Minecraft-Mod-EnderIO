@@ -20,7 +20,8 @@ public final class Scenarios {
         new WorldRenderScenario(),
         new SpecialItemsScenario(),
         new WorldInGuiScenario(),
-        new GliderScenario());
+        new GliderScenario(),
+        new JeiScenario());
 
     private Scenarios() {
     }

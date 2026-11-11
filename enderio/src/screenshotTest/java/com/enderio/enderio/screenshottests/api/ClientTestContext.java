@@ -55,4 +55,13 @@ public interface ClientTestContext {
      * not stop the scenario, so one run shows every broken screenshot.
      */
     void takeScreenshot(String name);
+
+    /**
+     * Records the result of a non-visual assertion (e.g. recipe counts). A failed check fails the run at the end but does
+     * not stop the scenario, like a failed screenshot check.
+     */
+    void check(String test, boolean passed, String message);
+
+    /** Records an informational finding in the report. */
+    void info(String test, String message);
 }
