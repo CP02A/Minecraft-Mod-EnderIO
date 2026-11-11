@@ -21,7 +21,7 @@ public class YetaWrenchItem extends Item {
         BlockPos pos = context.getClickedPos();
 
         // Check for side config capability
-        SideConfig sideConfig = level.getCapability(EnderIOCapabilities.SIDE_CONFIG, pos, context.getClickedFace());
+        SideConfig sideConfig = EnderIOCapabilities.SIDE_CONFIG.find(level, pos, context.getClickedFace());
         if (sideConfig != null) {
             sideConfig.cycleMode();
             return InteractionResult.SUCCESS;

@@ -1,7 +1,7 @@
 package com.enderio.enderio.foundation.block.entity;
 
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.Exposed;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -32,13 +32,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
 
 public abstract class PoweredMachineBlockEntity extends MachineBlockEntity implements MachineInstallable {
 
-    public static final ICapabilityProvider<PoweredMachineBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
-            be, side) -> TransferAdapters.exposeEnergy(side == null ? be.energyStorage : be.energyStorage.getSided(side), be.energyStorage);
+    public static final PlatformTransfer.SidedExposure<PoweredMachineBlockEntity, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
+            be, side) -> Exposed.ofNullable(side == null ? be.energyStorage : be.energyStorage.getSided(side), be.energyStorage);
 
     private final CapacitorSupport capacitorSupport;
     private CapacitorData capacitorData = CapacitorData.NONE;
@@ -228,7 +227,7 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
 
         if (supportsCapacitor()) {
             var capacitorItem = getCapacitorItem();
-            var capacitorExtension = capacitorItem.getCapability(EnderIOCapabilities.CAPACITOR_EXTENSION);
+            var capacitorExtension = EnderIOCapabilities.CAPACITOR_EXTENSION.find(capacitorItem, null);
             if (capacitorExtension != null) {
                 capacitorData = capacitorExtension.getCapacitorData(capacitorItem, level.registryAccess());
             } else {
@@ -251,7 +250,7 @@ public abstract class PoweredMachineBlockEntity extends MachineBlockEntity imple
             }
 
             var capacitorItem = getCapacitorItem();
-            var capacitorExtension = capacitorItem.getCapability(EnderIOCapabilities.CAPACITOR_EXTENSION);
+            var capacitorExtension = EnderIOCapabilities.CAPACITOR_EXTENSION.find(capacitorItem, null);
             if (capacitorExtension != null) {
                 capacitorExtension.onMachineUsed(capacitorItem, serverLevel);
             }

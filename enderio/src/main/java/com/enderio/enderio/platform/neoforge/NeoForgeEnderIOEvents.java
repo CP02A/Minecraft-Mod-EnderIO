@@ -16,6 +16,8 @@ public final class NeoForgeEnderIOEvents {
     static void register(IEventBus modEventBus) {
         IEventBus gameBus = NeoForge.EVENT_BUS;
 
+        NeoForgeCapabilities.register(modEventBus);
+
         modEventBus.addListener(BuildCreativeModeTabContentsEvent.class,
             event -> EIOCreativeTabs.addToExistingTabs(event.getTabKey(), event));
     }

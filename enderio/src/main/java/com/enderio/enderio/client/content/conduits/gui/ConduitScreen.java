@@ -234,7 +234,7 @@ public class ConduitScreen extends EnderContainerScreen<ConduitMenu> {
             addPreRenderAction(() -> {
                 var inventory = menu.getConduitInventory();
                 widget.visible = inventory != null
-                        && inventory.getStackInSlot(slot).getCapability(EnderIOCapabilities.FILTER_MENU_PROVIDER) != null;
+                        && EnderIOCapabilities.FILTER_MENU_PROVIDER.find(inventory.getStackInSlot(slot), null) != null;
             });
             return widget;
         }

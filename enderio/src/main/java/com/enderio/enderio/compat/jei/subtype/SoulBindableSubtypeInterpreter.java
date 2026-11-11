@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 public class SoulBindableSubtypeInterpreter implements ISubtypeInterpreter<ItemStack> {
     @Override
     public @Nullable Object getSubtypeData(ItemStack ingredient, UidContext context) {
-        var soulBindable = ingredient.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
+        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(ingredient, null);
         if (soulBindable != null) {
             return soulBindable.getBoundSoul();
         }

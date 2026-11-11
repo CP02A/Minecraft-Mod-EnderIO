@@ -66,9 +66,8 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
             var connectionConfig = extractConnection.connectionConfig(EIOConduitTypes.ConnectionTypes.ITEM.get());
 
             // Get extraction filter
-            var extractFilter = extractConnection.inventory()
-                .getStackInSlot(ItemConduit.EXTRACT_FILTER_SLOT)
-                .getCapability(EnderIOCapabilities.ITEM_FILTER);
+            var extractFilter = EnderIOCapabilities.ITEM_FILTER.find(extractConnection.inventory()
+                .getStackInSlot(ItemConduit.EXTRACT_FILTER_SLOT), null);
 
             int extracted = 0;
             int speed = extractConduit.value().transferRatePerCycle();
@@ -136,9 +135,8 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         itemToInsert.setCount(remaining);
                     }
 
-                    var insertFilter = insertConnection.inventory()
-                        .getStackInSlot(ItemConduit.INSERT_FILTER_SLOT)
-                        .getCapability(EnderIOCapabilities.ITEM_FILTER);
+                    var insertFilter = EnderIOCapabilities.ITEM_FILTER.find(insertConnection.inventory()
+                        .getStackInSlot(ItemConduit.INSERT_FILTER_SLOT), null);
 
                     if (insertFilter != null) {
                         itemToInsert = insertFilter.test(itemToInsert, new ItemFilterContext(TransferAdapters.wrapItems(insertConnection.getSidedCapability(Capabilities.Item.BLOCK)),

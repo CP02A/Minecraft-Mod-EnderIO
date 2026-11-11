@@ -104,7 +104,7 @@ public abstract class ObeliskBlockEntity<T extends ObeliskBlockEntity<T>> extend
 
     @Nullable
     protected SoulFilter getSoulFilter() {
-        return FILTER.getItemStack(this).getCapability(EnderIOCapabilities.SOUL_FILTER);
+        return EnderIOCapabilities.SOUL_FILTER.find(FILTER.getItemStack(this), null);
     }
 
     @Override

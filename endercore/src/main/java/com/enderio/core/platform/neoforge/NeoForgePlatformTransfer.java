@@ -66,6 +66,11 @@ public final class NeoForgePlatformTransfer implements PlatformTransfer {
     }
 
     @Override
+    public @Nullable IEnergyStorage unwrapEnergy(IEnergyStorage found) {
+        return NeoForgeTransferAdapters.unwrapEnergyStorage(found);
+    }
+
+    @Override
     public @Nullable IEnergyStorage findEnergy(ItemStack stack) {
         return NeoForgeItemTransfer.energy(stack);
     }

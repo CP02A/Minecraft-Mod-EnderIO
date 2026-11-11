@@ -6,7 +6,6 @@ import com.enderio.core.common.transfer.IItemHandler;
 import com.enderio.core.platform.BlockLookup;
 import com.enderio.core.platform.PlatformTransfer;
 import com.enderio.core.platform.Services;
-import com.enderio.core.platform.neoforge.NeoForgeCapabilityBridge;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -14,16 +13,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -68,7 +63,6 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
         private final BlockEntityType.BlockEntitySupplier<? extends T> factory;
         private final List<Supplier<Block>> validBlocks = new ArrayList<>();
         private final List<Consumer<DeferredHolder<BlockEntityType<?>, BlockEntityType<T>>>> exposures = new ArrayList<>();
-        private final Set<LegacyCapability<T, ?, ?>> legacyCapabilities = new HashSet<>();
 
         private Builder(String name, BlockEntityType.BlockEntitySupplier<? extends T> factory) {
             this.name = name;
@@ -118,16 +112,6 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
             return this;
         }
 
-        /**
-         * @deprecated NeoForge-only. Use {@link #exposeItems}, {@link #exposeFluids}, {@link #exposeEnergy} or
-         *             {@link #lookup} with a {@link BlockLookup} from {@link Services#LOOKUPS}.
-         */
-        @Deprecated
-        public <TCap, TContext> Builder<T> capability(BlockCapability<TCap, TContext> capability, ICapabilityProvider<? super T, TContext, TCap> provider) {
-            legacyCapabilities.add(new LegacyCapability<>(capability, provider));
-            return this;
-        }
-
         public Builder<T> apply(Consumer<Builder<T>> applicator) {
             applicator.accept(this);
             return this;
@@ -137,23 +121,11 @@ public class BlockEntityTypeDeferredRegister extends DeferredRegister<BlockEntit
             DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> holder = register(name,
                 () -> new BlockEntityType<T>(factory, validBlocks.stream().map(Supplier::get).toArray(Block[]::new)));
 
-            for (var legacy : legacyCapabilities) {
-                legacy.register(holder);
-            }
-
             for (var exposure : exposures) {
                 exposure.accept(holder);
             }
 
             return holder;
-        }
-    }
-
-    @Deprecated
-    private record LegacyCapability<T extends BlockEntity, TCap, TContext>(BlockCapability<TCap, TContext> capability,
-                                                                           ICapabilityProvider<? super T, TContext, TCap> provider) {
-        private void register(DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> holder) {
-            NeoForgeCapabilityBridge.registerBlockEntity(holder, capability, provider);
         }
     }
 }

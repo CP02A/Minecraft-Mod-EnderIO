@@ -154,7 +154,7 @@ public record ItemConduit(Identifier texture, Component description, int transfe
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        return stack.getCapability(EnderIOCapabilities.ITEM_FILTER) != null;
+        return EnderIOCapabilities.ITEM_FILTER.find(stack, null) != null;
     }
 
     @Override

@@ -1,13 +1,11 @@
 package com.enderio.enderio.content.tools.vials;
 
+import net.minecraft.world.level.material.Fluid;
+import java.util.function.Predicate;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
 import com.enderio.core.common.transfer.ItemTransfer;
 import net.minecraft.world.InteractionResult;
-import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.EnderIO;
@@ -30,8 +28,6 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -45,8 +41,8 @@ public class VoidVialItem extends Item implements ICustomCreativeTabEntries {
 
     public static final Identifier FILLED_MODEL_PROPERTY = EnderIO.rl("void_vial_filled");
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER = (stack, access) -> new StrictFluidHandlerItemStack(
-        EIODataComponents.ITEM_FLUID_CONTENT, access, Ints.saturatedCast(ExperienceUtil.getFluidFromLevel(10)), Tags.Fluids.EXPERIENCE);
+    public static final int FLUID_CAPACITY = Ints.saturatedCast(ExperienceUtil.getFluidFromLevel(10));
+    public static final Predicate<Fluid> VALID_FLUID = fluid -> fluid.is(Tags.Fluids.EXPERIENCE);
 
     public VoidVialItem(Properties properties) {
         super(properties.stacksTo(1));

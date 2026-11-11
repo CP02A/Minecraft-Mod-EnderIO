@@ -1,17 +1,18 @@
 package com.enderio.enderio.content.conduits.facades;
 
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.enderio.api.conduits.facade.ConduitFacadeProvider;
 import com.enderio.enderio.api.conduits.facade.FacadeType;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
 public class ComponentBackedConduitFacadeProvider implements ConduitFacadeProvider {
 
-    public static final ICapabilityProvider<ItemStack, Void, ConduitFacadeProvider> PROVIDER = (stack,
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, ConduitFacadeProvider> PROVIDER = (stack,
             v) -> new ComponentBackedConduitFacadeProvider(stack);
 
     private final ItemStack itemStack;

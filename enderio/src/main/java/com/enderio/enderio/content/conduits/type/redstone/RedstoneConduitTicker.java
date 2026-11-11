@@ -32,9 +32,8 @@ public class RedstoneConduitTicker extends ConduitTickerBase<RedstoneConduit> {
             for (var extractConnection : network.extractConnections(channel)) {
                 int signal;
 
-                var redstoneExtractFilter = extractConnection.inventory()
-                    .getStackInSlot(RedstoneConduit.EXTRACT_FILTER_SLOT)
-                    .getCapability(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER);
+                var redstoneExtractFilter = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(extractConnection.inventory()
+                    .getStackInSlot(RedstoneConduit.EXTRACT_FILTER_SLOT), null);
 
                 if (redstoneExtractFilter != null) {
                     signal = redstoneExtractFilter.getInputSignal(level, extractConnection.connectedBlockPos(),

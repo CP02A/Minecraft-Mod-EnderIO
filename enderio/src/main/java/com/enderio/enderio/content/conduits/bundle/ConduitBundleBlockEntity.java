@@ -1103,7 +1103,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     @Override
     public boolean hasFacade() {
         return !facadeProvider.isEmpty()
-                && facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER) != null;
+                && EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null) != null;
     }
 
     @Override
@@ -1112,7 +1112,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("This bundle has no facade provider.");
         }
 
-        var provider = facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var provider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null);
         if (provider == null) {
             // TODO: How to handle this error gracefully?
             // For now default to a bedrock facade.
@@ -1128,7 +1128,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("This bundle has no facade provider.");
         }
 
-        var provider = facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var provider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null);
         if (provider == null) {
             return FacadeType.BASIC;
         }

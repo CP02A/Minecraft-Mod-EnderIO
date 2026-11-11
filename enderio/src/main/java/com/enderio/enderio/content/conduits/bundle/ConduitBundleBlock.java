@@ -269,7 +269,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 conduitBundle.addConduit(conduit, primaryConnectionSide, player);
             } else {
                 // We might be placed using a facade item. If we are, apply the facade to the
-                var facadeProvider = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+                var facadeProvider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(stack, null);
                 if (facadeProvider != null && facadeProvider.isValid()) {
                     conduitBundle.setFacadeProvider(stack);
                 }
@@ -451,7 +451,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
 
     private InteractionResult addFacade(ItemStack stack, Level level, BlockPos pos, Player player,
             ConduitBundleBlockEntity conduitBundle) {
-        var facadeProvider = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var facadeProvider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(stack, null);
         if (facadeProvider == null || !facadeProvider.isValid()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
@@ -583,9 +583,8 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 return 0;
             }
 
-            var redstoneInsertFilter = node.getInventory(direction.getOpposite())
-                    .getStackInSlot(RedstoneConduit.INSERT_FILTER_SLOT)
-                    .getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER);
+            var redstoneInsertFilter = EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(node.getInventory(direction.getOpposite())
+                    .getStackInSlot(RedstoneConduit.INSERT_FILTER_SLOT), null);
 
             if (redstoneInsertFilter != null) {
                 return redstoneInsertFilter.getOutputSignal(context, config.insertChannel());

@@ -1,9 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
-import net.neoforged.neoforge.transfer.fluid.ItemAccessFluidHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import java.util.function.ToIntFunction;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
@@ -14,8 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,9 +18,7 @@ import java.util.List;
 
 public class FluidTankBlockItem extends BlockItem implements AdvancedTooltipProvider {
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER = (stack,
-            access) -> new ItemAccessFluidHandler(access, EIODataComponents.ITEM_FLUID_CONTENT,
-                    ((FluidTankBlockItem) stack.getItem()).capacity);
+    public static final ToIntFunction<ItemStack> FLUID_CAPACITY = stack -> ((FluidTankBlockItem) stack.getItem()).capacity;
 
     protected final int capacity;
 

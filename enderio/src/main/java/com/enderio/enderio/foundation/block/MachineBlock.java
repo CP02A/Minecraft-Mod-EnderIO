@@ -107,9 +107,9 @@ public class MachineBlock<T extends MachineBlockEntity> extends EIOEntityBlock<T
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
         }
 
-        SoulBindable soulBindable = level.getCapability(EnderIOCapabilities.SOUL_BINDABLE_BLOCK, pos);
+        SoulBindable soulBindable = EnderIOCapabilities.SOUL_BINDABLE_BLOCK.find(level, pos, null);
         if (soulBindable != null && soulBindable.canBind()) {
-            SoulHandler soulHandler = stack.getCapability(EnderIOCapabilities.SOUL_HANDLER_ITEM);
+            SoulHandler soulHandler = EnderIOCapabilities.SOUL_HANDLER_ITEM.find(stack, null);
             if (soulHandler != null) {
                 for (int i = 0; i < soulHandler.getSlots(); i++) {
                     Soul soul = soulHandler.getSoulInSlot(i);

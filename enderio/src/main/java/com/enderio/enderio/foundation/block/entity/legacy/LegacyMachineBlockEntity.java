@@ -1,11 +1,11 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.core.common.network.NetworkDataSlot;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -46,8 +46,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
@@ -63,10 +61,10 @@ import java.util.Set;
 public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
         implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder {
 
-    public static final ICapabilityProvider<LegacyMachineBlockEntity, Direction, SideConfig> SIDE_CONFIG_PROVIDER = SidedIOConfigurable::new;
+    public static final BlockLookup.Provider<LegacyMachineBlockEntity, @Nullable Direction, SideConfig> SIDE_CONFIG_PROVIDER = SidedIOConfigurable::new;
 
-    public static final ICapabilityProvider<LegacyMachineBlockEntity, Direction, ResourceHandler<ItemResource>> ITEM_HANDLER_PROVIDER = (
-            be, side) -> be.inventory != null ? TransferAdapters.exposeItems(be.inventory.getForSide(side), be.inventory) : null;
+    public static final PlatformTransfer.SidedExposure<LegacyMachineBlockEntity, IItemHandler> ITEM_HANDLER_PROVIDER = (
+            be, side) -> be.inventory != null ? MachineBlockEntity.exposeItems(be.inventory.getForSide(side), be.inventory) : null;
 
     // region IO Configuration
 
@@ -424,8 +422,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
      * Move items to and from via the given side.
      */
     private void moveItems(Direction side) {
-        IItemHandler selfHandler = TransferAdapters.wrapItems(getSelfCapability(Capabilities.Item.BLOCK, side));
-        IItemHandler otherHandler = TransferAdapters.wrapItems(getNeighbouringCapability(Capabilities.Item.BLOCK, side));
+        IItemHandler selfHandler = getSelfItems(side);
+        IItemHandler otherHandler = getNeighbouringItems(side);
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -437,8 +435,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
      * Move fluids to and from via the given side.
      */
     private void moveFluids(Direction side) {
-        IFluidHandler selfHandler = TransferAdapters.wrapFluids(getSelfCapability(Capabilities.Fluid.BLOCK, side));
-        IFluidHandler otherHandler = TransferAdapters.wrapFluids(getNeighbouringCapability(Capabilities.Fluid.BLOCK, side));
+        IFluidHandler selfHandler = getSelfFluids(side);
+        IFluidHandler otherHandler = getNeighbouringFluids(side);
         if (selfHandler == null || otherHandler == null) {
             return;
         }

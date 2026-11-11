@@ -222,7 +222,7 @@ public class ConduitMenu extends BaseEnderMenu {
     public void tryOpenFilterMenu(int slot) {
         if (getPlayerInventory().player instanceof ServerPlayer serverPlayer) {
             var stack = conduitInventory.getStackInSlot(slot);
-            var menuProvider = stack.getCapability(EnderIOCapabilities.FILTER_MENU_PROVIDER);
+            var menuProvider = EnderIOCapabilities.FILTER_MENU_PROVIDER.find(stack, null);
             if (menuProvider != null) {
                 menuProvider.openMenu(serverPlayer, conduitInventory, slot, () -> openConduitMenu(serverPlayer,
                         (ConduitBundleBlockEntity) connectionAccessor, side, conduit));

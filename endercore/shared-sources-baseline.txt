@@ -9,13 +9,6 @@ com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.t
 com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.fluid.FluidResource
 com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.item.ItemResource
 com/enderio/core/common/transfer/TransferAdapters.java: com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters
-com/enderio/core/common/capability/StrictFluidHandlerItemStack.java: net.neoforged.neoforge.transfer.access.ItemAccess    # use PlatformTransfer.exposeItemFluids(..., Predicate, ...)
-com/enderio/core/common/capability/StrictFluidHandlerItemStack.java: com.enderio.core.platform.neoforge.transfer.NeoForgeStrictItemFluidHandler
-com/enderio/core/common/registries/BlockEntityTypeDeferredRegister.java: net.neoforged.neoforge.capabilities.BlockCapability    # Builder.capability(); use expose*/lookup
-com/enderio/core/common/registries/BlockEntityTypeDeferredRegister.java: net.neoforged.neoforge.capabilities.ICapabilityProvider
-com/enderio/core/common/registries/BlockEntityTypeDeferredRegister.java: com.enderio.core.platform.neoforge.NeoForgeCapabilityBridge
-com/enderio/core/common/blockentity/EnderBlockEntity.java: net.neoforged.neoforge.capabilities.BlockCapability    # getSelfCapability/getNeighbouringCapability; use getSelf*/getNeighbouring*
-com/enderio/core/common/blockentity/EnderBlockEntity.java: net.neoforged.neoforge.capabilities.BlockCapabilityCache
 com/enderio/core/client/fluid/FluidModelRegistration.java: net.neoforged.neoforge.client.event.RegisterFluidModelsEvent    # event overload; use register(FluidDeferredRegister)
 
 # --- Client: decorators also implement IItemDecorator because enderio registers them in RegisterItemDecorationsEvent

@@ -47,7 +47,7 @@ public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServ
 
     @Override
     public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        var soulBindable = blockAccessor.getLevel().getCapability(EnderIOCapabilities.SOUL_BINDABLE_BLOCK, blockAccessor.getPosition());
+        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_BLOCK.find(blockAccessor.getLevel(), blockAccessor.getPosition(), null);
         if (soulBindable != null && soulBindable.hasSoul()) {
             compoundTag.putString("enderio_soulbound", soulBindable.getBoundSoul().entityTypeId().toString());
         }

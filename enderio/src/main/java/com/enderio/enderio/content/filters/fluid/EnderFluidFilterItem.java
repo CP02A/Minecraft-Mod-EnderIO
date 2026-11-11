@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.fluid;
 
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.core.annotations.UseOnly;
@@ -18,14 +19,14 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Supplier;
 
 public class EnderFluidFilterItem extends AbstractFilterItem<EnderFluidFilter> {
 
-    public static final ICapabilityProvider<ItemStack, Void, FluidFilter> FLUID_FILTER_PROVIDER = (stack, v) -> stack
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, FluidFilter> FLUID_FILTER_PROVIDER = (stack, v) -> stack
             .getOrDefault(EIODataComponents.FLUID_FILTER, EnderFluidFilter.EMPTY);
 
     private final Type type;
