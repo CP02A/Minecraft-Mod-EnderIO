@@ -7,7 +7,9 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -86,6 +88,17 @@ abstract class RewriteShimImportsTask : DefaultTask() {
     @get:Input
     abstract val logSummary: Property<Boolean>
 
+    /**
+     * Optional list of known unshimmed references that do not fail the task (a ratchet while shared code is being
+     * decoupled). One `path: name` per line, path relative to the source root with `/`, e.g.
+     * `com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.ResourceHandler`.
+     * Text after `#` is a comment. Line numbers are not part of an entry, so edits elsewhere in a file do not break it.
+     */
+    @get:InputFile
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val baselineFile: RegularFileProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -121,6 +134,40 @@ abstract class RewriteShimImportsTask : DefaultTask() {
                 }
                 .map { (pkg, files) -> PackageCount(pkg, files.size, files.sumOf { it.value.size }) }
                 .sortedWith(compareByDescending<PackageCount> { it.references }.thenBy { it.packageName })
+
+        /** Parses a baseline file (see [baselineFile]) into `path: name` keys. */
+        fun parseBaseline(text: String): Set<String> =
+            text.lineSequence()
+                .map { it.substringBefore('#').trim() }
+                .filter { it.isNotEmpty() }
+                .map { line ->
+                    val path = line.substringBefore(':').trim()
+                    val name = line.substringAfter(':', "").trim()
+                    require(path.isNotEmpty() && name.isNotEmpty()) { "Baseline entry must be 'path: name': $line" }
+                    "$path: $name"
+                }
+                .toSet()
+
+        /** Baseline key of a violation. */
+        fun baselineKey(path: String, violation: ShimImportRewriter.Violation): String = "$path: ${violation.name}"
+
+        /** The violations not covered by [baseline], per file. */
+        fun newViolations(
+            violations: Map<String, List<ShimImportRewriter.Violation>>,
+            baseline: Set<String>,
+        ): Map<String, List<ShimImportRewriter.Violation>> =
+            violations.mapValues { (path, list) -> list.filter { baselineKey(path, it) !in baseline } }
+                .filterValues { it.isNotEmpty() }
+                .toSortedMap()
+
+        /** Baseline entries that no longer match any violation (fixed references; remove them from the file). */
+        fun staleBaselineEntries(
+            violations: Map<String, List<ShimImportRewriter.Violation>>,
+            baseline: Set<String>,
+        ): List<String> {
+            val current = violations.flatMap { (path, list) -> list.map { baselineKey(path, it) } }.toSet()
+            return baseline.filter { it !in current }.sorted()
+        }
 
         /** Most used unshimmed names, most first. */
         fun topNames(violations: Map<String, List<ShimImportRewriter.Violation>>, limit: Int): List<Pair<String, Int>> =
@@ -188,13 +235,28 @@ abstract class RewriteShimImportsTask : DefaultTask() {
             logger.lifecycle("Full list: $report")
         }
 
-        if (violations.isNotEmpty() && failOnViolation.get()) {
-            val names = violations.values.flatten().map { it.name }.distinct().sorted()
+        // A baseline file may be shared by tasks checking different prefixes; only this task's entries count.
+        val baseline = (baselineFile.orNull?.asFile?.takeIf { it.isFile }?.let { parseBaseline(it.readText()) } ?: emptySet())
+            .filter { it.substringAfter(": ").startsWith(fromPrefix.get()) }.toSet()
+        val failing = if (baseline.isEmpty()) violations else newViolations(violations, baseline)
+        if (baseline.isNotEmpty()) {
+            val stale = staleBaselineEntries(violations, baseline)
+            if (stale.isNotEmpty()) {
+                logger.warn(
+                    "${stale.size} baseline entries no longer occur; remove them from ${baselineFile.get().asFile}:\n" +
+                        stale.joinToString("\n") { "  $it" }
+                )
+            }
+        }
+
+        if (failing.isNotEmpty() && failOnViolation.get()) {
+            val lines = failing.flatMap { (path, list) -> list.map { "  $path $it" } }
             throw GradleException(
-                "${violations.size} files use ${fromPrefix.get()} APIs the shim does not cover " +
+                "${failing.size} files use ${fromPrefix.get()} APIs the shim does not cover " +
+                    (if (baseline.isEmpty()) "" else "and that are not in the baseline ") +
                     "(move them behind a platform service or extend the shim), see $report:\n" +
-                    names.take(30).joinToString("\n") { "  $it" } +
-                    (if (names.size > 30) "\n  ... (${names.size - 30} more)" else "")
+                    lines.take(30).joinToString("\n") +
+                    (if (lines.size > 30) "\n  ... (${lines.size - 30} more)" else "")
             )
         }
         logger.lifecycle(

@@ -7,15 +7,19 @@ import com.enderio.core.common.transfer.IItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -53,6 +57,45 @@ public interface PlatformTransfer {
     @Nullable
     IFluidHandlerItem findFluids(ItemStack stack);
 
+    /**
+     * @return whether the stack exposes a fluid handler. Does not modify {@code stack}.
+     */
+    boolean hasFluidHandler(ItemStack stack);
+
+    // endregion
+
+    // region Cached lookup (server levels only)
+
+    /**
+     * A cached item handler lookup at {@code pos}, queried from {@code side}.
+     *
+     * @param isValid              whether the cache is still wanted; once false, the listener is dropped.
+     * @param invalidationListener called when the handler at the position may have changed.
+     */
+    BlockLookupCache<IItemHandler> cacheItems(ServerLevel level, BlockPos pos, @Nullable Direction side,
+        BooleanSupplier isValid, Runnable invalidationListener);
+
+    BlockLookupCache<IFluidHandler> cacheFluids(ServerLevel level, BlockPos pos, @Nullable Direction side,
+        BooleanSupplier isValid, Runnable invalidationListener);
+
+    BlockLookupCache<IEnergyStorage> cacheEnergy(ServerLevel level, BlockPos pos, @Nullable Direction side,
+        BooleanSupplier isValid, Runnable invalidationListener);
+
+    default BlockLookupCache<IItemHandler> cacheItems(ServerLevel level, BlockPos pos, @Nullable Direction side) {
+        return cacheItems(level, pos, side, () -> true, () -> {
+        });
+    }
+
+    default BlockLookupCache<IFluidHandler> cacheFluids(ServerLevel level, BlockPos pos, @Nullable Direction side) {
+        return cacheFluids(level, pos, side, () -> true, () -> {
+        });
+    }
+
+    default BlockLookupCache<IEnergyStorage> cacheEnergy(ServerLevel level, BlockPos pos, @Nullable Direction side) {
+        return cacheEnergy(level, pos, side, () -> true, () -> {
+        });
+    }
+
     // endregion
 
     // region Exposure (register during mod construction)
@@ -78,6 +121,14 @@ public interface PlatformTransfer {
      */
     void exposeItemFluids(Supplier<? extends DataComponentType<SimpleFluidContent>> component,
         ToIntFunction<ItemStack> capacity, List<? extends Supplier<? extends ItemLike>> items);
+
+    /**
+     * As {@link #exposeItemFluids(Supplier, ToIntFunction, List)}, but the tank only accepts fluids matching
+     * {@code validFluid}. When the tank already holds a fluid, any valid fluid inserted is converted to the held one
+     * (the behaviour of {@code StrictFluidHandlerItemStack}).
+     */
+    void exposeItemFluids(Supplier<? extends DataComponentType<SimpleFluidContent>> component,
+        ToIntFunction<ItemStack> capacity, Predicate<Fluid> validFluid, List<? extends Supplier<? extends ItemLike>> items);
 
     // endregion
 

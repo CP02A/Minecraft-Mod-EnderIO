@@ -1,9 +1,12 @@
 package com.enderio.core.platform.neoforge;
 
 import com.enderio.core.platform.PlatformInfo;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Optional;
@@ -42,5 +45,10 @@ public final class NeoForgePlatformInfo implements PlatformInfo {
     @Override
     public Path configDirectory() {
         return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public @Nullable MinecraftServer currentServer() {
+        return ServerLifecycleHooks.getCurrentServer();
     }
 }

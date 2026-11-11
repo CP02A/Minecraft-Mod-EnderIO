@@ -3,6 +3,7 @@ package com.enderio.core.platform;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -21,6 +22,11 @@ public interface PlatformMenus {
      * Creates (does not register) a menu type whose client-side menu is built from the extra data.
      */
     <M extends AbstractContainerMenu> MenuType<M> createMenuType(MenuFactory<M> factory);
+
+    /**
+     * As {@link #createMenuType(MenuFactory)}, with the feature flags the menu type requires.
+     */
+    <M extends AbstractContainerMenu> MenuType<M> createMenuType(MenuFactory<M> factory, FeatureFlagSet requiredFeatures);
 
     /**
      * Opens a menu created by {@link #createMenuType(MenuFactory)}; {@code extraData} writes what the factory reads.

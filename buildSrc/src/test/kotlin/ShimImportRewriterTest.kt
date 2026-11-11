@@ -206,4 +206,44 @@ class ShimImportRewriterTest {
             RewriteShimImportsTask.topNames(violations, 2),
         )
     }
+
+    @Test
+    fun `baseline allows known references and reports new and stale ones`() {
+        val baseline = RewriteShimImportsTask.parseBaseline(
+            """
+            # Deprecated facade, removed in phase 3b
+            com/enderio/core/A.java: net.neoforged.bus.api.IEventBus   # trailing comment
+
+            com/enderio/core/B.java: net.neoforged.neoforge.fluids.FluidType
+            """.trimIndent()
+        )
+        assertEquals(
+            setOf(
+                "com/enderio/core/A.java: net.neoforged.bus.api.IEventBus",
+                "com/enderio/core/B.java: net.neoforged.neoforge.fluids.FluidType",
+            ),
+            baseline,
+        )
+
+        val violations = mapOf(
+            "com/enderio/core/A.java" to listOf(
+                ShimImportRewriter.Violation(3, "net.neoforged.bus.api.IEventBus"),
+                ShimImportRewriter.Violation(4, "net.neoforged.bus.api.SubscribeEvent"),
+            ),
+            "com/enderio/core/C.java" to listOf(ShimImportRewriter.Violation(7, "net.neoforged.bus.api.IEventBus")),
+        )
+
+        assertEquals(
+            mapOf(
+                "com/enderio/core/A.java" to listOf(ShimImportRewriter.Violation(4, "net.neoforged.bus.api.SubscribeEvent")),
+                "com/enderio/core/C.java" to listOf(ShimImportRewriter.Violation(7, "net.neoforged.bus.api.IEventBus")),
+            ),
+            RewriteShimImportsTask.newViolations(violations, baseline),
+        )
+        assertEquals(
+            listOf("com/enderio/core/B.java: net.neoforged.neoforge.fluids.FluidType"),
+            RewriteShimImportsTask.staleBaselineEntries(violations, baseline),
+        )
+        assertThrows<IllegalArgumentException> { RewriteShimImportsTask.parseBaseline("no separator here") }
+    }
 }

@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -18,8 +19,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -70,4 +73,14 @@ public interface PlatformClient {
      * Registers a special model renderer type ({@code "type": "minecraft:special"} with {@code "model": {"type": ...}}).
      */
     void registerSpecialModelRenderer(Identifier id, MapCodec<? extends SpecialModelRenderer.Unbaked<?>> codec);
+
+    /**
+     * Registers the model (textures and tint) of a source fluid and its flowing variant.
+     */
+    void registerFluidModel(FluidModel.Unbaked model, Supplier<? extends Fluid> source, Supplier<? extends Fluid> flowing);
+
+    /**
+     * Adds an overlay drawn on stacks of {@code item} in GUIs.
+     */
+    void registerItemDecorator(Supplier<? extends ItemLike> item, ItemDecorator decorator);
 }

@@ -59,6 +59,10 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   - `TransferHelpers` replaces `ItemHandlerHelper.insertItem` and `FluidUtil.tryFluidTransfer`.
   - `ItemTransfer.fluid(stack)` / `energy(stack)` replace `FluidUtil.getFluidHandler` etc.
   - Known behaviour change: change callbacks fire for transfers another mod later rolls back.
+  - Since the endercore decoupling pass (`docs/fabric-port-plan.md` section 9) the implementation lives in
+    `com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters`; `common.transfer.TransferAdapters` is a
+    deprecated facade. New code uses `Services.TRANSFER` (`find*`, `cache*`, `expose*`), `Services.LOOKUPS` for
+    Ender IO's own capabilities and `EnderBlockEntity#getSelfItems`/`getNeighbouringItems` etc.
 - **Block entities.** `EnderBlockEntity` bridges the new `ValueOutput/ValueInput` save API to the old
   `saveAdditional(CompoundTag, Provider)` / `loadAdditional(CompoundTag, Provider)` so ~30 classes did not need rewriting.
 - **Recipes.** `RecipeSerializer` is a record; each recipe keeps a `Serializer` holder class with `CODEC`/`STREAM_CODEC`,
