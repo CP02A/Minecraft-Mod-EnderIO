@@ -126,8 +126,9 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   15 need optional ore tags), slicing 5, soul binding 22, soul engine 6, tank 21, VAT 10, weather 3. Each category's
   recipe page was checked by eye (`jei_<category>.png` references): layouts, text (alpha), fluid gauges (tank, VAT,
   soul engine, weather obelisk), no missing textures. Recipe transfer works for the alloy smelter (JEI basic handler),
-  VAT, weather obelisk and fluid tank (server-side inventories checked).
-- Not checked yet: recipe click areas on our screens, ghost ingredient drag into filters/machine ghost slots,
+  VAT, weather obelisk and fluid tank (server-side inventories checked). Recipe click areas on these four screens open
+  JEI; both ghost ingredient handlers are registered for machine screens.
+- Not checked yet: an actual ghost ingredient drag into filters/machine ghost slots,
   the crafting-table extension for `ShapedEntityStorageRecipe`, subtype interpreters (soul vials/conduits listed
   separately in the ingredient list).
 

@@ -89,7 +89,9 @@ corner buttons. `JeiDriver` holds every JEI call (public runtime API: `IRecipeMa
   unconditional recipes in `src/generated`;
 - opens each category's recipe screen and takes `jei_<category uid path>`;
 - runs the recipe transfer handlers (what the "+" button does) for the alloy smelter (JEI's basic handler), the VAT
-  (also with "max"), the weather obelisk and the fluid tank, and checks the machine inventories on the server.
+  (also with "max"), the weather obelisk and the fluid tank, and checks the machine inventories on the server;
+- clicks the JEI recipe click areas on those screens through the normal mouse input path and expects JEI's recipe
+  screen; checks that the machine screens have JEI ghost ingredient handlers.
 
 Non-visual checks are reported through `ClientTestContext#check` (they fail the run like a screenshot check). The
 results are in the game log (`[screenshot] jei-...`) and in `build/screenshots/junit.xml`.

@@ -4,7 +4,10 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IRecipesGui;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,6 +59,47 @@ public final class JeiDriver {
 
     public static boolean isRecipesScreenOpen(Minecraft minecraft) {
         return minecraft.gui.screen() instanceof IRecipesGui;
+    }
+
+    /**
+     * Clicks the open container screen at {@code (x, y)} relative to its top left corner through the real mouse input
+     * path (the way a player clicks a JEI recipe click area).
+     *
+     * @return {@code null} if JEI has a click area there, otherwise why not; the caller waits for the recipe screen
+     */
+    public static @Nullable String clickRecipeArea(Minecraft minecraft, int x, int y) {
+        if (!(minecraft.gui.screen() instanceof AbstractContainerScreen<?> screen)) {
+            return "no container screen open";
+        }
+
+        var screenHelper = runtime().getScreenHelper();
+        var properties = screenHelper.getGuiProperties(screen).orElse(null);
+        if (properties == null) {
+            return "JEI has no gui properties for " + screen.getClass().getSimpleName();
+        }
+
+        int guiX = properties.guiLeft() + x;
+        int guiY = properties.guiTop() + y;
+        // JEI looks click areas up with gui-relative coordinates.
+        long areas = screenHelper.getGuiClickableArea(screen, x, y).count();
+        if (areas == 0) {
+            return "no JEI click area at " + x + "," + y + " in " + screen.getClass().getSimpleName();
+        }
+
+        var window = minecraft.getWindow();
+        double scale = (double) window.getScreenWidth() / window.getGuiScaledWidth();
+        double windowX = (guiX + 0.5) * scale;
+        double windowY = (guiY + 0.5) * scale;
+        minecraft.mouseHandler.onMove(window.handle(), windowX, windowY, 0, 0);
+        minecraft.mouseHandler.onButton(window.handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), InputConstants.PRESS);
+        minecraft.mouseHandler.onButton(window.handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), InputConstants.RELEASE);
+        return null;
+    }
+
+    /** Number of JEI ghost ingredient handlers (drag from the ingredient list into a slot) for the open screen. */
+    public static int ghostIngredientHandlers(Minecraft minecraft) {
+        var screen = minecraft.gui.screen();
+        return screen == null ? 0 : runtime().getScreenHelper().getGhostIngredientHandlers(screen).size();
     }
 
     /**

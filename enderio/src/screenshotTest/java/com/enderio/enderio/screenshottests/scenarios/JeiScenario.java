@@ -39,7 +39,9 @@ import java.util.Objects;
  *     <li>a screenshot of each category's recipe page;</li>
  *     <li>recipe transfer ("+" button) into the alloy smelter (JEI's basic handler), the VAT, the weather obelisk and the
  *     fluid tank (Ender IO's own handlers, which go through {@code MachinePayloadHandler#handleTransferItems}),
- *     checked on the server.</li>
+ *     checked on the server;</li>
+ *     <li>JEI's recipe click areas on those machine screens (clicked through the normal mouse input path) and its ghost
+ *     ingredient handlers for machine screens.</li>
  * </ul>
  */
 public final class JeiScenario implements ScreenshotScenario {
@@ -190,7 +192,10 @@ public final class JeiScenario implements ScreenshotScenario {
         expectMachine(context, "jei-transfer-alloy_smelter", ALLOY_SMELTER_X,
             Map.of(Items.IRON_INGOT, 1, Items.COAL, 2, Items.OBSIDIAN, 1));
         context.takeScreenshot("jei_transfer_alloy_smelter");
-        Shots.closeScreen(context);
+        int ghostHandlers = context.computeOnClient(JeiDriver::ghostIngredientHandlers);
+        context.check("jei-ghost-handlers", ghostHandlers >= 2,
+            ghostHandlers + " JEI ghost ingredient handlers for the alloy smelter screen (filter + machine ghost slots expected)");
+        clickArea(context, "alloy_smelter", 56, 56);
 
         // VAT: empty reagent slots are filled, then topped up with "max" (shift-click).
         open(context, scene, VAT_X);
@@ -199,12 +204,12 @@ public final class JeiScenario implements ScreenshotScenario {
         transfer(context, "vat_fermenting", "fermenting/fluid_fire_water_still", true);
         expectMachine(context, "jei-transfer-vat-max", VAT_X, Map.of(Items.BLAZE_POWDER, 4, Items.REDSTONE, 4));
         context.takeScreenshot("jei_transfer_vat");
-        Shots.closeScreen(context);
+        clickArea(context, "vat", 75, 33);
 
         open(context, scene, OBELISK_X);
         transfer(context, "weather_change", "rain", false);
         expectMachine(context, "jei-transfer-weather_obelisk", OBELISK_X, Map.of(Items.FIREWORK_ROCKET, 1));
-        Shots.closeScreen(context);
+        clickArea(context, "weather_obelisk", 80, 27);
 
         // Fluid tank: the tank may process the item right away, so accept the input or its result.
         open(context, scene, TANK_X);
@@ -216,7 +221,7 @@ public final class JeiScenario implements ScreenshotScenario {
         boolean concrete = tankContents.getOrDefault(Items.CONCRETE_POWDER.black(), 0) + tankContents.getOrDefault(Items.CONCRETE.black(), 0) == 1;
         context.check("jei-transfer-fluid_tank", sponge && concrete, "fluid tank holds " + tankContents
             + ", expected one wet sponge (or sponge) and one black concrete powder (or concrete)");
-        Shots.closeScreen(context);
+        clickArea(context, "fluid_tank", 62, 24);
     }
 
     private static void open(ClientTestContext context, Scene scene, int x) {
@@ -224,6 +229,30 @@ public final class JeiScenario implements ScreenshotScenario {
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
         Shots.openBlockScreen(context, scene.pos(x, 0, 0), Direction.SOUTH);
         parkMouse(context);
+    }
+
+    /** Clicks a JEI recipe click area of the open machine screen, expects JEI's recipe screen, then closes everything. */
+    private static void clickArea(ClientTestContext context, String machine, int x, int y) {
+        String error = context.computeOnClient(mc -> JeiDriver.clickRecipeArea(mc, x, y));
+        boolean opened = false;
+        if (error == null) {
+            try {
+                context.waitFor(JeiDriver::isRecipesScreenOpen, 40, "JEI recipe screen");
+                opened = true;
+            } catch (AssertionError e) {
+                error = "clicking did not open JEI's recipe screen";
+            }
+        }
+
+        context.check("jei-click-area-" + machine, opened, "recipe click area at " + x + "," + y + (opened ? " opens JEI" : ": " + error));
+        context.runOnClient(mc -> {
+            if (mc.player.containerMenu != mc.player.inventoryMenu) {
+                mc.player.closeContainer();
+            }
+
+            mc.gui.setScreen(null);
+        });
+        context.waitFor(mc -> mc.gui.screen() == null, 100, "screens closed");
     }
 
     private static void transfer(ClientTestContext context, String category, String recipe, boolean maxTransfer) {
