@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.existing;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.core.common.serialization.OrderedListCodec;
 import com.enderio.core.common.util.EqualityUtil;
 import com.enderio.enderio.api.filter.ItemFilter;
@@ -24,7 +25,7 @@ public record ExistingItemFilter(boolean hasSnapshot, NonNullList<ItemStack> sna
     public static final Codec<ExistingItemFilter> CODEC = RecordCodecBuilder
             .create(componentInstance -> componentInstance
                     .group(Codec.BOOL.fieldOf("hasSnapshot").forGetter(ExistingItemFilter::hasSnapshot),
-                            OrderedListCodec.create(256, ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY)
+                            OrderedListCodec.create(256, LegacyDataFixer.withLegacyFallback(ItemStack.OPTIONAL_CODEC), ItemStack.EMPTY)
                                     .fieldOf("snapshot")
                                     .forGetter(ExistingItemFilter::snapshot),
                             Codec.BOOL.fieldOf("shouldCompareComponents")

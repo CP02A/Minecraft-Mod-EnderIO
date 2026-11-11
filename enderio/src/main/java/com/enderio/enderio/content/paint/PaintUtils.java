@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint;
 
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,13 @@ import java.util.Optional;
 
 public class PaintUtils {
     public static Block getBlockFromRL(String rl) {
-        return BuiltInRegistries.BLOCK.getValue(Identifier.parse(rl));
+        Identifier id = Identifier.parse(rl);
+        if (!BuiltInRegistries.BLOCK.containsKey(id)) {
+            // Paint saved before vanilla renamed the block (e.g. chain -> iron_chain in 1.21.9).
+            id = Identifier.parse(LegacyDataFixer.fixBlockName(rl, LegacyDataFixer.MC_1_21_1));
+        }
+
+        return BuiltInRegistries.BLOCK.getValue(id);
     }
 
     public static Optional<SoundEvent> getPlaceSound(BlockState state, Level level, BlockPos pos, Player player, Class<? extends BlockItem> blockItemClass) {

@@ -67,7 +67,7 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   `RecipeLookup.syncToClients`. Recipe JSON for sized ingredients changed (`NESTED_CODEC`), so **recipes must be
   regenerated** by datagen.
 - **Saved data** uses `NbtSavedDataType.create(...)` (endercore) to keep the NBT format. Files moved from
-  `data/enderio_<name>.dat` to `data/enderio/<name>.dat`. **Existing worlds need a migration** (not written).
+  `data/enderio_<name>.dat` to `data/enderio/<name>.dat`; `LegacySavedDataMigration` moves old files (see "World migration").
 - **Config types.** FML 12 renamed `ModConfig.Type.COMMON` to `LOCAL` (and `SERVER` to `SYNCED`). Our common configs
   are registered as `LOCAL`; file names are unchanged.
 - **Smelting -> alloy smelting conversion** moved from `RecipeManagerMixin` to `RecipeMapMixin` (recipes are a
@@ -260,11 +260,39 @@ are **no longer registered**.
 - Painted item tint uses the paint block's tint source without level (e.g. grass colour default).
 - Geometry keys are not implemented for the dynamic models (no section mesh caching across identical states).
 
+## World migration (1.21.1 worlds -> 26.3)
+
+Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified so far: endercore unit tests
+(`LegacyDataFixerTests`, run with an ephemeral server) pass; the game tests in `gametests/migration/WorldMigrationTests`
+compile but **have not been run yet** (`runGameTestServer`). Not yet tried with a real 1.21.1 world.
+
+| Format change in the port | Handling |
+| --- | --- |
+| Saved data path: `<dim>/data/enderio_<name>.dat` -> `dimensions/<ns>/<path>/data/enderio/<name>.dat` (conduit networks, travel targets, capacitor bank networks). Overworld/nether/end also moved from the world root, `DIM-1`, `DIM1`; vanilla's `DimensionStorageFileFix` only moves vanilla files and leaves ours behind. | `foundation/migration/LegacySavedDataMigration` moves the files on `ServerAboutToStartEvent` (after vanilla's file fixer, before any level loads). Never overwrites an existing new file. Contents unchanged (same NBT, the file keeps its `DataVersion`; our `SavedDataType`s have no `DataFixTypes`, so no DFU runs, and none is needed: no stacks inside). |
+| NeoForge attachments are read as a child compound per key; the 7.0 `enderio:redstone_control` attachment was a bare string. | `EIOAttachments.migrateLegacyRedstoneControl` reads the string from the raw block entity tag (`MachineBlockEntity`, `CapacitorBankBlockEntity`, `LegacyMachineBlockEntity`). `io_config`/`action_range` were compounds and still load. |
+| Vanilla formats changed since 1.21.1 (item components, e.g. `stored_enchantments`/`enchantments` lost `levels`; text components are NBT instead of JSON strings; `chain` -> `iron_chain`). Vanilla's DataFixer does not look inside modded block entities, our data components or stored souls; a stack that fails to parse is silently dropped by our inventories. | endercore `LegacyDataFixer`: (1) `EnderBlockEntity` stamps `enderio:data_version` on save/update tags; unstamped data = 1.21.1, and every nested `{id, count[, components][, Slot]}` stack (inventories, conduit inventories, facades, stacks inside `enderio:*` components) goes through `References.ITEM_STACK`. (2) `Soul` codec writes `data_version`; unversioned entity tags go through `References.ENTITY_TREE`. (3) Item filter components use `withLegacyFallback(ItemStack.OPTIONAL_CODEC)` (upgrade + retry when a stack fails to parse). (4) Paint (`PaintUtils.getBlockFromRL`, `BlockPaintData`) and travel anchor icons fall back to vanilla's block/item rename fixes for unknown ids. |
+| `enderio-modded-conduits` (ME/Mekanism/RS conduits) not ported. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). The dropped conduits and their items are lost until the addon is ported. |
+| Painted block entities moved to `ValueInput/ValueOutput` "with the same keys"; `ItemStackHandler`/energy/UUID/owner NBT rewritten. | Checked: same keys and layouts (`Items:{Items:[{Slot,..stack}],Size}`, UUID int arrays, `Paint`/`Paint2`). No migration needed. |
+| Registry ids. | Compared all literal registration names 1.21.1 vs port: identical. The JEI plugin uid (`enderio:machines` -> `enderio:base`) is not world data. No aliases needed (NeoForge has `DeferredRegister#addAlias` if one is ever needed). |
+
+Accepted as lost or not handled:
+- Ender IO data components inside vanilla containers are not version-stamped: only failures are repaired (filter stacks,
+  paint/icon ids, souls). A legacy stack that still parses keeps old-style data (e.g. a JSON-string custom name in a
+  filter ghost stack shows as raw JSON).
+- Unstamped block entity NBT written by hand in 26.x (`/setblock ... {...}`) is treated as 1.21.1 data; vanilla fixes are
+  mostly idempotent on current data.
+- Conduits/items of the unported modded-conduits addon; the legacy (pre-7.1) conduit bundle format still fails as a whole
+  if it contains an unknown conduit.
+- Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
+
+Remaining: run `WorldMigrationTests` (7 tests), then load a real 1.21.1 world with machines, conduits, travel anchors,
+capacitor banks, painted blocks and a filled soul vial.
+
 ## Next steps, in order
 
 1. ~~Finish `enderio` common errors~~ (done). Behaviour changes to verify in game:
-   - Legacy 7.0 `redstone_control` attachment (bare string) can no longer be read (`TODO(26.3)` in `EIOAttachments`);
-     `action_range`/`io_config` legacy attachments still load.
+   - Legacy 7.0 `redstone_control` attachment (bare string) is read from the raw tag (see "World migration");
+     `action_range`/`io_config` legacy attachments still load through NeoForge.
    - Travel/teleport: `EntityTeleportEvent` needs a `ServerLevel`, so the client no longer posts it before sending a
      travel request; the server still posts it.
    - Powered toggled items (electromagnet, levitation staff) tick server-side only (`Item#inventoryTick` is server-only).

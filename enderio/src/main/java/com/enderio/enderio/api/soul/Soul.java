@@ -1,6 +1,7 @@
 package com.enderio.enderio.api.soul;
 
 import com.enderio.core.common.util.EntityNBT;
+import com.enderio.core.common.util.LegacyDataFixer;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -77,7 +78,10 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     private static final Codec<Soul> OLD_CODEC = RecordCodecBuilder.create(
         instance -> instance.group(
             CompoundTag.CODEC.fieldOf("entityTag").forGetter(Soul::entityTag)
-        ).apply(instance, Soul::new));
+        ).apply(instance, Soul::fromOldFormat));
+
+    // Version of the entity data in the soul. Missing on souls saved before Minecraft 26.x (1.21.1).
+    private static final String DATA_VERSION_FIELD = "data_version";
 
     public static final Codec<Soul> OPTIONAL_CODEC;
 
@@ -88,8 +92,10 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
         Codec<Soul> newCodec = RecordCodecBuilder.create(
             instance -> instance.group(
                 BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("entity_type").forGetter(soul -> Optional.ofNullable(soul.entityType())),
-                CompoundTag.CODEC.fieldOf("entity_tag").forGetter(Soul::entityTag)
-            ).apply(instance, Soul::new));
+                CompoundTag.CODEC.fieldOf("entity_tag").forGetter(Soul::entityTag),
+                Codec.INT.optionalFieldOf(DATA_VERSION_FIELD).forGetter(soul -> Optional.of(LegacyDataFixer.currentVersion()))
+            ).apply(instance, (entityType, entityTag, dataVersion) -> new Soul(entityType,
+                upgradeEntityTag(entityType.orElse(null), entityTag, dataVersion.orElse(LegacyDataFixer.MC_1_21_1)))));
 
         // Only apply validator to the main codec, we'll skip it on the optional codec for now in case
         // TODO: 26.1: simplify this back down.
@@ -120,10 +126,24 @@ public record Soul(@Nullable EntityType<?> entityType, CompoundTag entityTag) {
     }
 
     // Legacy data support.
-    private Soul(CompoundTag tag) {
-        // Note: doesn't remove ID from the tag to ensure backwards compatibility.
-        // TODO: 1.22 - remove this.
-        this(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(tag.getStringOr(Entity.TAG_ID, ""))), tag);
+    // TODO: 1.22 - remove this.
+    private static Soul fromOldFormat(CompoundTag tag) {
+        // The old format keeps the entity id inside the tag, and was only written before Minecraft 26.x.
+        var entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(tag.getStringOr(Entity.TAG_ID, "")));
+        return new Soul(entityType, tag.contains(Entity.TAG_ID) ? LegacyDataFixer.fixEntity(tag, LegacyDataFixer.MC_1_21_1) : tag);
+    }
+
+    /**
+     * Entity data stored in a soul is not seen by vanilla's DataFixer, so upgrade it to the current format here.
+     */
+    private static CompoundTag upgradeEntityTag(@Nullable EntityType<?> entityType, CompoundTag entityTag, int dataVersion) {
+        if (entityType == null || !LegacyDataFixer.isOutdated(dataVersion)) {
+            return entityTag;
+        }
+
+        CompoundTag withId = entityTag.copy();
+        withId.putString(Entity.TAG_ID, EntityType.getKey(entityType).toString());
+        return LegacyDataFixer.fixEntity(withId, dataVersion);
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Soul> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
