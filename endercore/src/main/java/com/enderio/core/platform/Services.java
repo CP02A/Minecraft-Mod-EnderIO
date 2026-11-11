@@ -23,6 +23,8 @@ public final class Services {
     public static final PlatformAttachments ATTACHMENTS = load(PlatformAttachments.class);
     public static final PlatformNetworking NETWORKING = load(PlatformNetworking.class);
     public static final PlatformConfig CONFIG = load(PlatformConfig.class);
+    public static final PlatformLookups LOOKUPS = load(PlatformLookups.class);
+    public static final PlatformBlockEntities BLOCK_ENTITIES = load(PlatformBlockEntities.class);
 
     private Services() {
     }

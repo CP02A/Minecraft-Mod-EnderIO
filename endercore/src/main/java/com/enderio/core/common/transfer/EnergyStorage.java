@@ -3,12 +3,11 @@ package com.enderio.core.common.transfer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.util.ValueIOSerializable;
 
 /**
  * A basic {@link IEnergyStorage} with insert and extract rate limits.
  */
-public class EnergyStorage implements IEnergyStorage, ValueIOSerializable {
+public class EnergyStorage implements IEnergyStorage {
     public static final String ENERGY_KEY = "energy";
 
     protected int energy;
@@ -83,12 +82,10 @@ public class EnergyStorage implements IEnergyStorage, ValueIOSerializable {
         return maxReceive > 0;
     }
 
-    @Override
     public void serialize(ValueOutput output) {
         output.putInt(ENERGY_KEY, energy);
     }
 
-    @Override
     public void deserialize(ValueInput input) {
         energy = Mth.clamp(input.getIntOr(ENERGY_KEY, 0), 0, capacity);
     }

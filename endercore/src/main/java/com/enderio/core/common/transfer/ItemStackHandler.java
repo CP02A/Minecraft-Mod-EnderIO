@@ -13,14 +13,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.util.ValueIOSerializable;
 
 /**
  * A basic {@link IItemHandlerModifiable} backed by a list of stacks.
  * <p>
  * Serialises to the same {@code Items: [{Slot, ...stack}]} layout used by Ender IO on 1.21.1.
  */
-public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializable, INBTSerializable<CompoundTag> {
+public class ItemStackHandler implements IItemHandlerModifiable, INBTSerializable<CompoundTag> {
     public static final String ITEMS_KEY = "Items";
     public static final String SIZE_KEY = "Size";
 
@@ -152,7 +151,6 @@ public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializ
         return true;
     }
 
-    @Override
     public void serialize(ValueOutput output) {
         var list = output.list(ITEMS_KEY, SlotStack.CODEC);
         for (int i = 0; i < stacks.size(); i++) {
@@ -164,7 +162,6 @@ public class ItemStackHandler implements IItemHandlerModifiable, ValueIOSerializ
         output.putInt(SIZE_KEY, stacks.size());
     }
 
-    @Override
     public void deserialize(ValueInput input) {
         setSize(input.getIntOr(SIZE_KEY, stacks.size()));
         input.listOrEmpty(ITEMS_KEY, SlotStack.CODEC).forEach(slotStack -> {

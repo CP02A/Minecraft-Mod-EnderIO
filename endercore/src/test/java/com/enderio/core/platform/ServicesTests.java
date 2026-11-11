@@ -2,9 +2,11 @@ package com.enderio.core.platform;
 
 import com.enderio.core.EnderCore;
 import com.enderio.core.platform.neoforge.NeoForgePlatformAttachments;
+import com.enderio.core.platform.neoforge.NeoForgePlatformBlockEntities;
 import com.enderio.core.platform.neoforge.NeoForgePlatformConfig;
 import com.enderio.core.platform.neoforge.NeoForgePlatformEvents;
 import com.enderio.core.platform.neoforge.NeoForgePlatformInfo;
+import com.enderio.core.platform.neoforge.NeoForgePlatformLookups;
 import com.enderio.core.platform.neoforge.NeoForgePlatformMenus;
 import com.enderio.core.platform.neoforge.NeoForgePlatformNetworking;
 import com.enderio.core.platform.neoforge.NeoForgePlatformTransfer;
@@ -52,6 +54,8 @@ public class ServicesTests {
         assertTrue(Services.ATTACHMENTS instanceof NeoForgePlatformAttachments);
         assertTrue(Services.NETWORKING instanceof NeoForgePlatformNetworking);
         assertTrue(Services.CONFIG instanceof NeoForgePlatformConfig);
+        assertTrue(Services.LOOKUPS instanceof NeoForgePlatformLookups);
+        assertTrue(Services.BLOCK_ENTITIES instanceof NeoForgePlatformBlockEntities);
     }
 
     /**
@@ -65,6 +69,10 @@ public class ServicesTests {
         assertThrows(IllegalStateException.class, () -> Services.NETWORKING.register(PayloadRegistrations.create("1")));
         assertThrows(IllegalStateException.class, () -> Services.EVENTS.onCommonSetup(() -> { }));
         assertThrows(IllegalStateException.class, () -> Services.TRANSFER.exposeItemEnergy(() -> null, stack -> 0, List.of()));
+        assertThrows(IllegalStateException.class, () -> Services.TRANSFER.exposeItemFluids(() -> null, stack -> 0,
+            fluid -> true, List.of()));
+        assertThrows(IllegalStateException.class, () -> Services.LOOKUPS.item(EnderCore.loc("late"), Runnable.class)
+            .registerItems((stack, context) -> null, List.of()));
     }
 
     @Test
