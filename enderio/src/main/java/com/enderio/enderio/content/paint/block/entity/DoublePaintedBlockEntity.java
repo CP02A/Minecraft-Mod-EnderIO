@@ -4,13 +4,12 @@ import com.enderio.enderio.content.paint.PaintUtils;
 import com.enderio.enderio.foundation.EIONBTKeys;
 import com.enderio.enderio.init.EIOBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
@@ -54,9 +53,9 @@ public class DoublePaintedBlockEntity extends SinglePaintedBlockEntity {
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
+    public void onDataPacket(Connection net, ValueInput input) {
         Block oldPaint = getSecondaryPaint().orElse(null);
-        super.onDataPacket(net, pkt, lookupProvider);
+        super.onDataPacket(net, input);
 
         if (oldPaint != paint2) {
             requestModelDataUpdate();
@@ -67,11 +66,11 @@ public class DoublePaintedBlockEntity extends SinglePaintedBlockEntity {
     }
 
     @Override
-    protected void readPaint(CompoundTag tag) {
-        super.readPaint(tag);
+    protected void readPaint(ValueInput input) {
+        super.readPaint(input);
 
-        if (tag.contains(EIONBTKeys.PAINT_2)) {
-            paint2 = PaintUtils.getBlockFromRL(tag.getStringOr(EIONBTKeys.PAINT_2, ""));
+        input.getString(EIONBTKeys.PAINT_2).ifPresent(paintId -> {
+            paint2 = PaintUtils.getBlockFromRL(paintId);
             if (level != null) {
                 if (level.isClientSide()) {
                     requestModelDataUpdate();
@@ -79,15 +78,15 @@ public class DoublePaintedBlockEntity extends SinglePaintedBlockEntity {
                         Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);
                 }
             }
-        }
+        });
     }
 
     @Override
-    protected void writePaint(CompoundTag tag) {
-        super.writePaint(tag);
+    protected void writePaint(ValueOutput output) {
+        super.writePaint(output);
 
         if (paint2 != null) {
-            tag.putString(EIONBTKeys.PAINT_2, Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(paint2)).toString());
+            output.putString(EIONBTKeys.PAINT_2, Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(paint2)).toString());
         }
     }
 }

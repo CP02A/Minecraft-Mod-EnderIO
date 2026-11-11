@@ -229,7 +229,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
             outputScale = getOutputScale(level);
         } else if (night) {
             // A Day night cycle is 20 minutes, night is 10 minutes
-            int dayTime = (int) (level.getDayTime() % GameTicks.DAY_IN_TICKS);
+            int dayTime = (int) (level.getDefaultClockTime() % GameTicks.DAY_IN_TICKS);
 
             // Over how long should generation scale up/down and the start/end of the night
             float rampTimeMinutes = 1.5f;
@@ -257,7 +257,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
 
         float outputScale;
         // A Day night cycle is 20 minutes, daytime is 10 minutes
-        int dayTime = (int) (level.getDayTime() % GameTicks.DAY_IN_TICKS);
+        int dayTime = (int) (level.getDefaultClockTime() % GameTicks.DAY_IN_TICKS);
 
         // Over how long should generation scale up/down and the start/end of the day
         float rampTimeMinutes = 1.5f;

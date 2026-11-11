@@ -22,12 +22,16 @@ public class SizedFluidIngredientHelper {
      * @return List of fluid stacks in preferred order
      */
     public static List<FluidStack> getFluidStacksInPreferredOrder(SizedFluidIngredient ingredient) {
-        FluidStack[] stacks = ingredient.getFluids();
-        List<FluidStack> preferred = new ArrayList<>(stacks.length);
-        List<FluidStack> others = new ArrayList<>(stacks.length);
-        
+        List<FluidStack> stacks = ingredient.ingredient()
+                .fluids()
+                .stream()
+                .map(fluid -> new FluidStack(fluid, ingredient.amount()))
+                .toList();
+        List<FluidStack> preferred = new ArrayList<>(stacks.size());
+        List<FluidStack> others = new ArrayList<>(stacks.size());
+
         for (FluidStack stack : stacks) {
-            if (stack.getFluid().builtInRegistryHolder().getKey().location().getNamespace().equals(EnderIO.MOD_ID)) {
+            if (stack.getFluid().builtInRegistryHolder().key().identifier().getNamespace().equals(EnderIO.MOD_ID)) {
                 preferred.add(stack);
             } else {
                 others.add(stack);

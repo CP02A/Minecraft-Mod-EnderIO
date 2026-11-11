@@ -1,6 +1,7 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
 import net.minecraft.core.component.DataComponentGetter;
+import com.enderio.core.common.transfer.StateSnapshotter;
 import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -102,12 +103,15 @@ public record EnergyConduit(Identifier texture, Component description, int trans
                 // If this conduit can be pushed into, provide the full cap
                 var config = connectionReader.getConnectionConfig(side, EnergyConduitConnectionConfig.TYPE);
                 if (config.isExtract()) {
-                    return (TCapability) new EnergyConduitStorage(side, node);
+                    // The conduit holds no energy itself; the handlers it forwards to are journaled on their own.
+                    return (TCapability) TransferAdapters.exposeEnergy(new EnergyConduitStorage(side, node),
+                            StateSnapshotter.STATELESS);
                 }
             }
 
             // Return an empty cap if we're not pushing energy, so that blocks know they can connect
-            return (TCapability) EnergyConduitStorageStub.INSTANCE;
+            return (TCapability) TransferAdapters.exposeEnergy(EnergyConduitStorageStub.INSTANCE,
+                    StateSnapshotter.STATELESS);
         }
 
         return null;

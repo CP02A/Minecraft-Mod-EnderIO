@@ -13,6 +13,21 @@ public interface StateSnapshotter<S> {
     void revertToSnapshot(S snapshot);
 
     /**
+     * For views that hold no state of their own, e.g. pass-through handlers that forward to other handlers which are
+     * journaled themselves.
+     */
+    StateSnapshotter<Boolean> STATELESS = new StateSnapshotter<>() {
+        @Override
+        public Boolean createSnapshot() {
+            return Boolean.TRUE;
+        }
+
+        @Override
+        public void revertToSnapshot(Boolean snapshot) {
+        }
+    };
+
+    /**
      * Snapshots every slot of a modifiable item handler.
      */
     static StateSnapshotter<ItemStack[]> of(IItemHandlerModifiable handler) {

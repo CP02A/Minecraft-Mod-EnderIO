@@ -11,7 +11,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -19,6 +18,7 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.Tags;
@@ -96,7 +96,7 @@ public record EnchanterRecipe(Holder<Enchantment> enchantment, int costMultiplie
      * Get the enchanted book with the correct enchantment of level.
      */
     public ItemStack getBookForLevel(int level) {
-        return EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, level));
+        return EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, level));
     }
 
     // endregion

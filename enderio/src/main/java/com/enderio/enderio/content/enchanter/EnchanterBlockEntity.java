@@ -101,7 +101,7 @@ public class EnchanterBlockEntity extends EnderBlockEntity implements MenuProvid
                 if (!OUTPUT.isSlot(slot)) {
                     if (currentRecipe != null) {
                         OUTPUT.setStackInSlot(this,
-                                currentRecipe.value().assemble(recipeInput, level.registryAccess()));
+                                currentRecipe.value().assemble(recipeInput));
                     } else {
                         OUTPUT.setStackInSlot(this, ItemStack.EMPTY);
                     }
