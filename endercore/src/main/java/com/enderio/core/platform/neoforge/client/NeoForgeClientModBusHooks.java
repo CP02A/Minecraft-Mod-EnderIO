@@ -7,6 +7,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -54,5 +56,15 @@ public final class NeoForgeClientModBusHooks {
     @SubscribeEvent
     public static void onRegisterSpecialModels(RegisterSpecialModelRendererEvent event) {
         NeoForgePlatformClient.SPECIAL_MODELS.replay(registration -> registration.accept(event));
+    }
+
+    @SubscribeEvent
+    public static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
+        NeoForgePlatformClient.FLUID_MODELS.replay(registration -> registration.accept(event));
+    }
+
+    @SubscribeEvent
+    public static void onRegisterItemDecorations(RegisterItemDecorationsEvent event) {
+        NeoForgePlatformClient.ITEM_DECORATORS.replay(registration -> registration.accept(event));
     }
 }

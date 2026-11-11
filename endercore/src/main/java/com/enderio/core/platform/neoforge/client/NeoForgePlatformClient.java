@@ -2,6 +2,7 @@ package com.enderio.core.platform.neoforge.client;
 
 import com.enderio.core.platform.PendingRegistrations;
 import com.enderio.core.platform.PlatformEvents;
+import com.enderio.core.platform.client.ItemDecorator;
 import com.enderio.core.platform.client.PlatformClient;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.KeyMapping;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -20,11 +22,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -50,6 +57,10 @@ public final class NeoForgePlatformClient implements PlatformClient {
         new PendingRegistrations<>("item model types");
     static final PendingRegistrations<Consumer<RegisterSpecialModelRendererEvent>> SPECIAL_MODELS =
         new PendingRegistrations<>("special model renderers");
+    static final PendingRegistrations<Consumer<RegisterFluidModelsEvent>> FLUID_MODELS =
+        new PendingRegistrations<>("fluid models");
+    static final PendingRegistrations<Consumer<RegisterItemDecorationsEvent>> ITEM_DECORATORS =
+        new PendingRegistrations<>("item decorators");
 
     @Override
     public void onClientSetup(Runnable task) {
@@ -101,5 +112,17 @@ public final class NeoForgePlatformClient implements PlatformClient {
     @Override
     public void registerSpecialModelRenderer(Identifier id, MapCodec<? extends SpecialModelRenderer.Unbaked<?>> codec) {
         SPECIAL_MODELS.add(event -> event.register(id, codec));
+    }
+
+    @Override
+    public void registerFluidModel(FluidModel.Unbaked model, Supplier<? extends Fluid> source,
+        Supplier<? extends Fluid> flowing) {
+        FLUID_MODELS.add(event -> event.register(model, source, flowing));
+    }
+
+    @Override
+    public void registerItemDecorator(Supplier<? extends ItemLike> item, ItemDecorator decorator) {
+        IItemDecorator adapted = decorator instanceof IItemDecorator neoForgeDecorator ? neoForgeDecorator : decorator::render;
+        ITEM_DECORATORS.add(event -> event.register(item.get(), adapted));
     }
 }
