@@ -4,13 +4,9 @@ import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.modded_conduits.common.modules.ConduitCommonModule;
 import com.enderio.modded_conduits.common.modules.appeng.AE2ConduitsModule;
-import com.enderio.modded_conduits.common.modules.mekanism.MekanismModule;
-import com.enderio.modded_conduits.common.modules.refinedstorage.RefinedStorageCommonModule;
 import com.enderio.modded_conduits.config.ModdedConduitsConfig;
 import com.enderio.modded_conduits.data.ModConduitRecipeProvider;
-import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -18,12 +14,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.conditions.ICondition;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 
 import java.util.Map;
-import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -36,10 +29,12 @@ public class ModdedConduits {
 
     // TODO: 1.22 - our own mod id.
 
+    // TODO(26.3): Re-add the Mekanism and Refined Storage modules once those mods publish 26.3 builds. Their sources
+    //  are excluded from compilation in build.gradle.kts.
+    //  entry(ModuleModIds.MEKANISM, () -> MekanismModule.INSTANCE),
+    //  entry(ModuleModIds.REFINED_STORAGE, () -> RefinedStorageCommonModule.INSTANCE)
     private static final Map<String, Supplier<ConduitCommonModule>> CONDUIT_MODULES = Map.ofEntries(
-            entry(ModuleModIds.APPLIED_ENERGISTICS, () -> AE2ConduitsModule.INSTANCE),
-            entry(ModuleModIds.MEKANISM, () -> MekanismModule.INSTANCE),
-            entry(ModuleModIds.REFINED_STORAGE, () -> RefinedStorageCommonModule.INSTANCE));
+            entry(ModuleModIds.APPLIED_ENERGISTICS, () -> AE2ConduitsModule.INSTANCE));
 
     public static IEventBus modEventBus;
 
@@ -47,13 +42,9 @@ public class ModdedConduits {
         ModdedConduits.modEventBus = modEventBus;
         
         // Register config files
-        modContainer.registerConfig(ModConfig.Type.COMMON, ModdedConduitsConfig.COMMON_SPEC, "enderio/modded-conduits-common.toml");
+        modContainer.registerConfig(ModConfig.Type.LOCAL, ModdedConduitsConfig.COMMON_SPEC, "enderio/modded-conduits-common.toml");
         
         executeOnLoadedModules(module -> module.initialize(modEventBus));
-    }
-
-    public static void buildConduitConditions(BiConsumer<ResourceKey<?>, ICondition> conditions) {
-        executeOnLoadedModules(module -> module.buildConduitConditions(conditions));
     }
 
     public static void executeOnLoadedModules(Consumer<ConduitCommonModule> action) {
@@ -64,19 +55,14 @@ public class ModdedConduits {
         }
     }
 
+    /**
+     * Datagen: conduits and recipes of all loaded modules. Entries use the enderio namespace and carry a mod-loaded
+     * condition, so they are generated for {@code enderio} and only load when the integrated mod is present.
+     */
     @SubscribeEvent
-    public static void onData(GatherDataEvent event) {
-        event.createDatapackRegistryObjects(createDatapackEntriesBuilder(), ModdedConduits::buildConduitConditions, Set.of(EnderIO.MOD_ID));
-
-        PackOutput packOutput = event.getGenerator().getPackOutput();
-        var registries = event.getLookupProvider();
-
-        event.getGenerator()
-            .addProvider(event.includeServer(), new ModConduitRecipeProvider(packOutput, registries));
-    }
-
-    private static RegistrySetBuilder createDatapackEntriesBuilder() {
-        return new RegistrySetBuilder().add(EnderIORegistries.Keys.CONDUIT,
-            (context) -> ModdedConduits.executeOnLoadedModules(module -> module.bootstrapConduits(context)));
+    public static void onGatherRegistryEntries(GatherDataRegistryEntriesEvent event) {
+        event.gatherFor(EnderIO.MOD_ID)
+            .add(EnderIORegistries.Keys.CONDUIT, context -> executeOnLoadedModules(module -> module.bootstrapConduits(context)))
+            .add(RecipeProvider.asBootstrap(ModConduitRecipeProvider::new));
     }
 }

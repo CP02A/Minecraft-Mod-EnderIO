@@ -9,6 +9,7 @@ import com.enderio.enderio.api.conduits.network.node.NodeDataType;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +58,7 @@ public final class MEConduitNodeData implements NodeData, IInWorldGridNodeHost {
         this.cableType = AECableType.SMART;
     }
 
-    public void loadMainNode() {
+    public void loadMainNode(HolderLookup.Provider registries) {
         if (mainNode == null) {
             throw new IllegalStateException("mainNode cannot be null.");
         }
@@ -66,16 +67,15 @@ public final class MEConduitNodeData implements NodeData, IInWorldGridNodeHost {
             return;
         }
 
-        this.mainNode.loadFromNBT(savedMainNode);
+        ManagedNodeTags.load(this.mainNode, savedMainNode, registries);
         savedMainNode = null;
     }
 
     private CompoundTag saveMainNode() {
-        var tag = new CompoundTag();
         if (mainNode != null) {
-            mainNode.saveToNBT(tag);
+            return ManagedNodeTags.save(mainNode);
         }
-        return tag;
+        return new CompoundTag();
     }
 
     @Override
