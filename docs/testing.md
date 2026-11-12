@@ -48,6 +48,12 @@ Two checks catch the mechanical 26.x pitfalls in `check`, without launching anyt
   must be translated, every `EnumIconMap` icon (`*EnumIcons`) must exist as a GUI sprite, and every conduit
   (`data/enderio/enderio/conduit/*.json`, including the modded conduits) must have its `conduit_icon` sprite, its
   `texture`/`active_texture` block textures and its name.
+- **`StandaloneModelCoverageTests`** (same place) covers models loaded by id, which fail silently when the file is
+  missing (the hang glider was invisible for that reason). It runs every static `StandaloneModel.Registrar` callback in
+  enderio with a recording registrar and adds static `StandaloneModel` fields, so new registrations are covered
+  automatically. Each model must exist in `src/main/resources` or `src/generated/resources`, have elements (through
+  its parent chain; vanilla parents come from the Minecraft jar in `build/moddev/artifacts`), resolve every face
+  texture, and reference existing textures. Every `HangGliderItem` must get a model registered.
 
 ## Server game tests
 
@@ -123,7 +129,7 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `world` | `world_fluids`, `world_fluid_tanks`, `world_facades`, `world_facades_hidden`, `world_travel_anchors`, `world_range`, `world_range_inside`, `world_enderman_head` | every Ender IO fluid as a source block over gold (translucency); fluid tanks with fluids and fill levels; facades of each type on conduit lines (grass tint, glass, block breaking overlay) and translucent while holding a yeta wrench; travel anchor outlines (plain, behind a wall, named with an icon) while holding a travel staff; obelisk range boxes, also from inside a box with the machine behind the camera; enderman head on the floor and on a wall |
 | `special_items` | `special_items_hand`, `special_items_inventory` | filled fluid tank items (hand and slots), painted items with tinted paints (grass, leaves), facade items, enderman head, travel anchor, glider |
 | `world_in_gui` | `gui_io_config`, `gui_io_config_hover`, `gui_enderface` | picture-in-picture block scenes: the alloy smelter's IO config overlay with ghost neighbours, without and with a hovered face; the enderface screen (opened directly, the enderface is behind a feature flag) with fluids and fluid tanks |
-| `glider` | `glider_gliding` | third person player falling with an equipped glider (player renderer, glider layer and rotation mixin; no glider model exists, see the scenario) |
+| `glider` | `glider_gliding`, `glider_gliding_front` | third person player gliding with an equipped glider, from behind and from the front (player renderer, glider layer, 3D glider model, rotation mixin); also asserts that the glider model is loaded without missing textures and that each frame has at least 600 glider-coloured pixels (`Shots.capture`) |
 | `conduit_guis`* | `gui_conduit_item`, `gui_conduit_item_slot_tooltip`, `gui_conduit_fluid`, `gui_conduit_energy`, `gui_conduit_redstone` | the conduit screen per base conduit type on a configured connection: insert/extract checkboxes and labels, channels, redstone control, round robin, priority, a filter in the item conduit's extract filter slot, the empty filter slot's tooltip, the conduit selection buttons |
 | `all_machine_guis`* | `gui_<machine>` (21) | every machine screen `guis` does not open: slice'n'splice, impulse hopper, soul binder, powered spawner, vacuum chest, XP vacuum, crafter, drain, wired/wireless charger, soul engine, XP obelisk, farming station, the five obelisks, VAT, fluid tank, enchanter; with tank/slot contents where they show. Not the niard (behind its feature flag) |
 | `filter_guis`* | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters; the slot list tooltips of configured item and fluid filters |
