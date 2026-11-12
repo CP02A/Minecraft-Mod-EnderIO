@@ -91,8 +91,9 @@ final class FabricEnderIOEvents {
             ConduitBundleBlock.handleCancelledBlockBreak(player, pos, state));
 
         // Entities (NeoForge: EntityTeleportEvent). Ender IO's own teleports fire this through
-        // Services.EVENTS.fireEntityTeleport, vanilla's (ender pearls, chorus fruit, endermen, /tp) through
-        // endercore-fabric's teleport mixins. The inhibitor ignores command teleports, as on NeoForge.
+        // Services.EVENTS.fireEntityTeleport, vanilla's (the ones NeoForge reports: player ender pearls, chorus
+        // fruit, endermen, shulkers, /tp, /spreadplayers) through endercore-fabric's teleport mixins. The inhibitor
+        // ignores command teleports (/tp and /spreadplayers), as on NeoForge.
         FabricPlatformEvents.ENTITY_TELEPORT.register((entity, level, target, cause) ->
             InhibitorObeliskManager.shouldCancelTeleport(entity, cause.isCommand(), entity.getX(), entity.getY(),
                 entity.getZ(), target.x, target.y, target.z) ? null : target);

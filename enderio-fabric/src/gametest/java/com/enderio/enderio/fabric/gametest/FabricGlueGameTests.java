@@ -2,20 +2,14 @@ package com.enderio.enderio.fabric.gametest;
 
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.platform.Services;
-import com.enderio.core.platform.fabric.FabricPlatformEvents;
 import com.enderio.core.shim.neoforged.neoforge.fluids.FluidStack;
 import com.enderio.enderio.init.EIOConduits;
 import com.enderio.enderio.init.EIOItems;
 import net.fabricmc.fabric.api.event.player.PlayerPickItemEvents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.Fluids;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import com.enderio.enderio.content.paint.BlockPaintData;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.init.EIOBlocks;
@@ -44,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The enderio Fabric glue that has no NeoForge counterpart test: painted block friction and sound (mixins), chest loot
- * injection, the position-aware block hooks (breaking a facade, light, pick block) and the teleport hook.
+ * injection, the position-aware block hooks (breaking a facade, light, pick block). The teleport hook: {@link TeleportHookGameTests}.
  */
 public class FabricGlueGameTests {
 
@@ -116,6 +110,31 @@ public class FabricGlueGameTests {
         vanilla.succeed();
     }
 
+    @GameTest
+    public void landingOnAConduitBundleUsesItsLandingEffects(GameTestHelper vanilla) {
+        EnderTestHelper helper = new EnderTestHelper(vanilla);
+        helper.placeConduit(helper.getConduit(EIOConduits.ENERGY), 1, 1, 1);
+        helper.placeConduit(helper.getConduit(EIOConduits.ENERGY), 3, 1, 1);
+        ItemStack facade = new ItemStack(EIOItems.CONDUIT_FACADE.get());
+        facade.set(EIODataComponents.BLOCK_PAINT, BlockPaintData.of(Blocks.STONE));
+        helper.getConduitBundle(1, 1, 1).setFacadeProvider(facade);
+        vanilla.setBlock(new BlockPos(5, 1, 1), Blocks.STONE);
+        var pig = vanilla.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 2, 1));
+        var level = vanilla.getLevel();
+
+        // LivingEntityLandingEffectsMixin: true = the block sent its particles (facade) or none (bare conduits).
+        BlockPos withFacade = helper.absolutePos(1, 1, 1);
+        vanilla.assertTrue(FabricExtensions.landingEffects(level.getBlockState(withFacade), level, withFacade,
+            level.getBlockState(withFacade), pig, 20), "landing on a facade");
+        BlockPos bare = helper.absolutePos(3, 1, 1);
+        vanilla.assertTrue(FabricExtensions.landingEffects(level.getBlockState(bare), level, bare,
+            level.getBlockState(bare), pig, 20), "landing on bare conduits");
+        BlockPos stone = vanilla.absolutePos(new BlockPos(5, 1, 1));
+        vanilla.assertFalse(FabricExtensions.landingEffects(level.getBlockState(stone), level, stone,
+            level.getBlockState(stone), pig, 20), "landing on stone keeps vanilla's particles");
+        vanilla.succeed();
+    }
+
     @GameTest(maxTicks = 60)
     public void fluidTankLightReachesTheLightEngine(GameTestHelper vanilla) {
         EnderTestHelper helper = new EnderTestHelper(vanilla);
@@ -153,51 +172,6 @@ public class FabricGlueGameTests {
         vanilla.assertValueEqual(picked.get(EIODataComponents.BLOCK_PAINT), BlockPaintData.of(Blocks.OAK_PLANKS),
             "paint of the picked item");
         vanilla.succeed();
-    }
-
-    // endregion
-
-    // region Vanilla teleports reach the teleport hook (endercore-fabric teleport mixins)
-
-    private static final Map<UUID, FabricPlatformEvents.TeleportCause> LAST_TELEPORT = new ConcurrentHashMap<>();
-    private static boolean listening;
-
-    private static synchronized void listenToTeleports() {
-        if (!listening) {
-            listening = true;
-            FabricPlatformEvents.ENTITY_TELEPORT.register((entity, level, target, cause) -> {
-                LAST_TELEPORT.put(entity.getUUID(), cause);
-                return target;
-            });
-        }
-    }
-
-    @GameTest
-    public void randomTeleportFiresTheTeleportHook(GameTestHelper helper) {
-        listenToTeleports();
-        helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 1, 3));
-        BlockPos target = helper.absolutePos(new BlockPos(1, 1, 1));
-        boolean teleported = pig.randomTeleport(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, false,
-            BlockTags.CONSUMABLE_DOES_NOT_TELEPORT_TO);
-        helper.assertTrue(teleported, "the pig teleported");
-        helper.assertValueEqual(LAST_TELEPORT.get(pig.getUUID()), FabricPlatformEvents.TeleportCause.RANDOM,
-            "teleport cause");
-        helper.succeed();
-    }
-
-    @GameTest
-    public void teleportCommandFiresTheTeleportHook(GameTestHelper helper) {
-        listenToTeleports();
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 1, 3));
-        BlockPos target = helper.absolutePos(new BlockPos(1, 1, 1));
-        var server = helper.getLevel().getServer();
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput()
-                .withLevel(helper.getLevel()),
-            "tp " + pig.getStringUUID() + " " + target.getX() + " " + target.getY() + " " + target.getZ());
-        helper.assertValueEqual(LAST_TELEPORT.get(pig.getUUID()), FabricPlatformEvents.TeleportCause.COMMAND,
-            "teleport cause");
-        helper.succeed();
     }
 
     // endregion

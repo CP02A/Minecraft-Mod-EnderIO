@@ -1,5 +1,6 @@
 package com.enderio.enderio.platform.fabric;
 
+import com.enderio.core.platform.fabric.FabricFeatureFlags;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
 import com.enderio.enderio.platform.PlatformExtensions;
@@ -20,11 +21,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlag;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -76,6 +78,8 @@ public final class FabricExtensions implements PlatformExtensions {
         BlockState.class, LevelReader.class, BlockPos.class, BlockPos.class);
     private static final ExtensionOverride PLACE_SOUND = new ExtensionOverride("getPlaceSound", SoundEvent.class,
         BlockState.class, Level.class, BlockPos.class, Player.class);
+    private static final ExtensionOverride LANDING_EFFECTS = new ExtensionOverride("addLandingEffects", boolean.class,
+        BlockState.class, ServerLevel.class, BlockPos.class, BlockState.class, LivingEntity.class, int.class);
 
     // endregion
 
@@ -209,6 +213,26 @@ public final class FabricExtensions implements PlatformExtensions {
     }
 
     /**
+     * NeoForge: {@code IBlockExtension#addLandingEffects}, called on the server where an entity lands after a fall
+     * ({@code LivingEntity#checkFallDamage}, {@code LivingEntityLandingEffectsMixin}). True: the block sent its own
+     * particles and vanilla's are skipped. False (NeoForge's default) for blocks without an override.
+     */
+    public static boolean landingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState onState,
+        LivingEntity entity, int particles) {
+        Block block = state.getBlock();
+        MethodHandle override = LANDING_EFFECTS.handle(block);
+        if (override == null) {
+            return false;
+        }
+
+        try {
+            return (boolean) override.invoke(block, state, level, pos, onState, entity, particles);
+        } catch (Throwable t) {
+            throw ExtensionOverride.rethrow(t);
+        }
+    }
+
+    /**
      * NeoForge: {@code IBlockExtension#onNeighborChange}, called for the blocks around a block whose block entity
      * changed ({@code Level#updateNeighbourForOutputSignal}). No-op for blocks without an override.
      */
@@ -319,10 +343,14 @@ public final class FabricExtensions implements PlatformExtensions {
         return FluidVariantAttributes.getName(FluidVariant.of(fluid));
     }
 
-    /** Fabric has no custom feature flags: the flagged content (enderface, niard) is always enabled. */
+    /**
+     * As on NeoForge: the custom flag from {@code META-INF/feature_flags.json}, which endercore-fabric adds to
+     * vanilla's registry ({@code custom."endercore:feature_flags"} in {@code fabric.mod.json}). The flagged content is
+     * off unless the world enables the flag (feature packs, see {@code EnderIOFabric}).
+     */
     @Override
     public FeatureFlag customFeatureFlag(Identifier id) {
-        return FeatureFlags.VANILLA;
+        return FabricFeatureFlags.get(id);
     }
 
     /** Fabric's builder (tab ordering and the search bar are NeoForge features). */
