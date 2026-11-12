@@ -16,6 +16,35 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**NeoForge client verified again (2026-11-12, first client run since ea048c300).** On the merged tip 368748818 (all
+changes listed under "Still needs a client run" below, plus `ClientServices`, `EnderModelData`, level-aware model
+wrapping, listener-list client events, the 9 `PlatformClient` methods, the endercore slot overlay mixin, the decorator
+change, the GUI audit fixes, the JEI listener priority, the conduit landing effects fix and the block item feature
+flags): `./gradlew build` green; `:enderio:runClientData` wrote **0 of 5981 files**; `:enderio:runClientScreenshotTests`
+**all 41 existing shots match their references** (no regression, no reference changed) incl. the JEI checks. The six new
+scenarios (48 shots, not 40) were checked image by image and now have references: **89/89 pass**, also when the
+references come from a filtered run. Fixed on the way (commits `fix(port)`/`test(port)` after 368748818):
+- glass items: the "blocking" lighting icon covered the stack count (1.21.1 drew icons at z 199 under the count; 26.x
+  lifts later elements above overlapping text) -> `GlassIconDecorator` redraws the count;
+- drain screen: range value drawn outside the screen (leftPos/topPos added inside `extractLabels`; also in 1.21.1);
+- conduit probe tooltip: the three probe lang values were shuffled in `EIOLanguageProvider` (also in 1.21.1), so it
+  read "Mode Probe" in copy/paste mode; `runClientData` then wrote exactly `en_us.json`;
+- **dev client crashed with Jade** ("Data providers cannot implement IComponentProvider"): the soul bound Jade
+  provider is split into `SoulBoundDataProvider` + `SoulBoundComponentProvider`. `runClient` (JEI, Jade, CC: Tweaked,
+  Curios) now reaches the title screen; its log has only the known cosmetic sprite warnings and a CC: Tweaked model;
+- harness: the missing-texture detector flagged the big item filters' own magenta (`#FF26FF`), green bound tightened;
+  the drain's tank is set directly (it only accepts the fluid it drains); all_machine_guis/item_bars/conduit_probe
+  were order-dependent (decoration glass row at |x| 17-18 outside `Scene.reset`, a hovering creative camera).
+Then `:enderio:check` green and `:enderio:runGameTestServer` **94/94**. Checked and fine: conduit screens (labels,
+filter slot, tooltip), all machine screens (slot overlays, capacitor hint animation, tanks), filter screens and slot
+list tooltips, yeta wrench IO cycling (world overlay and screen), probe models/chat/tooltip, energy and fluid item bars
+(HUD and inventory). Known, not port regressions (same in 1.21.1): redstone filter screens have no title/back button;
+the levitation staff tooltip has no fluid line; `conduit_probe_copied` shows only the end of the long chat message.
+Open: the `jei` scenario logs 123 JEI ERRORs "BasicRecipeTransferInfo does not work for AlloySmelterMenu ... not able
+to move items out of Crafting Slot number 1" when the alloy smelting recipe screen opens over the machine (since the
+11-11 21:11 run, before ea048c300; transfers themselves pass). Likely endercore `SlotItemHandler#mayPickup` returning
+false for an empty slot (JEI checks `allowModification`); not investigated further.
+
 **Merged tip verified and compat launch tests** (plan section 12.4, server side, no client launched): after merging
 the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
 92/92, `:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 17/17 (incl. the lookup invalidation
@@ -103,10 +132,9 @@ overload and the last two Fabric compile stubs are deleted (`ShimAllowList.FABRI
 side only): `./gradlew build` (unit tests endercore 73, enderio 778, endercore-fabric 52),
 `:enderio:runGameTestServer` **83/83**, `:endercore-fabric:runGametest` **23/23** (22 endercore + vanilla's).
 
-**Still needs a client run** (no client launched since ea048c300): `./gradlew :enderio:runClientScreenshotTests`
-(41 scenarios; risk list in plan section 10.2, plus glass/staff item bars after the decorator change),
-`runClientData` (must write 0 files: client pass block state model wrapping, pass 3 ingredient JSON/recipe builder),
-`:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest`.
+**Still needs a client run**: done for NeoForge on 2026-11-12 (screenshot tests and `runClientData`, see the first
+entry of this section). Fabric client runs (`:endercore-fabric:runClient -PendercoreStopAfterStart`,
+`:endercore-fabric:runClientGametest`, `:enderio-fabric:runClientGametest`) are tracked by the Fabric client work.
 
 **Static client audit (2026-11-12, no client launched).** Prompted by the invisible Insert/Extract labels of the
 conduit screen (colour `4210752` = `0x404040`, alpha 0, which 26.x does not draw). Fixed:
@@ -128,7 +156,7 @@ enum icon and conduit icon/texture/name exists. Dead keys left alone (also unuse
 `ConduitLang.FLUID_CONDUIT_CHANGE_FLUID1..3`, `ToolsLang.SOUL_VIAL_ERROR_BOSS`, `AdvancementsLang.MULTIBLOCK_CONNECTED_TEXTURES`
 (`hint.enderio.connected_textures.text`). New regression checks in `check`: `:enderio:checkClientSources`
 (`buildSrc/.../ClientSourceChecker.kt`) and `ClientResourceCoverageTests`; see `docs/testing.md` "Client checks
-without a client". New screenshot scenarios **written, not run** (no references): `conduit_guis`,
+without a client". New screenshot scenarios (run and referenced since, see the first entry): `conduit_guis`,
 `all_machine_guis`, `filter_guis`, `wrench_io_config`, `conduit_probe`, `item_bars` (40 screenshots; the run
 timeout default went from 15 to 25 minutes).
 
@@ -454,7 +482,7 @@ lazily; resetting levers and silent pressure plates now use the id-bearing block
 
 ## Client port
 
-State: **runs; all 41 client screenshot tests pass** (29 world/item/GUI shots + 12 JEI) and the references are committed
+State: **runs; all 89 client screenshot tests pass** (77 world/item/GUI shots + 12 JEI; 48 added on 2026-11-12) and the references are committed
 (`enderio/src/screenshotTest/resources/references`). Machines (facing, IO overlay, active state, enchanter), conduit
 bundles (connections, branch, tiers), glass (plain + dyed), painted blocks, decoration blocks, capacitor banks, solar
 panels, held/hotbar/inventory items and the six machine GUIs were checked by eye. Added and checked by eye since: Ender IO

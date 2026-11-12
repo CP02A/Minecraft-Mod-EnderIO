@@ -124,19 +124,19 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `special_items` | `special_items_hand`, `special_items_inventory` | filled fluid tank items (hand and slots), painted items with tinted paints (grass, leaves), facade items, enderman head, travel anchor, glider |
 | `world_in_gui` | `gui_io_config`, `gui_io_config_hover`, `gui_enderface` | picture-in-picture block scenes: the alloy smelter's IO config overlay with ghost neighbours, without and with a hovered face; the enderface screen (opened directly, the enderface is behind a feature flag) with fluids and fluid tanks |
 | `glider` | `glider_gliding` | third person player falling with an equipped glider (player renderer, glider layer and rotation mixin; no glider model exists, see the scenario) |
-| `conduit_guis`* | `gui_conduit_item`, `gui_conduit_item_slot_tooltip`, `gui_conduit_fluid`, `gui_conduit_energy`, `gui_conduit_redstone` | the conduit screen per base conduit type on a configured connection: insert/extract checkboxes and labels, channels, redstone control, round robin, priority, a filter in the item conduit's extract filter slot, the empty filter slot's tooltip, the conduit selection buttons |
-| `all_machine_guis`* | `gui_<machine>` (21) | every machine screen `guis` does not open: slice'n'splice, impulse hopper, soul binder, powered spawner, vacuum chest, XP vacuum, crafter, drain, wired/wireless charger, soul engine, XP obelisk, farming station, the five obelisks, VAT, fluid tank, enchanter; with tank/slot contents where they show. Not the niard (behind its feature flag) |
-| `filter_guis`* | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters; the slot list tooltips of configured item and fluid filters |
-| `wrench_io_config`* | `world_io_config_wrench`, `gui_io_config_wrench` | sag mills whose east/top faces were cycled 1-4 times with the yeta wrench (real clicks): the IO overlay in the world with the wrench in hand, and the IO config overlay of the screen |
-| `conduit_probe`* | `conduit_probe_hand`, `conduit_probe_copy_paste_hand`, `conduit_probe_copied`, `conduit_probe_tooltip` | the probe's two item models in the hand, the chat message after copying a connection (sneak + use), its tooltip |
-| `item_bars`* | `item_bars_hotbar`, `item_bars_inventory`, `item_tooltip_travel_staff`, `item_tooltip_levitation_staff` | item bars after the decorator change: travel staff (full, half, low), levitation staff (energy bar plus the fluid bar decorator), electromagnet, cold fire igniter, glass collision/lighting icons; HUD hotbar, survival inventory and the staff tooltips |
+| `conduit_guis` | `gui_conduit_item`, `gui_conduit_item_slot_tooltip`, `gui_conduit_fluid`, `gui_conduit_energy`, `gui_conduit_redstone` | the conduit screen per base conduit type on a configured connection: insert/extract checkboxes and labels, channels, redstone control, round robin, priority, a filter in the item conduit's extract filter slot, the empty filter slot's tooltip, the conduit selection buttons |
+| `all_machine_guis` | `gui_<machine>` (21) | every machine screen `guis` does not open: slice'n'splice, impulse hopper, soul binder, powered spawner, vacuum chest, XP vacuum, crafter, drain, wired/wireless charger, soul engine, XP obelisk, farming station, the five obelisks, VAT, fluid tank, enchanter; with tank/slot contents where they show. Not the niard (behind its feature flag) |
+| `filter_guis` | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters; the slot list tooltips of configured item and fluid filters |
+| `wrench_io_config` | `world_io_config_wrench`, `gui_io_config_wrench` | sag mills whose east/top faces were cycled 1-4 times with the yeta wrench (real clicks): the IO overlay in the world with the wrench in hand, and the IO config overlay of the screen |
+| `conduit_probe` | `conduit_probe_hand`, `conduit_probe_copy_paste_hand`, `conduit_probe_copied`, `conduit_probe_tooltip` | the probe's two item models in the hand, the chat message after copying a connection (sneak + use), its tooltip |
+| `item_bars` | `item_bars_hotbar`, `item_bars_inventory`, `item_tooltip_travel_staff`, `item_tooltip_levitation_staff` | item bars after the decorator change: travel staff (full, half, low), levitation staff (energy bar plus the fluid bar decorator), electromagnet, cold fire igniter, glass collision/lighting icons (the stack count stays above them); HUD hotbar, survival inventory and the staff tooltips (energy line; neither 1.21.1 nor 26.x shows the levitation staff's fluid in the tooltip) |
 | `jei` | `jei_<category>` (10), `jei_transfer_alloy_smelter`, `jei_transfer_vat` | JEI at runtime, see below |
 
-\* Written 2026-11-12 without a client run (the machine was needed elsewhere): they compile but have **not run yet**
-and have no references. The first run (`./gradlew :enderio:runClientScreenshotTests`, or
-`-PscreenshotTests=conduit_guis,all_machine_guis,filter_guis,wrench_io_config,conduit_probe,item_bars`) only warns
-for them; check every image by eye, fix what is wrong (scenario or mod), then commit references with
-`-PupdateScreenshotReferences`.
+The six scenarios added on 2026-11-12 (`conduit_guis` to `item_bars`, 48 shots) were first run the same day,
+checked by eye and have references; 89 references in total. Known, not port regressions (same in 1.21.1): the redstone
+filter screens have no title and no back button (their background has an empty button frame), the levitation staff
+tooltip shows no fluid line, the conduit probe's chat message after copying is longer than the chat, so
+`conduit_probe_copied` shows its end.
 
 ### JEI
 
@@ -167,8 +167,9 @@ Options:
 
 ### What fails a screenshot test
 
-- **Missing texture**: at least 32 magenta-ish pixels (red ≈ blue, little green; this matches the shaded and
-  mip-mapped magenta/black missing texture but not Ender IO's purple textures).
+- **Missing texture**: at least 32 magenta-ish pixels (red ≈ blue, green below 1/8 of them; this matches the shaded
+  and mip-mapped magenta/black missing texture but not Ender IO's purple textures nor the big item filters' own
+  magenta `#FF26FF`).
 - **Blank frame**: more than 98 % of the pixels have the same colour.
 - **Reference mismatch** (only when `references/<screenshot>.png` exists): more than 2 % of the pixels differ by more
   than 32 in a colour channel. Without a reference the check only warns, so new scenarios do not fail.
@@ -194,7 +195,11 @@ loader API), so the same scenarios will run on Fabric.
 
 `Scene.origin()` is the ground at world (0, 0) when the world is first used and stays fixed for the run, so a scenario
 builds the same scene whether it runs alone (`-PscreenshotTests=`) or after others. Each scenario calls `scene.reset()`
-first and should clean up player state it changed (inventory, game mode, camera type).
+first and should clean up player state it changed (inventory, game mode, camera type). Two things still make a shot
+depend on the scenarios before it: `reset()` clears only |x|, |z| <= 16 (`Scene.RADIUS`), and the decoration scenario's
+glass row reaches x = ±18, so keep cameras from seeing past the scene area near the ground; and a creative camera above
+the floor may or may not keep flying during a long wait, so put the feet on the floor (eye `1.12` above
+`scene.center`). Check a new scenario both alone and in the full run before committing its references.
 
 Screenshots of animated things (fluid textures, the low-power blink) differ by a few hundred pixels between runs; that is
 well under the 2 % threshold.
