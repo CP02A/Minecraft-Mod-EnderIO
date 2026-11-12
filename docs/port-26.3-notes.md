@@ -212,3 +212,24 @@ Integration notes:
   `ToolsLang.SOUL_VIAL_ERROR_BOSS`, `AdvancementsLang.MULTIBLOCK_CONNECTED_TEXTURES`.
 - Fabric specifics (behaviour differences, what differs from NeoForge on the client, Sodium shading) are listed in
   `docs/fabric-port-plan.md` sections 11 and 12.5.
+
+## Final verification before 8.3 (2026-11-12)
+
+On the `26.3` branch after merging the first Fabric client runs and retiring `porting/`:
+
+| Check | Result |
+| --- | --- |
+| `./gradlew build` (unit tests, isolation checks, `checkClientSources`, `checkSharedSources`), `-p buildSrc test` | green; buildSrc 32/32 |
+| `:enderio:runClientData` | 0 files written |
+| `:enderio:runGameTestServer`, with `-PgametestWithAe2` | 102/102, 102/102 |
+| `:enderio-modded-conduits:runGameTestServer` | 2/2 |
+| `:endercore-fabric:runGametest` | 27/27 |
+| `:enderio-fabric:runGametest`, with `-PwithIntegrations` | 125/125, 125/125 |
+| `:enderio:runClientScreenshotTests` | 90/90 shots match (incl. JEI; `jei_transfer_vat` 0.000 %) |
+| `:endercore-fabric:runClientGametest` | passes |
+| `:enderio-fabric:runClientGametest -PscreenshotTests=all`; `-PwithIntegrations -PscreenshotTests=jei,integrations` | 80/80; 16/16 (JEI counts equal the server's) |
+| `:enderio-fabric:runCompatServer`, `:enderio-fabric:runCompatGametest`, `:enderio:runCompatServer` | 0 problems; 125/125, 0 problems; 0 problems |
+| `runServer -PendercoreStopAfterStart` (endercore-fabric, enderio-fabric) | start and stop cleanly |
+
+Fixed during this verification: `HiddenConduitTests` compared raw NBT bytes, which differ in compound key order with
+Lithium (`runCompatGametest`); 15 Fabric screenshot references updated for fixes merged from the NeoForge side.
