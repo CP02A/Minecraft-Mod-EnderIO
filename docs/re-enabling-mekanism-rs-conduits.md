@@ -129,8 +129,8 @@ is off, the mod is missing, or the datapack entry's `mod_loaded` condition faile
 
 - its `Conduits` entry, its `Connections` entry (all six sides, configs, filter inventories) and its `NodeData` entries
   are kept as raw NBT, with their positions in those lists;
-- on save they are written back at the same positions, so with unchanged visible conduits the lists are byte-for-byte
-  what was loaded;
+- on save they are written back at the same positions, so with unchanged visible conduits the lists hold exactly
+  what was loaded (compound key order aside, which depends on the NBT map implementation, e.g. with Lithium);
 - they are server-only (the update tag only carries `HiddenConduitCount`), render nothing, add no shapes or collision,
   have no network node, never connect, tick or transfer, and drop nothing;
 - they count towards `MAX_CONDUITS` (9), so the bundle is never overfull when they return;

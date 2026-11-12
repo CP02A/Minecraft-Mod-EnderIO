@@ -26,8 +26,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.SnbtPrinterTagVisitor;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
@@ -57,14 +57,11 @@ import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.StructureTemplateBuilder;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -138,7 +135,7 @@ public class HiddenConduitTests {
                     helper.assertValueEqual(nodeData == null ? -1 : nodeData.getIndex(Direction.NORTH), 1, "item conduit node data");
 
                     // Several save/load cycles: the hidden data is written back exactly as read, in the same place.
-                    byte[] previous = null;
+                    String previous = null;
                     for (int cycle = 1; cycle <= 3; cycle++) {
                         CompoundTag saved = save(helper, 0, 1, 0);
                         CompoundTag hidden = hiddenEntries(saved);
@@ -149,11 +146,11 @@ public class HiddenConduitTests {
 
                         helper.assertValueEqual(conduitIds(saved), conduitIds(legacy), "cycle " + cycle + " conduit order");
 
-                        byte[] bytes = bytes(hidden);
-                        if (previous != null && !Arrays.equals(previous, bytes)) {
-                            throw new EnderAssertException("Cycle " + cycle + ": hidden data is not byte-for-byte the same as before.");
+                        String canonical = canonical(hidden);
+                        if (previous != null && !previous.equals(canonical)) {
+                            throw new EnderAssertException("Cycle " + cycle + ": hidden data is not the same as before.");
                         }
-                        previous = bytes;
+                        previous = canonical;
 
                         load(helper, 0, 1, 0, saved);
                         helper.assertValueEqual(helper.getConduitBundle(0, 1, 0, false).getHiddenConduitIds(),
@@ -597,14 +594,13 @@ public class HiddenConduitTests {
         return ids;
     }
 
-    private static byte[] bytes(CompoundTag tag) {
-        try {
-            var out = new ByteArrayOutputStream();
-            NbtIo.write(tag, new DataOutputStream(out));
-            return out.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    /**
+     * Every tag type and value with compound keys sorted. Not the raw NBT bytes: their compound key order depends on
+     * the map implementation (vanilla's {@code HashMap}, Lithium's {@code alloc.nbt} replaces it), so equal data can
+     * be written in a different key order, which is not a change.
+     */
+    private static String canonical(CompoundTag tag) {
+        return new SnbtPrinterTagVisitor().visit(tag);
     }
 
     private static String readResource(String name) {
