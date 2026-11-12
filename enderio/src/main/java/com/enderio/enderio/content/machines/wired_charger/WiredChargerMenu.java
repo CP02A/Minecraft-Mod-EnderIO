@@ -1,6 +1,6 @@
 package com.enderio.enderio.content.machines.wired_charger;
 
-import com.enderio.enderio.platform.EnderIOServices;
+import net.minecraft.resources.Identifier;
 import com.enderio.core.common.network.menu.FloatSyncSlot;
 import com.enderio.enderio.foundation.menu.MachineSlot;
 import com.enderio.enderio.foundation.menu.PoweredMachineMenu;
@@ -39,7 +39,13 @@ public class WiredChargerMenu extends PoweredMachineMenu<WiredChargerBlockEntity
         addArmorSlots(6, 12);
 
         // Add offhand slot
-        addSlot(EnderIOServices.EXTENSIONS.setSlotBackground(new Slot(getPlayerInventory(), 40, 6, 84), InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
+        // Empty-slot icon through vanilla's getNoItemIcon (NeoForge's Slot#setBackground is not loader-neutral).
+        addSlot(new Slot(getPlayerInventory(), 40, 6, 84) {
+            @Override
+            public Identifier getNoItemIcon() {
+                return InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
+            }
+        });
     }
 
     public float getChargeProgress() {

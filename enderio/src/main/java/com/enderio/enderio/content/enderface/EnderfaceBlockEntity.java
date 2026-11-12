@@ -76,7 +76,8 @@ public class EnderfaceBlockEntity extends EIOBlockEntity {
     }
 
     private void setTravelTarget(EnderfaceTravelTarget target) {
-        TravelTargetApi.INSTANCE.set(level, target);
+        // Also the data slot's setter, which applies values a client sent: always this enderface's position.
+        TravelTargetApi.INSTANCE.set(level, new EnderfaceTravelTarget(worldPosition));
     }
 
     public boolean canBeUsedByPlayer(Player player) {

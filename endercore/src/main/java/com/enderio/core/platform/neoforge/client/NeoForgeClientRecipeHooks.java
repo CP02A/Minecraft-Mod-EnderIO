@@ -4,6 +4,7 @@ import com.enderio.core.EnderCore;
 import com.enderio.core.common.recipes.RecipeLookup;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -17,7 +18,12 @@ public final class NeoForgeClientRecipeHooks {
     private NeoForgeClientRecipeHooks() {
     }
 
-    @SubscribeEvent
+    /**
+     * HIGHEST: recipe viewers read {@link RecipeLookup}'s client recipes from their own listeners of this event (JEI
+     * 26.3 starts its plugins from a LOWEST listener, StartEventObserver), and listeners of the same priority run in
+     * mod registration order, which is not defined. Storing the map first means no listener can see the old one.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRecipesReceived(RecipesReceivedEvent event) {
         RecipeLookup.setClientRecipes(event.getRecipeMap());
     }

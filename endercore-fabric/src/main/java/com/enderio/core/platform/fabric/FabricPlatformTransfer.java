@@ -87,25 +87,45 @@ public final class FabricPlatformTransfer implements PlatformTransfer {
 
     // region Cached lookup
 
+    // The overloads without a listener register nothing; the others notify through FabricLookupInvalidation.
+
     @Override
-    public BlockLookupCache<IItemHandler> cacheItems(ServerLevel level, BlockPos pos, @Nullable Direction side,
-        BooleanSupplier isValid, Runnable invalidationListener) {
+    public BlockLookupCache<IItemHandler> cacheItems(ServerLevel level, BlockPos pos, @Nullable Direction side) {
         return new FabricBlockLookupCache<>(BlockApiCache.create(ItemStorage.SIDED, level, pos), side,
             FabricTransferAdapters::fromStorage);
     }
 
     @Override
-    public BlockLookupCache<IFluidHandler> cacheFluids(ServerLevel level, BlockPos pos, @Nullable Direction side,
+    public BlockLookupCache<IItemHandler> cacheItems(ServerLevel level, BlockPos pos, @Nullable Direction side,
         BooleanSupplier isValid, Runnable invalidationListener) {
+        return FabricBlockLookupCache.withListener(BlockApiCache.create(ItemStorage.SIDED, level, pos), side,
+            FabricTransferAdapters::fromStorage, isValid, invalidationListener);
+    }
+
+    @Override
+    public BlockLookupCache<IFluidHandler> cacheFluids(ServerLevel level, BlockPos pos, @Nullable Direction side) {
         return new FabricBlockLookupCache<>(BlockApiCache.create(FluidStorage.SIDED, level, pos), side,
             FabricTransferAdapters::fromFluidStorage);
     }
 
     @Override
-    public BlockLookupCache<IEnergyStorage> cacheEnergy(ServerLevel level, BlockPos pos, @Nullable Direction side,
+    public BlockLookupCache<IFluidHandler> cacheFluids(ServerLevel level, BlockPos pos, @Nullable Direction side,
         BooleanSupplier isValid, Runnable invalidationListener) {
+        return FabricBlockLookupCache.withListener(BlockApiCache.create(FluidStorage.SIDED, level, pos), side,
+            FabricTransferAdapters::fromFluidStorage, isValid, invalidationListener);
+    }
+
+    @Override
+    public BlockLookupCache<IEnergyStorage> cacheEnergy(ServerLevel level, BlockPos pos, @Nullable Direction side) {
         return new FabricBlockLookupCache<>(BlockApiCache.create(EnergyStorage.SIDED, level, pos), side,
             FabricTransferAdapters::fromEnergyStorage);
+    }
+
+    @Override
+    public BlockLookupCache<IEnergyStorage> cacheEnergy(ServerLevel level, BlockPos pos, @Nullable Direction side,
+        BooleanSupplier isValid, Runnable invalidationListener) {
+        return FabricBlockLookupCache.withListener(BlockApiCache.create(EnergyStorage.SIDED, level, pos), side,
+            FabricTransferAdapters::fromEnergyStorage, isValid, invalidationListener);
     }
 
     // endregion

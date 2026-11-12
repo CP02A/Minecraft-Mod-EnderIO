@@ -14,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlag;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -126,11 +125,5 @@ public final class NeoForgePlatformExtensions implements PlatformExtensions {
         }
 
         return builder;
-    }
-
-    @Override
-    public <S extends Slot> S setSlotBackground(S slot, Identifier icon) {
-        slot.setBackground(icon);
-        return slot;
     }
 }

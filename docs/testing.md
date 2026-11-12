@@ -12,6 +12,8 @@
 | buildSrc tests | `buildSrc/src/test` | `./gradlew -p buildSrc test` | nothing |
 | Fabric server game tests | `endercore-fabric/src/gametest` | `./gradlew :endercore-fabric:runGametest` | nothing (headless) |
 | Fabric client game tests | `endercore-fabric/src/clientGametest` | `./gradlew :endercore-fabric:runClientGametest` | a GPU / display |
+| Fabric screenshot scenarios (shared scenarios, Fabric driver) | `enderio-fabric/src/clientGametest` + `enderio/src/screenshotTest` | `./gradlew :enderio-fabric:runClientGametest` (screenshots in `enderio-fabric/runs/clientGametest/screenshots/enderio`) | a GPU / display |
+| Fabric client unit tests (client mixins applied, model logic) | `enderio-fabric/src/test` | `./gradlew :enderio-fabric:test` | nothing (headless) |
 
 `./gradlew check` runs the unit tests, the screenshot check unit tests, the jar package check and the client source
 check. All of these run on CI, see [CI](#ci).
@@ -254,6 +256,12 @@ screenshots). The Fabric side then needs only a small adapter:
   `ScreenshotRecorder.record`, so the same checks, reports and `checkScreenshots` apply.
 
 The scenarios, `Scene`, `Shots`, the checks and `ScreenshotTestRunner` stay shared; only `neoforge/` is loader specific.
+
+Implemented (not run yet) in `enderio-fabric/src/clientGametest`: `FabricClientTestDriver` and
+`EnderIOScreenshotClientGameTest` (own scenario list without JEI, default subset
+`machines,conduits,decoration,power,items,guis,world,world_in_gui`, `-PscreenshotTests=` to change it,
+`all` for every non-JEI scenario). It writes the shared reports but has no Fabric reference images yet. See
+`docs/fabric-port-plan.md` section 12.1.
 
 ## CI
 

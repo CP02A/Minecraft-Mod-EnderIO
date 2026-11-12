@@ -177,6 +177,11 @@ public class ConduitMenu extends BaseEnderMenu {
     }
 
     public void handleConnectionConfigUpdate(SetConduitConnectionConfigPacket packet) {
+        // The client may send a config of another conduit type (setConnectionConfig throws for those).
+        if (packet.connectionConfig().type() != conduit.value().type().connectionConfigType()) {
+            return;
+        }
+
         connectionAccessor.setConnectionConfig(conduit, side, packet.connectionConfig());
     }
 
@@ -222,6 +227,11 @@ public class ConduitMenu extends BaseEnderMenu {
 
     public void tryOpenFilterMenu(int slot) {
         if (getPlayerInventory().player instanceof ServerPlayer serverPlayer) {
+            // The slot comes from the client.
+            if (conduitInventory == null || slot < 0 || slot >= conduitInventory.getSlots()) {
+                return;
+            }
+
             var stack = conduitInventory.getStackInSlot(slot);
             var menuProvider = EnderIOCapabilities.FILTER_MENU_PROVIDER.find(stack, null);
             if (menuProvider != null) {

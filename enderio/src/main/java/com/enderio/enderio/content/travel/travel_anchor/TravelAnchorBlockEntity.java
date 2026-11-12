@@ -112,8 +112,16 @@ public class TravelAnchorBlockEntity extends MachineBlockEntity {
         return anchorTravelTarget;
     }
 
+    /**
+     * The longest anchor name the screen lets players type (its edit box limit).
+     */
+    public static final int MAX_NAME_LENGTH = 50;
+
     private void setTravelTarget(AnchorTravelTarget target) {
-        TravelTargetApi.INSTANCE.set(level, target);
+        // Also the data slot's setter, which applies values a client sent: the target is always this anchor's
+        // position (a client could otherwise register anchors anywhere), with the screen's name limit.
+        String name = target.name() != null && target.name().length() > MAX_NAME_LENGTH ? target.name().substring(0, MAX_NAME_LENGTH) : target.name();
+        TravelTargetApi.INSTANCE.set(level, new AnchorTravelTarget(worldPosition, name, target.icon(), target.isVisible()));
     }
 
 

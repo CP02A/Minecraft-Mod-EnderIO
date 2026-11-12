@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlag;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -94,7 +93,7 @@ public interface PlatformExtensions {
 
     // endregion
 
-    // region Registration and menus
+    // region Registration
 
     /**
      * NeoForge: a custom feature flag declared in {@code META-INF/feature_flags.json}. Loaders without custom feature
@@ -108,8 +107,6 @@ public interface PlatformExtensions {
      */
     CreativeModeTab.Builder creativeTabBuilder(List<ResourceKey<CreativeModeTab>> tabsBefore, boolean searchBar);
 
-    /** NeoForge: {@code Slot#setBackground} (the icon of an empty slot). Returns the slot. */
-    <S extends Slot> S setSlotBackground(S slot, Identifier icon);
 
     // endregion
 }

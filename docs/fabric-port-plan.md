@@ -1095,10 +1095,10 @@ the client packages are still left out.
 
 | Category | What | Unblocked by |
 | --- | --- | --- |
-| Client packages | all of `com.enderio.enderio.client` except `FacadeUtil`; the client mixins `GliderRotationMixin` and `BlockBreakingFacadeMixin`; `EnderIOSelfClientIntegration` | phase 9 (enderio client on Fabric) |
-| Client stand-ins (`src/stubs`) | `SoundHandler` (no machine sound loop), `ConduitBreakParticle` (no particles), `ConduitBundleRenderState` (empty), `EnderIOSelfClientIntegration` (no glider rendering) | phase 9 |
+| ~~Client packages~~ | compiled since the Fabric client pass (section 12.1) | done |
+| ~~Client stand-ins (`src/stubs`)~~ | deleted; the real classes compile (section 12.1) | done |
 | Integrations | excluded: `compat.jei`, `jade`, `cctweaked`, `curios`, `almostunified`, `ftb_ultimine`, `laserio`. Stand-ins: `CuriosCompat` (no accessory slots), `AlmostUnifiedCompat`, `ComputerCraftCompat` (no bundled redstone) | phase 10 (JEI, Jade and CC:T Fabric builds; Trinkets Updated) |
-| Source patches (26 files, `sharedSourcePatches`) | creative tab builder (Fabric's); custom feature flags (→ `FeatureFlags.VANILLA`, so enderface and niard are always on); conduit bundle (vanilla `getCloneItemStack`, particle options, sound/friction/light through `FabricExtensions`); painted sound and place sound; painted block entity `handleUpdateTag` default; cold fire `canCatchFire` (Fabric flammable registry); fluid tank light and name (`FluidVariantAttributes`); `onNeighborChange`/`getLightEmission` super calls; `onItemUseFirst`/`shouldCauseReequipAnimation` super defaults; `getEnchantmentLevel`; `getXpRepairRatio`; `Ingredient#isCustom`; `TooltipFlag#hasShiftDown`; `Entity#getPersistentData` (attachment `enderio:persistent_data`); `Slot#setBackground` (dropped, client only) | phase 3 follow-up: move each call behind a platform method or vanilla API, then delete the patch |
+| Source patches (26 files, `sharedSourcePatches`) | creative tab builder (Fabric's); custom feature flags (→ `FeatureFlags.VANILLA`, so enderface and niard are always on); conduit bundle (vanilla `getCloneItemStack`, particle options, sound/friction/light through `FabricExtensions`); painted sound and place sound; painted block entity `handleUpdateTag` default; cold fire `canCatchFire` (Fabric flammable registry); fluid tank light and name (`FluidVariantAttributes`); `onNeighborChange`/`getLightEmission` super calls; `onItemUseFirst`/`shouldCauseReequipAnimation` super defaults; `getEnchantmentLevel`; `getXpRepairRatio`; `Ingredient#isCustom`; `TooltipFlag#hasShiftDown`; `Entity#getPersistentData` (attachment `enderio:persistent_data`); ~~`Slot#setBackground`~~ (shared code overrides vanilla `getNoItemIcon` since section 12.1; 24 files left) | phase 3 follow-up: move each call behind a platform method or vanilla API, then delete the patch |
 | `@Override` dropped (37 files) | `getCloneItemStack` 13, `shouldCauseReequipAnimation` 5, `onItemUseFirst` 4, `onDataPacket` 4, `getLightEmission` 4, `shouldCauseBlockBreakReset` 4; 2 each: `supportsExternalFaceHiding`, `onNeighborChange`, `onBlockPlacedBy`, `getSoundType`, `getMaxStackSize`, `getFriction`; 6 others 1 each | each needs a Fabric caller or an accepted gap (below) |
 
 Gameplay gaps on Fabric (known, not wired yet):
@@ -1145,11 +1145,7 @@ Other changes:
 1. Wire or accept the gaps above. Turn the source patches into platform methods (shared side), one by one.
 2. Port the rest of the shared game tests onto `EnderTestHelper`. Ideally the NeoForge tests use it too, so one body
    runs on both loaders.
-3. Client (phase 9), with the three requirements from section 11.1:
-   - a mixin into enderio's five model-data provider base classes that returns `FabricModelData.renderData(this)`
-     from `getRenderData`;
-   - `BlockSceneRenderState` reads `FabricQuads.colorOf(quad)`;
-   - no second blockstate `"type"` rename (endercore already does it).
+3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
 5. Integrations (phase 10), then a compat launch with FCAP and Create Fly (rule 8).
 
@@ -1157,3 +1153,106 @@ Revised estimate: for enderio's server side, phases 5–8 are mostly done (boots
 The rest of phase 8 (gaps, patches, porting the game tests) is about **1.5–2 sessions**. Adding the client (4–5
 sessions; the endercore part is done), integrations (2) and compat/CI (1), **the Fabric port has about 8–10
 agent-sessions left** (was 19–23).
+
+### 12.1 Fabric client pass (2026-11-12): enderio's client code on Fabric, headless only
+
+Result: **all of enderio's client code compiles in `enderio-fabric`** (the `client` packages, the shared client mixins
+`GliderRotationMixin`/`BlockBreakingFacadeMixin`, `EnderIOSelfClientIntegration`); the four client stand-ins are
+deleted. **No client was launched** (the machine was needed elsewhere): the work is compile-checked and unit-tested
+headlessly; the client game test is written, not run.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Compile | `./gradlew :enderio-fabric:compileJava :enderio-fabric:compileClientGametestJava` | 0 errors |
+| Client mixins and model logic (Fabric Loader as a client) | `./gradlew :enderio-fabric:test` | 14/14: `EnderIOClientMixinTests` 6, `ClientModelLogicTests` 8 |
+| Build, isolation checks, `checkClientSources` | `./gradlew build --max-workers=2` | green; unit tests enderio 782, endercore 73, endercore-fabric 77, enderio-fabric 14; `checkJarPackages` 1141 classes in `com.enderio.enderio` (was 941); `checkInjectedInterfaces` 0 problems; 38 files with a dropped `@Override` (was 37) |
+| Server game tests | `:enderio-fabric:runGametest`, `:enderio:runGameTestServer` | 16/16, 86/86 (NeoForge unaffected) |
+| First client run | `./gradlew :enderio-fabric:runClientGametest` | **written, not run** |
+
+How the client compiles with almost no patches: NeoForge client API *calls* in shared client code (no import, so
+`shimReport` did not count them) now go through new `PlatformClient` methods (NeoForge: the old call, unchanged
+behaviour; Fabric: the vanilla equivalent):
+
+| Shared call (NeoForge extension) | New `ClientServices.CLIENT` method | Fabric |
+| --- | --- | --- |
+| `BlockStateModel#collectParts(level, pos, state, random, parts)` (conduit facades, IO overlay, outlines, block scenes) | `collectParts(model, level, ...)` | level-aware for `LevelAwareBlockStateModel`; other models give their plain parts (gap: a Fabric model whose quads depend on the level shows its default quads inside a facade, overlay or scene) |
+| `BlockStateModel#hasMaterialFlag(level, ...)` | `hasMaterialFlag(model, level, ...)` | `FabricBlockStateModel#materialFlags(level, ...)` |
+| `new BakedQuad.MaterialInfo(..., ambientOcclusion)` (9 components on NeoForge, 8 in vanilla) | `materialInfo(template, ...)` | vanilla constructor |
+| `SubmitNodeCollector#submitMultiLayerBlockModel` (block scene PiP) | `submitMultiLayerBlockModel(collector, ...)` | `FabricBlockModelSubmit`: one block sheet render type; quads coloured through `colorQuad` (ghost blocks, hidden facades) are drawn as custom geometry with `FabricQuads.colorOf`. This is the "`BlockSceneRenderState` reads `FabricQuads.colorOf`" requirement, done in endercore-fabric without a patch. |
+| `GuiGraphicsExtractor#submitPictureInPictureRenderState`, `#peekScissorStack` | `submitPictureInPicture`, `currentScissor` | `guiRenderState`/`scissorStack` (Fabric API's transitive access widener) |
+| `setTooltipForNextFrame(..., ItemStack, x, y)` | `setItemTooltipForNextFrame` | vanilla overload without the stack |
+| `EntityRenderState#setRenderData/getRenderData(ContextKey)` (glider layer) | `renderStateData(id)` → `RenderStateData<T>` | `RenderStateDataKey` + `FabricRenderState` |
+| `Block.shouldRenderFace(level, pos, ...)` (capacitor bank BER) | `shouldRenderFace(level, ...)` | vanilla 3-argument version (no neighbour face hiding by facades or painted blocks) |
+
+Vanilla equivalents in shared code (NeoForge behaviour unchanged):
+
+- `Transformation#isIdentity` → `Transformation.IDENTITY.equals`; `Transformation#applyOrigin` → `Quads.applyOrigin`
+  (same matrix).
+- The soul filter and obelisk screens draw their slot hints in endercore's loader-neutral `extractSlotOverlay`
+  instead of overriding NeoForge's `renderSlotContents` (same drawing; NeoForge calls it at the end of
+  `renderSlotContents`).
+- `Slot#setBackground` → an override of vanilla `getNoItemIcon`. This removes the two server-side `Slot#setBackground`
+  patches, so empty-slot icons show on Fabric.
+- The screenshot helpers use `EnderContainerScreen#getGuiLeft` or the (unobfuscated) vanilla fields instead of
+  NeoForge's `getLeftPos`.
+- `SyncedRecipeLookup.recipeMap` (endercore-fabric) is public for enderio's recipe hooks.
+
+Left Fabric-only (the client block in `enderio-fabric/build.gradle.kts`): `clientSourcePatches` in 1 file
+(`ConduitBundleClientEffects`: position-aware `getSoundType` → `FabricExtensions`, like the server-side conduit
+bundle patches); `clientExtensionOverrides` = `getRenderBoundingBox` (`CapacitorBankBER`; gap: the bank display is
+culled with its block on Fabric); and one access widener entry, `Particle#gravity` (travel particles). Without the new
+service methods the client would have needed patches in about 15 more files.
+
+Fabric client glue (`com.enderio.enderio.platform.fabric.client`):
+
+| NeoForge (`platform.neoforge.client`) | Fabric |
+| --- | --- |
+| `NeoForgeEnderIOClient.init` (`EnderIOClient.init()`) | `EnderIOFabricClient` (`client` entry point; runs after every `main` entry point, so content is registered). Menu screens, renderers, models, tints, particles, HUD etc. register through `ClientServices` in `EnderIOClient.init`, already implemented on Fabric (section 11.1). |
+| `NeoForgeEnderIOClientEvents` | `FabricEnderIOClientEvents`: ladder tick (`Services.EVENTS.onPlayerTick`) and tooltip; `ConduitSorter.clientSortTypes` on `ClientPlayConnectionEvents.JOIN`; recipe caches on `ClientRecipeSynchronizedEvent` (Fabric syncs the recipes endercore registered for sync); travel `RightClickBlock`/`RightClickItem` → `UseBlockCallback`/`UseItemCallback` (both logical sides, like NeoForge's physical-client listeners) |
+| `PlayerInteractEvent.RightClickEmpty` | `MinecraftEmptyClickMixin` (`startUseItem`, before vanilla's second `heldItem.isEmpty()`, where NeoForge fires it) |
+| `IClientBlockExtensions` (`ConduitBundleExtension`) | `ClientLevelMixin` (`addDestroyBlockEffect` HEAD; `@WrapOperation` of `addBreakingParticles`: the two points where NeoForge calls `addDestroyEffects`/`addHitEffects`) and `LevelEventHandlerMixin` (`@WrapOperation` of the level event 2001 break sound, `playBreakSound`). Only conduit bundles are affected. |
+| `ModelDataBlockEntityMixin` (`getModelData`) | `ModelDataBlockEntityMixin` (`getRenderData()` → `FabricModelData.renderData(this)`) on the same five provider base classes. Only Ender IO's own classes change; the method has Fabric API's exact signature (rule 4). |
+| client payload handlers | nothing to do: `EIONetwork` registers them with endercore's `PayloadRegistrations`, whose Fabric client side binds them to `ClientPlayNetworking` |
+
+Mixin configs: the Fabric copy of `enderio.mixins.json` lists the two shared client mixins under `client`;
+`enderio.fabric.client.mixins.json` has the four glue mixins (`defaultRequire = 1`, `enderio$` handlers, `@Inject`
+and MixinExtras only). There is no second blockstate `"type"` rename: endercore's `BlockStateModelLoaderMixin` covers
+enderio's model types, which register through `registerBlockStateModelType`.
+
+Headless tests (`enderio-fabric/src/test`; fabric-loader-junit runs them as a client):
+
+- `EnderIOClientMixinTests` loads the target of every enderio client mixin (shared and Fabric glue) and checks that
+  the `enderio$` handler is there; with `defaultRequire = 1` a missing injection point fails. It also scans the
+  compiled mod classes for `EnderModelDataProvider` block entities and checks that each has a non-default
+  `getRenderData()`.
+- `ClientModelLogicTests` (with the real Fabric `PlatformClient`) covers:
+  - painted-quad retexturing (`Quads.retexture` with fake sprites: UVs moved into the paint sprite, partial faces,
+    tint index and mapper, colours kept);
+  - the multi-layer submit colour;
+  - `Quads.applyOrigin` and the conduit connection rotation to all six sides;
+  - the model data path (render data → `ClientServices.CLIENT.getModelData` → `ConduitBundleModel`;
+    `IOOverlayBlockStateModel` over a plain vanilla model).
+
+  The full conduit quad assembly needs the model manager and the block atlas, so it is left to the client run.
+
+First client run (`runClientGametest`, the task name `.github/workflows/verify.yml` expects; written, not run):
+
+- Source set `clientGametest`, mod `enderio_fabric_client_gametest`: the shared scenarios from
+  `enderio/src/screenshotTest` (rewritten to the shim by `rewriteScreenshotSources`; left out: `neoforge/`, `jei/`,
+  `JeiScenario`, `Scenarios`, `ScreenshotTestRunner`) and `screenshotCheck`.
+- `FabricClientTestDriver` implements `ClientTestContext` on `ClientGameTestContext`/`TestSingleplayerContext` (the
+  mapping in `docs/testing.md`).
+- `EnderIOScreenshotClientGameTest` creates a consistent superflat world, runs `Shots.prepareWorld` and the scenarios,
+  records every screenshot through the shared `ScreenshotRecorder` (blank and missing-texture checks; no Fabric
+  references yet) and writes `report.txt`, `result.txt` and `junit.xml`.
+- Default scenarios: `machines,conduits,decoration,power,items,guis,world,world_in_gui`. Others with
+  `-PscreenshotTests=...` (`all` for the 16 non-JEI scenarios).
+- Output: `enderio-fabric/runs/clientGametest/screenshots/enderio/` (CI uploads `runs/clientGametest/screenshots/`).
+
+What the first run must confirm, beyond section 11.1's list:
+
+- conduit bundles with model data: connections, cores, IO overlays, facades, the hidden facade colour;
+- painted blocks and slabs, machine IO overlays;
+- the Enderface and IO config block scenes (ghost alpha through `FabricBlockModelSubmit`);
+- the glider layer and rotation, travel anchors and range particles, capacitor bank displays, empty-slot icons;
+- no mixin errors in the log.

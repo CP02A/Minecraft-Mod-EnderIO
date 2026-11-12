@@ -25,7 +25,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlag;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -333,19 +332,7 @@ public final class FabricExtensions implements PlatformExtensions {
         return FabricCreativeModeTab.builder();
     }
 
-    /** Stored on the slot by {@code SlotMixin}, which returns it from {@code Slot#getNoItemIcon}. */
-    @Override
-    public <S extends Slot> S setSlotBackground(S slot, Identifier icon) {
-        ((SlotBackground) slot).enderio$setBackground(icon);
-        return slot;
-    }
-
     // endregion
-
-    /** Added to {@link Slot} by {@code SlotMixin} (prefixed, isolation rule 4). */
-    public interface SlotBackground {
-        void enderio$setBackground(Identifier icon);
-    }
 
     /** Keeps client classes out of the server code path. */
     private static final class ClientAccess {

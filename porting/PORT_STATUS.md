@@ -16,6 +16,20 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**enderio on Fabric, client side** (plan section 12.1, branch `fabric-client-port`; **headless only, no client
+launched**): enderio's whole client code compiles in `enderio-fabric` (client packages, shared client mixins,
+`EnderIOSelfClientIntegration`; the four client stand-ins are deleted). NeoForge client extension calls go through 9
+new `PlatformClient` methods (NeoForge: the old calls), so Fabric needs only 1 client source patch, 1 dropped
+`@Override` (`getRenderBoundingBox`) and 1 access widener entry; the two `Slot#setBackground` server patches are gone
+(vanilla `getNoItemIcon` overrides). Fabric client glue: `EnderIOFabricClient` entry point,
+`FabricEnderIOClientEvents`, client mixins for model data (`getRenderData`), conduit hit/destroy particles and break
+sound, empty-hand right click (`enderio.fabric.client.mixins.json`). `:enderio-fabric:test` **14/14** (every client
+mixin applied, model data providers, painted retexturing, conduit transforms, model data path). Written, not run:
+`:enderio-fabric:runClientGametest` (the shared screenshot scenarios through Fabric's client game test API; output
+`enderio-fabric/runs/clientGametest/screenshots/enderio`). Checkpoints: `./gradlew build` green (unit tests enderio
+782, endercore 73, endercore-fabric 77, enderio-fabric 14; isolation checks and `checkClientSources` pass),
+`:enderio-fabric:runGametest` 16/16, `:enderio:runGameTestServer` 86/86.
+
 **enderio on Fabric, server side** (plan section 12, branch `worktree-agent-ab0918567fec430ac`): `enderio-fabric`
 builds from the unmoved shared sources and runs on a Fabric game test server: `:enderio-fabric:runGametest` 16/16,
 `:enderio-fabric:check` green. After merging pass 3 and the client pass: `./gradlew build` green (enderio 778 and

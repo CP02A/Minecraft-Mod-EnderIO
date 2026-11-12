@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.renderer;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -102,11 +103,11 @@ public record BlockSceneRenderState(List<Element> elements, Quaternionf rotation
         BlockStateModel model = minecraft.getModelManager().getBlockStateModelSet().get(state);
         List<BlockStateModelPart> parts = new ArrayList<>();
         if (state.getRenderShape() == RenderShape.MODEL) {
-            model.collectParts(level, pos, state, RandomSource.create(state.getSeed(pos)), parts);
+            ClientServices.CLIENT.collectParts(model, level, pos, state, RandomSource.create(state.getSeed(pos)), parts);
         }
 
         int[] tints = tintsFor(state, level, pos);
-        boolean translucent = ghostAlpha < 255 || model.hasMaterialFlag(level, pos, state, BakedQuad.FLAG_TRANSLUCENT);
+        boolean translucent = ghostAlpha < 255 || ClientServices.CLIENT.hasMaterialFlag(model, level, pos, state, BakedQuad.FLAG_TRANSLUCENT);
         List<BlockStateModelPart> finalParts = ghostAlpha < 255 ? ghost(parts, ghostAlpha) : parts;
 
         Element blockEntity = null;
@@ -120,7 +121,7 @@ public record BlockSceneRenderState(List<Element> elements, Quaternionf rotation
             poseStack.pushPose();
             poseStack.translate(offset.x(), offset.y(), offset.z());
             if (!finalParts.isEmpty()) {
-                collector.submitMultiLayerBlockModel(poseStack, finalParts, translucent, tints,
+                ClientServices.CLIENT.submitMultiLayerBlockModel(collector, poseStack, finalParts, translucent, tints,
                         net.minecraft.util.LightCoordsUtil.FULL_BRIGHT,
                         net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
             }

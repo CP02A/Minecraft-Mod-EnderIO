@@ -32,8 +32,9 @@ public interface PlatformLookups {
 
     /**
      * Tells cached block lookups at {@code pos} that what the block exposes may have changed (e.g. a side config or
-     * IO mode changed). NeoForge: {@code Level#invalidateCapabilities}. Fabric: caches revalidate on their own, so
-     * this is a no-op.
+     * IO mode changed). NeoForge: {@code Level#invalidateCapabilities}. Fabric: notifies the invalidation listeners
+     * of caches at {@code pos} ({@code FabricLookupInvalidation}); Fabric's caches revalidate their provider on
+     * their own.
      */
     void invalidate(Level level, BlockPos pos);
 }

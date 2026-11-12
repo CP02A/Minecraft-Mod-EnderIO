@@ -16,8 +16,7 @@
     "MobMixin",
     "PlayerAdvancementsMixin",
     "ServerLevelMixin",
-    "ServerPlayerGameModeMixin",
-    "SlotMixin"
+    "ServerPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

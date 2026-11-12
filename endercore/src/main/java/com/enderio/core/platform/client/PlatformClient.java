@@ -47,6 +47,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
@@ -75,6 +76,15 @@ import org.joml.Vector3fc;
 import java.util.Collection;
 import java.util.List;
 import java.util.OptionalInt;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -320,6 +330,79 @@ public interface PlatformClient {
      * Like {@link #fluidTint(Fluid)} for a (non-empty) stack (NeoForge {@code FluidTintSource#colorAsStack}).
      */
     OptionalInt fluidTint(FluidStack stack);
+
+    // endregion
+
+    // region Loader extensions of vanilla rendering (enderio client on Fabric)
+
+    // Each replaces a NeoForge extension method or overload that shared client code called directly. NeoForge calls
+    // the extension; Fabric does the vanilla equivalent (differences are noted per method).
+
+    /**
+     * The parts of {@code model} for a block in a level (NeoForge {@code BlockStateModel#collectParts(level, pos,
+     * state, random, parts)}). Fabric: level-aware for {@link LevelAwareBlockStateModel}s; other models give their
+     * level-independent parts (a Fabric model whose quads depend on the level shows its default quads).
+     */
+    void collectParts(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
+        RandomSource random, List<BlockStateModelPart> parts);
+
+    /**
+     * Whether {@code model} has a material flag ({@code BakedQuad.FLAG_*}) at a position (NeoForge
+     * {@code BlockStateModel#hasMaterialFlag(level, pos, state, flag)}; Fabric {@code FabricBlockStateModel#materialFlags}).
+     */
+    boolean hasMaterialFlag(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state, int flag);
+
+    /**
+     * A quad material with the given vanilla components. Components a loader adds (NeoForge: ambient occlusion) are
+     * copied from {@code template}, or take their default (ambient occlusion on) if it is null.
+     */
+    BakedQuad.MaterialInfo materialInfo(BakedQuad.@Nullable MaterialInfo template, TextureAtlasSprite sprite,
+        ChunkSectionLayer layer, RenderType itemRenderType, RenderType itemGlintRenderType,
+        RenderType itemGlintSpecialRenderType, int tintIndex, @Nullable Direction shadeDirectionOverride,
+        int lightEmission);
+
+    /**
+     * Submits block model parts whose quads may use different layers (NeoForge
+     * {@code SubmitNodeCollector#submitMultiLayerBlockModel}). Fabric: one block render type
+     * ({@code translucent} picks the translucent sheet), and quads coloured with {@link #colorQuad} are drawn with
+     * their colour.
+     */
+    void submitMultiLayerBlockModel(SubmitNodeCollector collector, PoseStack poseStack, List<BlockStateModelPart> parts,
+        boolean translucent, int[] tints, int lightCoords, int overlayCoords, int outlineColor);
+
+    /**
+     * Adds a picture-in-picture render state to the GUI (NeoForge
+     * {@code GuiGraphicsExtractor#submitPictureInPictureRenderState}).
+     */
+    void submitPictureInPicture(GuiGraphicsExtractor graphics, PictureInPictureRenderState state);
+
+    /**
+     * The current GUI scissor area, or null if there is none (NeoForge {@code GuiGraphicsExtractor#peekScissorStack}).
+     */
+    @Nullable
+    ScreenRectangle currentScissor(GuiGraphicsExtractor graphics);
+
+    /**
+     * An item tooltip for the next frame (NeoForge's {@code setTooltipForNextFrame} overload with the stack, which
+     * tooltip events see). Fabric: vanilla's overload without the stack.
+     */
+    void setItemTooltipForNextFrame(GuiGraphicsExtractor graphics, Font font, List<Component> lines,
+        Optional<TooltipComponent> image, ItemStack stack, int mouseX, int mouseY);
+
+    /**
+     * A typed extra value on entity render states, identified by {@code id} (NeoForge: a {@code ContextKey} and
+     * {@code setRenderData}; Fabric: a {@code RenderStateDataKey} and {@code FabricRenderState#setData}). Create
+     * each once, e.g. in a static field.
+     */
+    <T> RenderStateData<T> renderStateData(Identifier id);
+
+    /**
+     * Whether a block face next to {@code neighbor} is drawn (NeoForge's level-aware {@code Block#shouldRenderFace},
+     * which also asks the neighbour, e.g. facades and painted blocks). Fabric: vanilla's
+     * {@code Block.shouldRenderFace(state, neighbor, direction)}.
+     */
+    boolean shouldRenderFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighbor,
+        Direction direction);
 
     // endregion
 

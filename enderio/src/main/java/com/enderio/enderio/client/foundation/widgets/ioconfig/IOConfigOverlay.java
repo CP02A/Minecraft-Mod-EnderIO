@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.widgets.ioconfig;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.core.client.gui.screen.BaseOverlay;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -319,8 +320,9 @@ public class IOConfigOverlay extends BaseOverlay {
 
         selection.ifPresent(selectedFace -> elements.add(selectionElement(selectedFace)));
 
-        guiGraphics.submitPictureInPictureRenderState(new BlockSceneRenderState(elements, new Quaternionf(transform),
-                getX(), getY(), getX() + width, getY() + height, scale, guiGraphics.peekScissorStack()));
+        ClientServices.CLIENT.submitPictureInPicture(guiGraphics, new BlockSceneRenderState(elements,
+                new Quaternionf(transform), getX(), getY(), getX() + width, getY() + height, scale,
+                ClientServices.CLIENT.currentScissor(guiGraphics)));
     }
 
     private Vector3f relative(BlockPos pos) {

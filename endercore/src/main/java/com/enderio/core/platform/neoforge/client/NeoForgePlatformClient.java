@@ -47,6 +47,7 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
@@ -106,6 +107,21 @@ import org.joml.Vector3fc;
 import java.util.Collection;
 import java.util.List;
 import java.util.OptionalInt;
+import com.enderio.core.platform.client.RenderStateData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -463,6 +479,79 @@ public final class NeoForgePlatformClient implements PlatformClient {
 
     private static net.minecraft.client.renderer.block.FluidModel fluidModel(Fluid fluid) {
         return Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+    }
+
+    // endregion
+
+    // region Loader extensions of vanilla rendering
+
+    @Override
+    public void collectParts(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
+        RandomSource random, List<BlockStateModelPart> parts) {
+        model.collectParts(level, pos, state, random, parts);
+    }
+
+    @Override
+    public boolean hasMaterialFlag(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
+        int flag) {
+        return model.hasMaterialFlag(level, pos, state, flag);
+    }
+
+    @Override
+    public BakedQuad.MaterialInfo materialInfo(BakedQuad.@Nullable MaterialInfo template, TextureAtlasSprite sprite,
+        ChunkSectionLayer layer, RenderType itemRenderType, RenderType itemGlintRenderType,
+        RenderType itemGlintSpecialRenderType, int tintIndex, @Nullable Direction shadeDirectionOverride,
+        int lightEmission) {
+        return new BakedQuad.MaterialInfo(sprite, layer, itemRenderType, itemGlintRenderType, itemGlintSpecialRenderType,
+            tintIndex, shadeDirectionOverride, lightEmission, template == null || template.ambientOcclusion());
+    }
+
+    @Override
+    public void submitMultiLayerBlockModel(SubmitNodeCollector collector, PoseStack poseStack,
+        List<BlockStateModelPart> parts, boolean translucent, int[] tints, int lightCoords, int overlayCoords,
+        int outlineColor) {
+        collector.submitMultiLayerBlockModel(poseStack, parts, translucent, tints, lightCoords, overlayCoords,
+            outlineColor);
+    }
+
+    @Override
+    public void submitPictureInPicture(GuiGraphicsExtractor graphics, PictureInPictureRenderState state) {
+        graphics.submitPictureInPictureRenderState(state);
+    }
+
+    @Override
+    @Nullable
+    public ScreenRectangle currentScissor(GuiGraphicsExtractor graphics) {
+        return graphics.peekScissorStack();
+    }
+
+    @Override
+    public void setItemTooltipForNextFrame(GuiGraphicsExtractor graphics, Font font, List<Component> lines,
+        Optional<TooltipComponent> image, ItemStack stack, int mouseX, int mouseY) {
+        graphics.setTooltipForNextFrame(font, lines, image, stack, mouseX, mouseY);
+    }
+
+    @Override
+    public <T> RenderStateData<T> renderStateData(Identifier id) {
+        ContextKey<T> key = new ContextKey<>(id);
+        return new RenderStateData<>() {
+            @Override
+            @Nullable
+            public T get(EntityRenderState state) {
+                return state.getRenderData(key);
+            }
+
+            @Override
+            public void set(EntityRenderState state, @Nullable T value) {
+                state.setRenderData(key, value);
+            }
+        };
+    }
+
+    @Override
+    public boolean shouldRenderFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighbor,
+        Direction direction) {
+        return Block.shouldRenderFace(level, pos, state, neighbor, direction);
     }
 
     // endregion

@@ -42,6 +42,7 @@ public final class EnderCoreFabric implements ModInitializer {
         NetworkVersionCheck.init();
         FabricPlatformDataMaps.init();
         EnderCore.init();
+        FabricLookupInvalidation.init();
 
         // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension#onLoad / #onChunkUnloaded). NeoForge calls onLoad at
         // the start of the level's next block entity tick (Level#addFreshBlockEntities), not while the chunk loads:

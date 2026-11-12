@@ -13,7 +13,8 @@
     "fabric-gametest": [
       "com.enderio.enderio.fabric.gametest.TransferInteropGameTests",
       "com.enderio.enderio.fabric.gametest.RegistryNamespaceGameTests",
-      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests"${shared_entrypoints}
+      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests",
+      "com.enderio.enderio.fabric.gametest.LookupInvalidationGameTests"${shared_entrypoints}
     ]
   },
   "mixins": [

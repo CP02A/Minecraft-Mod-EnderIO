@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.renderer.blockentity;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.core.client.RenderUtil;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.foundation.ClientSprites;
@@ -25,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -81,7 +81,7 @@ public class CapacitorBankBER implements BlockEntityRenderer<CapacitorBankBlockE
 
         for (Direction direction : HORIZONTAL_DIRECTIONS) {
             BlockPos facingPos = blockEntity.getBlockPos().relative(direction);
-            if (Block.shouldRenderFace(level, blockEntity.getBlockPos(), blockEntity.getBlockState(),
+            if (ClientServices.CLIENT.shouldRenderFace(level, blockEntity.getBlockPos(), blockEntity.getBlockState(),
                     level.getBlockState(facingPos), direction)) {
                 DisplayMode mode = blockEntity.getDisplayMode(direction);
                 if (mode == DisplayMode.BAR) {
