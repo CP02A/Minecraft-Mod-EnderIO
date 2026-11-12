@@ -200,6 +200,13 @@ public final class EnderCoreGameTestMod implements ModInitializer {
         // Loader-neutral: the platform's own registers (none on Fabric), then fluids, blocks, items.
         FLUIDS.registers().forEach(DeferredRegister::register);
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.storage, TR_BUFFER.get());
+        // RecipeSyncGameTests: the data pack's min_count_ingredient recipe is shapeless.
+        Services.EVENTS.onCommonSetup(() -> {
+            net.minecraft.world.item.crafting.RecipeType<?> crafting = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+            com.enderio.core.common.recipes.RecipeLookup.syncToClients(crafting);
+            com.enderio.core.common.recipes.RecipeLookup.syncSerializersToClients(
+                net.minecraft.world.item.crafting.ShapelessRecipe.SERIALIZER);
+        });
     }
 
     public static final class MachineBlock extends Block implements EntityBlock {

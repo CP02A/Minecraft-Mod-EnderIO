@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
@@ -24,6 +25,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  */
 public final class RecipeLookup {
     private static final Set<RecipeType<?>> CLIENT_SYNCED_TYPES = new CopyOnWriteArraySet<>();
+    private static final Set<RecipeSerializer<?>> CLIENT_SYNCED_SERIALIZERS = new CopyOnWriteArraySet<>();
     private static volatile RecipeMap clientRecipes = RecipeMap.EMPTY;
 
     private final RecipeMap recipes;
@@ -53,6 +55,19 @@ public final class RecipeLookup {
 
     public static Set<RecipeType<?>> clientSyncedTypes() {
         return Set.copyOf(CLIENT_SYNCED_TYPES);
+    }
+
+    /**
+     * Name the serializers of the recipes registered with {@link #syncToClients}. Call it during common setup, on both
+     * sides. Fabric syncs recipes per serializer, and both the client (when it joins a server) and the server (when it
+     * builds its recipe map) need to know them before any world is loaded; NeoForge syncs per type and ignores this.
+     */
+    public static void syncSerializersToClients(RecipeSerializer<?>... serializers) {
+        CLIENT_SYNCED_SERIALIZERS.addAll(List.of(serializers));
+    }
+
+    public static Set<RecipeSerializer<?>> clientSyncedSerializers() {
+        return Set.copyOf(CLIENT_SYNCED_SERIALIZERS);
     }
 
     /**
