@@ -41,8 +41,7 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("enderio")
 // region Shared sources
 
 
-// Packages left out for now (plan section 12). The client packages follow the client rewrite (phase 9), the
-// integrations get Fabric builds in phase 10. compat.vanilla (spawn eggs) is not an integration and stays.
+// Packages left out for now (plan section 12). The integrations get Fabric builds in phase 10. compat.vanilla (spawn eggs) is not an integration and stays.
 val excludedSharedPackages = listOf(
     "com.enderio.enderio.platform.neoforge",
     "com.enderio.enderio.compat.almostunified",
@@ -54,23 +53,10 @@ val excludedSharedPackages = listOf(
     "com.enderio.enderio.compat.laserio",
 )
 
-// Client classes that are loader-neutral and used by shared server code: kept. Every other file in
-// com.enderio.enderio.client is left out (computed below).
-val keptClientFiles = setOf(
-    "com/enderio/enderio/client/content/conduits/model/facades/FacadeUtil.java",
-)
 val sharedJavaDir = sharedProjectDir.dir("src/main/java")
-val excludedClientFiles = sharedJavaDir.dir("com/enderio/enderio/client").asFileTree
-    .map { it.relativeTo(sharedJavaDir.asFile).invariantSeparatorsPath }
-    .filter { it !in keptClientFiles }
 
 // Single shared files left out (each needs a reason; remove an entry once the file compiles on Fabric).
-val excludedSharedFiles = listOf(
-    // Client mixins (targets are client renderers); they come back with the Fabric client (phase 9).
-    "com/enderio/enderio/mixin/GliderRotationMixin.java",
-    "com/enderio/enderio/mixin/BlockBreakingFacadeMixin.java",
-    // Client-only integration (glider models); EnderIOSelfIntegration only creates it on the physical client.
-    "com/enderio/enderio/foundation/integrations/EnderIOSelfClientIntegration.java",
+val excludedSharedFiles = listOf<String>(
 )
 
 // Source patches applied to the copy before the rewrite: the smallest Fabric-only changes for NeoForge API *calls*
@@ -206,15 +192,40 @@ val neoForgeExtensionOverrides = listOf(
     "supportsExternalFaceHiding", "handleUpdateTag",
 )
 
-// Step 0: copy the shared sources and apply sharedSourcePatches.
+// region Client sources (plan section 12.1)
+// The client packages and client mixins compile here since the Fabric client pass. NeoForge client API calls in
+// shared client code go through endercore's ClientServices (PlatformClient), so only these are left:
+
+// Client source patches (same rules as sharedSourcePatches; merged with them below).
+val clientSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
+    // Position-aware sound type (IBlockStateExtension), as the server-side conduit bundle patches.
+    "com/enderio/enderio/client/content/conduits/ConduitBundleClientEffects.java" to listOf(
+        lit("state.getSoundType(level, pos, player)") to "$FX.getSoundType(state, level, pos, player)",
+        lit("facadeBlock.getSoundType(facadeBlock.defaultBlockState(), level, pos, player)") to
+            "$FX.getSoundType(facadeBlock.defaultBlockState(), level, pos, player)",
+    ),
+)
+
+// NeoForge client extension methods that shared client classes override (IBlockEntityRendererExtension).
+// getRenderBoundingBox: the capacitor bank display is culled with the block on Fabric (vanilla culling).
+val clientExtensionOverrides = listOf("getRenderBoundingBox")
+
+val allSourcePatches: Map<String, List<Pair<String, String>>> =
+    (sharedSourcePatches.keys + clientSourcePatches.keys).associateWith {
+        sharedSourcePatches[it].orEmpty() + clientSourcePatches[it].orEmpty()
+    }
+
+// endregion
+
+// Step 0: copy the shared sources and apply sharedSourcePatches (and clientSourcePatches).
 val patchSharedSources = tasks.register<Sync>("patchSharedSources") {
     description = "Copies enderio's shared sources and applies the Fabric source patches."
     from(sharedJavaDir)
     into(layout.buildDirectory.dir("tmp/patchSharedSources"))
-    inputs.property("patches", sharedSourcePatches.toString())
-    val patches = sharedSourcePatches
+    inputs.property("patches", allSourcePatches.toString())
+    val patches = allSourcePatches
     val sourceRoot = sharedJavaDir.asFile
-    val extensionOverrides = neoForgeExtensionOverrides
+    val extensionOverrides = neoForgeExtensionOverrides + clientExtensionOverrides
     inputs.property("extensionOverrides", extensionOverrides)
     val extensionOverridesReport = layout.buildDirectory.file("reports/rewriteSharedSources/extension-overrides.txt")
     outputs.file(extensionOverridesReport)
@@ -273,7 +284,7 @@ val rewriteSharedNeoForge = tasks.register<RewriteShimImportsTask>("rewriteShare
     shimmed.set(ShimAllowList.SHIMMED + ShimAllowList.FABRIC_COMPILE_STUBS)
     passthrough.set(ShimAllowList.PASSTHROUGH)
     excludedPackages.set(excludedSharedPackages)
-    excludedFiles.set(excludedSharedFiles + excludedClientFiles)
+    excludedFiles.set(excludedSharedFiles)
     outputDir.set(layout.buildDirectory.dir("tmp/rewriteSharedNeoForge"))
     reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/neoforge.txt"))
 }

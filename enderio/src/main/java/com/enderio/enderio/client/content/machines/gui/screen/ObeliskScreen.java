@@ -18,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
 public abstract class ObeliskScreen<J extends ObeliskBlockEntity<J>, T extends ObeliskMenu<J>>
         extends MachineScreen<T> {
@@ -84,17 +83,19 @@ public abstract class ObeliskScreen<J extends ObeliskBlockEntity<J>, T extends O
         super.extractLabels(guiGraphics, mouseX, mouseY);
     }
 
+    /**
+     * Faded filter hint in the empty filter slot. Loader-neutral: drawn right after the slot's (empty) contents, where
+     * an override of NeoForge's {@code renderSlotContents} used to draw it.
+     */
     @Override
-    protected void renderSlotContents(GuiGraphicsExtractor guiGraphics, ItemStack itemstack, Slot slot,
-            @Nullable String countString) {
-        if (menu.getBlockEntity().requiresFilter() && slot.index == 1 && itemstack.isEmpty()) {
+    public void extractSlotOverlay(GuiGraphicsExtractor guiGraphics, Slot slot) {
+        if (menu.getBlockEntity().requiresFilter() && slot.index == 1 && !slot.hasItem()) {
             ItemStack stack = new ItemStack(EIOItems.BASIC_SOUL_FILTER.get());
-            // Faded filter hint: GUI items cannot be drawn translucent any more, so cover it with a translucent fill.
+            // GUI items cannot be drawn translucent any more, so cover it with a translucent fill.
             guiGraphics.fakeItem(stack, slot.x, slot.y);
             guiGraphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x9C8B8B8B);
-
         } else {
-            super.renderSlotContents(guiGraphics, itemstack, slot, countString);
+            super.extractSlotOverlay(guiGraphics, slot);
         }
     }
 

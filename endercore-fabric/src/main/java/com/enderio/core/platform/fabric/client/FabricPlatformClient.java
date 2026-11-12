@@ -1,6 +1,23 @@
 package com.enderio.core.platform.fabric.client;
 
 import com.enderio.core.platform.PendingRegistrations;
+import com.enderio.core.platform.client.LevelAwareBlockStateModel;
+import com.enderio.core.platform.client.RenderStateData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.Optional;
 import com.enderio.core.platform.EnderModelData;
 import com.enderio.core.platform.client.HudLayer;
 import com.enderio.core.platform.client.StandaloneModel;
@@ -41,6 +58,7 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
@@ -403,6 +421,86 @@ public final class FabricPlatformClient implements PlatformClient {
     public OptionalInt fluidTint(FluidStack stack) {
         // Vanilla tint sources do not see stack components; the fluid decides.
         return fluidTint(stack.getFluid());
+    }
+
+    // endregion
+
+    // region Loader extensions of vanilla rendering
+
+    @Override
+    public void collectParts(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
+        RandomSource random, List<BlockStateModelPart> parts) {
+        if (model instanceof LevelAwareBlockStateModel levelAware) {
+            levelAware.collectParts(level, pos, state, random, parts);
+        } else {
+            // Vanilla parts; a Fabric model that emits level-dependent quads shows its default quads here.
+            model.collectParts(random, parts);
+        }
+    }
+
+    @Override
+    public boolean hasMaterialFlag(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
+        int flag) {
+        return (model.materialFlags(level, pos, state, RandomSource.create(state.getSeed(pos))) & flag) != 0;
+    }
+
+    @Override
+    public BakedQuad.MaterialInfo materialInfo(BakedQuad.@Nullable MaterialInfo template, TextureAtlasSprite sprite,
+        ChunkSectionLayer layer, RenderType itemRenderType, RenderType itemGlintRenderType,
+        RenderType itemGlintSpecialRenderType, int tintIndex, @Nullable Direction shadeDirectionOverride,
+        int lightEmission) {
+        // Vanilla has no ambient occlusion component (it is per part).
+        return new BakedQuad.MaterialInfo(sprite, layer, itemRenderType, itemGlintRenderType, itemGlintSpecialRenderType,
+            tintIndex, shadeDirectionOverride, lightEmission);
+    }
+
+    @Override
+    public void submitMultiLayerBlockModel(SubmitNodeCollector collector, PoseStack poseStack,
+        List<BlockStateModelPart> parts, boolean translucent, int[] tints, int lightCoords, int overlayCoords,
+        int outlineColor) {
+        FabricBlockModelSubmit.submit(collector, poseStack, parts, translucent, tints, lightCoords, overlayCoords,
+            outlineColor);
+    }
+
+    @Override
+    public void submitPictureInPicture(GuiGraphicsExtractor graphics, PictureInPictureRenderState state) {
+        // Fabric API's transitive access widener opens these fields (vanilla submits its own PiP states this way).
+        graphics.guiRenderState.addPicturesInPictureState(state);
+    }
+
+    @Override
+    @Nullable
+    public ScreenRectangle currentScissor(GuiGraphicsExtractor graphics) {
+        return graphics.scissorStack.peek();
+    }
+
+    @Override
+    public void setItemTooltipForNextFrame(GuiGraphicsExtractor graphics, Font font, List<Component> lines,
+        Optional<TooltipComponent> image, ItemStack stack, int mouseX, int mouseY) {
+        graphics.setTooltipForNextFrame(font, lines, image, mouseX, mouseY);
+    }
+
+    @Override
+    public <T> RenderStateData<T> renderStateData(Identifier id) {
+        RenderStateDataKey<T> key = RenderStateDataKey.create(id::toString);
+        return new RenderStateData<>() {
+            @Override
+            @Nullable
+            public T get(EntityRenderState state) {
+                return state.getData(key);
+            }
+
+            @Override
+            public void set(EntityRenderState state, @Nullable T value) {
+                state.setData(key, value);
+            }
+        };
+    }
+
+    @Override
+    public boolean shouldRenderFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighbor,
+        Direction direction) {
+        return Block.shouldRenderFace(state, neighbor, direction);
     }
 
     // endregion

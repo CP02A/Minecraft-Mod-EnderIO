@@ -1,7 +1,7 @@
 accessWidener v2 official
 # Ender IO's access widener for Fabric (isolation rule 5: mod-specific name, kept minimal). The NeoForge build uses
 # enderio/src/main/resources/META-INF/accesstransformer.cfg; entries marked "NeoForge AT" are made public by NeoForge
-# itself. Client-only entries come with the Fabric client (phase 9).
+# itself.
 
 # From enderio's accesstransformer.cfg
 accessible method net/minecraft/world/item/context/UseOnContext getHitResult ()Lnet/minecraft/world/phys/BlockHitResult;
@@ -13,6 +13,8 @@ accessible method net/minecraft/world/entity/item/FallingBlockEntity <init> (Lne
 accessible field net/minecraft/world/inventory/CraftingMenu access Lnet/minecraft/world/inventory/ContainerLevelAccess;
 accessible field net/minecraft/client/sounds/SoundManager soundEngine Lnet/minecraft/client/sounds/SoundEngine;
 accessible field net/minecraft/client/sounds/SoundEngine instanceBySource Lcom/google/common/collect/Multimap;
+# Client (TravelParticleHandler)
+accessible field net/minecraft/client/particle/Particle gravity F
 
 # NeoForge AT (public on NeoForge without an Ender IO entry)
 accessible field net/minecraft/world/entity/Mob goalSelector Lnet/minecraft/world/entity/ai/goal/GoalSelector;

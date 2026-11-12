@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -53,7 +54,7 @@ public final class Quads {
      * Apply a transformation to positions and normals, and rotate the quad's direction with it.
      */
     public static Transform transform(Transformation transformation) {
-        if (transformation.isIdentity()) {
+        if (Transformation.IDENTITY.equals(transformation)) {
             return Transform.IDENTITY;
         }
 
@@ -62,6 +63,21 @@ public final class Quads {
             Direction direction = Direction.rotate(transformation.getMatrix(), quad.direction());
             return withDirection(transformed, direction);
         };
+    }
+
+    /**
+     * {@code transformation} about {@code origin} instead of the block corner (as NeoForge's
+     * {@code Transformation#applyOrigin}, which vanilla lacks).
+     */
+    public static Transformation applyOrigin(Transformation transformation, Vector3fc origin) {
+        if (Transformation.IDENTITY.equals(transformation)) {
+            return Transformation.IDENTITY;
+        }
+
+        Matrix4f matrix = new Matrix4f().translation(origin.x(), origin.y(), origin.z())
+                .mul(transformation.getMatrix())
+                .translate(-origin.x(), -origin.y(), -origin.z());
+        return new Transformation(matrix);
     }
 
     public static BakedQuad withDirection(BakedQuad quad, Direction direction) {
@@ -79,21 +95,21 @@ public final class Quads {
     }
 
     public static BakedQuad.MaterialInfo withSprite(BakedQuad.MaterialInfo info, TextureAtlasSprite sprite) {
-        return new BakedQuad.MaterialInfo(sprite, info.layer(), info.itemRenderType(), info.itemGlintRenderType(),
-                info.itemGlintSpecialRenderType(), info.tintIndex(), info.shadeDirectionOverride(),
-                info.lightEmission(), info.ambientOcclusion());
+        return ClientServices.CLIENT.materialInfo(info, sprite, info.layer(), info.itemRenderType(),
+                info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), info.tintIndex(),
+                info.shadeDirectionOverride(), info.lightEmission());
     }
 
     public static BakedQuad.MaterialInfo withTintIndex(BakedQuad.MaterialInfo info, int tintIndex) {
-        return new BakedQuad.MaterialInfo(info.sprite(), info.layer(), info.itemRenderType(),
+        return ClientServices.CLIENT.materialInfo(info, info.sprite(), info.layer(), info.itemRenderType(),
                 info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), tintIndex,
-                info.shadeDirectionOverride(), info.lightEmission(), info.ambientOcclusion());
+                info.shadeDirectionOverride(), info.lightEmission());
     }
 
     public static BakedQuad.MaterialInfo withLayer(BakedQuad.MaterialInfo info, ChunkSectionLayer layer) {
-        return new BakedQuad.MaterialInfo(info.sprite(), layer, info.itemRenderType(), info.itemGlintRenderType(),
-                info.itemGlintSpecialRenderType(), info.tintIndex(), info.shadeDirectionOverride(),
-                info.lightEmission(), info.ambientOcclusion());
+        return ClientServices.CLIENT.materialInfo(info, info.sprite(), layer, info.itemRenderType(),
+                info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), info.tintIndex(),
+                info.shadeDirectionOverride(), info.lightEmission());
     }
 
     /**
@@ -138,9 +154,9 @@ public final class Quads {
     public static Transform lightEmission(int lightEmission) {
         return quad -> {
             BakedQuad.MaterialInfo info = quad.materialInfo();
-            return withMaterial(quad, new BakedQuad.MaterialInfo(info.sprite(), info.layer(), info.itemRenderType(),
-                    info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), info.tintIndex(),
-                    info.shadeDirectionOverride(), lightEmission, info.ambientOcclusion()));
+            return withMaterial(quad, ClientServices.CLIENT.materialInfo(info, info.sprite(), info.layer(),
+                    info.itemRenderType(), info.itemGlintRenderType(), info.itemGlintSpecialRenderType(),
+                    info.tintIndex(), info.shadeDirectionOverride(), lightEmission));
         };
     }
 
@@ -157,11 +173,11 @@ public final class Quads {
     public static BakedQuad create(Vector3fc[] verts, TextureAtlasSprite sprite, ChunkSectionLayer layer) {
         Vector3f normal = new Vector3f(verts[2]).sub(verts[1]).cross(new Vector3f(verts[0]).sub(verts[1])).normalize();
         Direction direction = Direction.getApproximateNearest(normal.x, normal.y, normal.z);
-        BakedQuad.MaterialInfo info = new BakedQuad.MaterialInfo(sprite, layer,
+        BakedQuad.MaterialInfo info = ClientServices.CLIENT.materialInfo(null, sprite, layer,
                 layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet(),
                 layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemGlintSheet() : Sheets.cutoutBlockItemGlintSheet(),
                 layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemGlintSpecialSheet() : Sheets.cutoutBlockItemGlintSpecialSheet(),
-                -1, null, 0, true);
+                -1, null, 0);
         return ClientServices.CLIENT.createQuad(new Vector3f(verts[0]), new Vector3f(verts[1]),
                 new Vector3f(verts[2]), new Vector3f(verts[3]), UVPair.pack(sprite.getU(0), sprite.getV(0)),
                 UVPair.pack(sprite.getU(0), sprite.getV(1)), UVPair.pack(sprite.getU(1), sprite.getV(1)),
