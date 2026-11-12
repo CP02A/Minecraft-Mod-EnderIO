@@ -100,7 +100,6 @@ public class MachinesLang {
 
     // region Experiments
 
-    public static final MutableComponent FARMING_STATION_EXPERIMENT = pack("experiment/farming_station");
     public static final MutableComponent ENDERFACE_EXPERIMENT = pack("experiment/ender_io");
     public static final MutableComponent NIARD_EXPERIMENT = pack("experiment/niard");
 

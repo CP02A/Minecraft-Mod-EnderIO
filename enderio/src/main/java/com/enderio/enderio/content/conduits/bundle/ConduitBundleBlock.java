@@ -120,6 +120,14 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // A bundle with nothing but hidden conduits (their conduit is not registered, see
+        // ConduitBundleBlockEntity#getHiddenConduitCount) is invisible: no collision, so it is no invisible wall. Its
+        // outline stays the full block of an empty bundle, so players can find and break it.
+        if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity bundle && bundle.getConduits().isEmpty()
+            && !bundle.hasFacade() && bundle.getHiddenConduitCount() > 0) {
+            return Shapes.empty();
+        }
+
         return getBundleShape(level, pos, true);
     }
 
@@ -306,7 +314,9 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 if (!player.getAbilities().instabuild) {
                     if (conduitBundle.hasFacade()) {
                         popResource(level, pos, conduitBundle.getFacadeProvider());
-                    } else {
+                    } else if (!conduitBundle.getConduits().isEmpty()) {
+                        // Empty: a bundle with only hidden conduits (nothing to drop, see
+                        // ConduitBundleBlockEntity#clearContent) or a bugged one.
                         var lastConduit = conduitBundle.getConduits().getFirst();
                         conduitBundle.dropConnectionInventories(lastConduit, stack -> popResource(level, pos, stack));
                         popResource(level, pos, ConduitBlockItem.getStackFor(lastConduit, 1));

@@ -32,6 +32,9 @@ These are all fixed in 212f4bc01:
 | `CapacitorBankNetwork.init` adds every block position twice when a bank loads from saved data | 5041530f7 | A 4-block bank reports 8 positions |
 | `ConduitProbeItem` names conduits with `item.<ns>.conduit.<path>`, a key that doesn't exist | 84c172041 | Should be `conduit.<ns>.<path>` |
 | The enderface/niard block items don't carry their block's feature flag | 8107fb11b | Only becomes visible in 26.3, where vanilla relies on item flags |
+| A conduit bundle with a conduit that is not registered (an addon or its mod removed) fails to load as a whole, losing every conduit, facade and filter in it | 373e2aaa2 | 26.3 keeps such conduits as hidden conduits (data kept and restored later); a 1.21.1 fix could do the same or at least skip the unknown entry |
+| Breaking an empty conduit bundle (no conduits, no facade) throws in `ConduitBundleBlock#onDestroyedByPlayer` (`getConduits().getFirst()`) | 373e2aaa2 | Only reachable with bugged bundles on 1.21.1 |
+| The `enderio:farming_station` feature flag and pack exist, but the block was never tied to them | e95a7efdb | Removing them on 1.21.1 needs the same `level.dat` handling (`RetiredFeatureFlags`): vanilla resets all flags of a world with an unknown flag |
 | `MachinePayloadHandler.handleTransferItems` skips empty recipe slots, so the VAT, weather obelisk and fluid tank transfer buttons never fill empty slots | f39cb8675 | Functional, not security |
 
 ## Found, not fixed anywhere

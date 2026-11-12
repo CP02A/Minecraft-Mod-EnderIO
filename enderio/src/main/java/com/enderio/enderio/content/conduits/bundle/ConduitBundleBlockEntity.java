@@ -84,6 +84,7 @@ import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import com.mojang.logging.LogUtils;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -96,6 +97,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -114,6 +116,13 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     private List<Holder<Conduit<?, ?>>> conduits = new ArrayList<>();
     private Map<Holder<Conduit<?, ?>>, ConnectionContainer> conduitConnections = new HashMap<>();
     private final Map<Holder<Conduit<?, ?>>, ConduitNodeImpl> conduitNodes = new HashMap<>();
+
+    // Conduits whose conduit is not registered (server only), kept as saved. See HiddenConduits.
+    private final HiddenConduits hiddenConduits = new HiddenConduits();
+
+    // The number of hidden conduits, synced to the client (shapes and isFull must agree with the server).
+    @UseOnly(LogicalSide.CLIENT)
+    private int clientHiddenConduitCount;
 
     // Capability caches
     private final Map<Holder<Conduit<?, ?>>, NeighboringCapabilityCaches> neighbouringCapabilityCaches = new HashMap<>();
@@ -145,6 +154,12 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     private static final String CONNECTIONS_KEY = "Connections";
     private static final String NODE_DATA_KEY = "NodeData";
     private static final String CONDUIT_CLIENT_WORLD_DATA_KEY = "ConduitWorldData";
+    private static final String HIDDEN_CONDUIT_COUNT_KEY = "HiddenConduitCount";
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    // Conduit ids already reported as unavailable, so a world full of them logs each id once.
+    private static final Set<String> REPORTED_HIDDEN_CONDUITS = ConcurrentHashMap.newKeySet();
 
     // Set by ConduitBlockItem#placeBlock to set the side the block was placed off
     // of.
@@ -176,6 +191,13 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         setFacadeProvider(ItemStack.EMPTY);
+
+        // Hidden conduits have no item to drop (their conduit is not registered), so removing the bundle loses them.
+        if (hiddenConduits.conduitCount() > 0) {
+            LOGGER.warn("Conduit bundle at {} was removed with conduits that are not available in this game ({}); their data is lost.",
+                worldPosition, String.join(", ", hiddenConduits.conduitIds()));
+        }
+        hiddenConduits.clear();
     }
 
     // region Static Facade Access
@@ -549,14 +571,42 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             .orElse(null);
     }
 
+    /**
+     * Whether the bundle has no conduits and no facade a player can see. Hidden conduits (see
+     * {@link #getHiddenConduitCount()}) do not count: a bundle that only has those is empty, can be broken and loses
+     * them then.
+     */
     @Override
     public boolean isEmpty() {
         return conduits.isEmpty() && !hasFacade();
     }
 
+    /**
+     * Hidden conduits count towards {@link #MAX_CONDUITS}, so the bundle cannot be overfilled when they come back.
+     */
     @Override
     public boolean isFull() {
-        return conduits.size() == MAX_CONDUITS;
+        return conduits.size() + getHiddenConduitCount() >= MAX_CONDUITS;
+    }
+
+    /**
+     * @return the number of conduits this bundle keeps from its saved data although their conduit is not registered
+     * (e.g. Mekanism or Refined Storage conduits while those mods are missing). They are invisible and inactive and come
+     * back when the conduit is registered again and the bundle is loaded.
+     */
+    public int getHiddenConduitCount() {
+        if (level != null && level.isClientSide()) {
+            return clientHiddenConduitCount;
+        }
+
+        return hiddenConduits.conduitCount();
+    }
+
+    /**
+     * @return the saved ids of the hidden conduits (server only, empty on the client).
+     */
+    public List<String> getHiddenConduitIds() {
+        return hiddenConduits.conduitIds();
     }
 
     /**
@@ -1265,6 +1315,11 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         updateTag.put(CONDUIT_CLIENT_WORLD_DATA_KEY, nodeDataList);
+
+        // Hidden conduits stay on the server; the client only needs their number (collision shape, isFull).
+        if (hiddenConduits.conduitCount() > 0) {
+            updateTag.putInt(HIDDEN_CONDUIT_COUNT_KEY, hiddenConduits.conduitCount());
+        }
         return updateTag;
     }
 
@@ -1286,6 +1341,8 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                 clientConduitExtraWorldData.put(conduit, nodeTag.getCompoundOrEmpty("Data"));
             }
         }
+
+        clientHiddenConduitCount = syncData.getIntOr(HIDDEN_CONDUIT_COUNT_KEY, 0);
 
         updateShape();
         ensureModelsAreCorrect();
@@ -1473,6 +1530,9 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             }
         }
         tag.put(NODE_DATA_KEY, nodeData);
+
+        // Saved data only, not the update tag (saveAdditionalSynced): the client never sees hidden conduits.
+        hiddenConduits.writeTo(tag, CONDUITS_KEY, CONNECTIONS_KEY, NODE_DATA_KEY);
     }
 
     @Override
@@ -1540,6 +1600,8 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
 
+        hiddenConduits.clear();
+
         if (tag.contains(EIONBTKeys.CONDUIT_BUNDLE)) {
             // Convert the legacy bundle to the new format
             var bundle = LegacyConduitBundle.parse(registries, tag.getCompoundOrEmpty(EIONBTKeys.CONDUIT_BUNDLE));
@@ -1547,27 +1609,33 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         } else {
             // New save format
             conduits.clear();
-            // Index-aligned with the connections list; null for conduits that no longer exist (e.g. from an addon
-            // that is not installed). Those are dropped instead of failing the whole bundle.
+            var serializationContext = registries.createSerializationContext(NbtOps.INSTANCE);
+            ListTag savedConnections = tag.getListOrEmpty(CONNECTIONS_KEY);
+
+            // Index-aligned with the connections list; null for conduits that are not registered (e.g. from an addon or
+            // mod that is not installed). Those are kept as hidden conduits instead of failing the whole bundle.
             List<Holder<Conduit<?, ?>>> savedConduits = new ArrayList<>();
-            if (tag.contains(CONDUITS_KEY)) {
-                ListTag conduitList = tag.getListOrEmpty(CONDUITS_KEY);
-                for (var conduitTag : conduitList) {
-                    var parsed = Conduit.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), conduitTag);
-                    if (parsed.isSuccess()) {
-                        conduits.add(parsed.getOrThrow());
-                        savedConduits.add(parsed.getOrThrow());
-                    } else {
-                        LogUtils.getLogger().warn("Dropping unknown conduit {} from bundle at {}", conduitTag, worldPosition);
-                        savedConduits.add(null);
-                    }
+            ListTag conduitList = tag.getListOrEmpty(CONDUITS_KEY);
+            for (int i = 0; i < conduitList.size(); i++) {
+                Tag conduitTag = conduitList.get(i);
+                var parsed = Conduit.CODEC.parse(serializationContext, conduitTag);
+                if (parsed.isSuccess()) {
+                    conduits.add(parsed.getOrThrow());
+                    savedConduits.add(parsed.getOrThrow());
+                } else {
+                    hiddenConduits.addConduit(i, conduitTag, i < savedConnections.size() ? savedConnections.get(i) : null);
+                    savedConduits.add(null);
                 }
+            }
+
+            if (hiddenConduits.conduitCount() > 0) {
+                reportHiddenConduits();
             }
 
             // Load connections
             conduitConnections.clear();
             if (tag.contains(CONNECTIONS_KEY)) {
-                ListTag conduitConnectionsList = tag.getListOrEmpty(CONNECTIONS_KEY);
+                ListTag conduitConnectionsList = savedConnections;
 
                 for (int i = 0; i < conduitConnectionsList.size() && i < savedConduits.size(); i++) {
                     ListTag connectionsList = conduitConnectionsList.getListOrEmpty(i);
@@ -1590,11 +1658,16 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                             connections.setConnectionStatus(side, status);
 
                             if (connectionTag.contains("Config")) {
-                                ConnectionConfig config = ConnectionConfig.GENERIC_CODEC
-                                        .parse(registries.createSerializationContext(NbtOps.INSTANCE),
-                                                connectionTag.get("Config"))
-                                        .getOrThrow();
-                                connections.setConnectionConfig(side, config);
+                                var config = ConnectionConfig.GENERIC_CODEC.parse(serializationContext, connectionTag.get("Config"));
+                                if (config.isSuccess()) {
+                                    connections.setConnectionConfig(side, config.getOrThrow());
+                                } else {
+                                    // E.g. a conduit that came back without its connection config type: keep the
+                                    // default instead of failing the whole bundle.
+                                    LOGGER.warn("Could not read the {} connection config of conduit {} at {}: {}", side,
+                                        conduit.getRegisteredName(), worldPosition,
+                                        config.error().map(error -> error.message()).orElse(""));
+                                }
                             }
 
                             if (connectionTag.contains("Inventory")) {
@@ -1640,6 +1713,8 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
                 var nodeTag = list.getCompoundOrEmpty(i);
                 var conduitParseResult = Conduit.CODEC.parse(serializationContext, nodeTag.get("Conduit"));
                 if (conduitParseResult.isError()) {
+                    // Node data of a hidden conduit: kept for when the conduit comes back.
+                    hiddenConduits.addNodeData(i, nodeTag);
                     continue;
                 }
 
@@ -1675,6 +1750,17 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         ensureModelsAreCorrect();
+    }
+
+    private void reportHiddenConduits() {
+        List<String> ids = hiddenConduits.conduitIds();
+        LOGGER.debug("Conduit bundle at {} keeps conduits that are not registered: {}", worldPosition, ids);
+        for (String id : ids) {
+            if (REPORTED_HIDDEN_CONDUITS.add(id)) {
+                LOGGER.warn("Conduit {} is not registered (is the mod or addon that adds it missing?). Conduit bundles "
+                    + "keep it, invisible and inactive, and it comes back once the conduit is available again.", id);
+            }
+        }
     }
 
     // This method ensures that any missing client-side connections render properly after

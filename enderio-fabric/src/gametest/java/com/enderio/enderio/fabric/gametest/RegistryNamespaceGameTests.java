@@ -21,6 +21,7 @@ import java.util.Set;
 public class RegistryNamespaceGameTests {
     private static final Set<String> FORBIDDEN = Set.of("minecraft", "c", "neoforge", "forge", "fabric");
     private static final Set<String> OWN = Set.of("enderio", "endercore");
+    private static final Set<String> TEST_NAMESPACES = Set.of("enderio_test");
 
     private static boolean isOurs(Object value) {
         return value != null && value.getClass().getName().startsWith("com.enderio.")
@@ -69,6 +70,11 @@ public class RegistryNamespaceGameTests {
     private static <T> int check(Registry<T> registry, List<String> problems) {
         int checked = 0;
         for (var entry : registry.entrySet()) {
+            // Test data of the shared game tests (e.g. the conduit enderio_test:revived_conduit) is not Ender IO's.
+            if (TEST_NAMESPACES.contains(entry.getKey().identifier().getNamespace())) {
+                continue;
+            }
+
             if (isOurs(entry.getValue())) {
                 checked++;
                 checkId(registry.key().identifier() + " entry", entry.getKey().identifier(), problems);

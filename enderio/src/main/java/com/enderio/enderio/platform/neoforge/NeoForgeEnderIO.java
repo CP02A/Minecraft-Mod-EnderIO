@@ -65,11 +65,8 @@ public final class NeoForgeEnderIO {
                 EIOCommonLang.RESOURCE_PACK_ATHENA, PackSource.BUILT_IN, false, Pack.Position.TOP);
         }
 
-        event.addPackFinders(
-            Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/farming_station"),
-            PackType.SERVER_DATA, MachinesLang.FARMING_STATION_EXPERIMENT, PackSource.FEATURE, false,
-            Pack.Position.TOP);
-
+        // The farming station is always available (it never was behind its flag, also on 1.21.1); its feature pack and
+        // flag are gone. Worlds that enabled them only log the missing pack, see RetiredFeatureFlags.
         event.addPackFinders(
             Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "data/enderio/datapacks/enderface"),
             PackType.SERVER_DATA, MachinesLang.ENDERFACE_EXPERIMENT, PackSource.FEATURE, false, Pack.Position.TOP);

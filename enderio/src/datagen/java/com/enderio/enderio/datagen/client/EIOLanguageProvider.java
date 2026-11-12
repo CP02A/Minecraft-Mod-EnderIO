@@ -411,7 +411,6 @@ public class EIOLanguageProvider extends LanguageProvider {
         add(MachinesLang.PHOTOVOLTAIC_CELL_ADVANCED2, "Must have a clear line of sight to the sky");
         add(MachinesLang.PHOTOVOLTAIC_CELL_ADVANCED3, "Max Output: ");
 
-        add(MachinesLang.FARMING_STATION_EXPERIMENT, "Ender IO: Farming Station");
         add(MachinesLang.ENDERFACE_EXPERIMENT, "Ender IO: The Ender IO");
         add(MachinesLang.NIARD_EXPERIMENT, "Ender IO: Niard");
     }

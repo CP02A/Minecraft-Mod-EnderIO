@@ -76,7 +76,13 @@ public class FeatureFlagGameTests {
         helper.assertFalse(EIOBlocks.ENDERFACE.asItem().isEnabled(enabled), "the enderface item is enabled");
         helper.assertFalse(EIOBlocks.NIARD.asItem().isEnabled(enabled), "the niard item is enabled");
         helper.assertTrue(EIOBlocks.PAINTED_FENCE.get().isEnabled(enabled), "unflagged blocks stay enabled");
-        for (String name : List.of("farming_station", "enderface", "niard")) {
+        // The farming station needs no experiment: it has no flag and no pack (it was never tied to them).
+        helper.assertTrue(packs.getPack(EnderIO.rl("farming_station").toString()) == null, "farming station pack registered");
+        helper.assertFalse(FeatureFlags.REGISTRY.toNames(FeatureFlags.REGISTRY.allFlags()).contains(EnderIO.rl("farming_station")),
+            "enderio:farming_station is a feature flag");
+        helper.assertTrue(EIOBlocks.FARMING_STATION.get().isEnabled(enabled), "the farming station block is enabled");
+        helper.assertTrue(EIOBlocks.FARMING_STATION.asItem().isEnabled(enabled), "the farming station item is enabled");
+        for (String name : List.of("enderface", "niard")) {
             String id = EnderIO.rl(name).toString();
             Pack pack = packs.getPack(id);
             helper.assertTrue(pack != null, "feature pack " + id + " registered (ids: " + packs.getAvailableIds() + ")");

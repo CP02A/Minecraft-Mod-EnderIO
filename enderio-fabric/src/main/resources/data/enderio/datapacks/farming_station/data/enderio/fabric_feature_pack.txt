@@ -1,2 +1,0 @@
-Fabric only: Fabric API refuses built-in packs without data. This feature pack only enables a feature flag
-(pack.mcmeta features.enabled); this file gives it a namespace and is read by nothing.

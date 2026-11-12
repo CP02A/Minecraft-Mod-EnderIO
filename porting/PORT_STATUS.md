@@ -58,6 +58,18 @@ and integrations branches**: build and buildSrc tests green, `:enderio:runGameTe
 `:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 116/116 with and without `-PwithIntegrations`,
 both dedicated-server smoke runs and all three compat runs clean (compat game tests 116/116).
 
+**Hidden conduits and the farming station flag** (branch `worktree-agent-a2dfcf4501a17f361`, on top of `2079ce6cd`):
+bundles keep conduits that are not registered (Mekanism/RS while their modules are off, ME without AE2, every modded
+conduit on Fabric) as hidden conduits instead of dropping them, and restore them once the conduit is registered again
+(details and decisions: "World migration"; guide for the modules: `docs/re-enabling-mekanism-rs-conduits.md`). Also
+fixed: breaking an empty bundle (no conduits, no facade) threw in `ConduitBundleBlock#onDestroyedByPlayer`. The
+`enderio:farming_station` flag and pack are removed on both loaders (`RetiredFeatureFlags` + shared
+`LevelStorageSourceMixin` keep old worlds' other experiments). The Fabric bridge generator skipped shared tests whose
+`@TestHolder` description contained a `;` (fixed). Tests: shared `conduits/HiddenConduitTests` (6) and two new
+`FeatureFlagItemTests`, Fabric `FeatureFlagGameTests` updated. Checkpoints: `:enderio:runGameTestServer` **101/101**,
+`:enderio-fabric:runGametest` **125/125**, `./gradlew build` green, `:enderio-modded-conduits:runGameTestServer` passes
+(ME conduit), `:enderio:runClientData` only drops the farming station experiment's lang key. No client launched.
+
 **Block items follow their block's feature flag** (branch `worktree-agent-a83bbf49262af627f`, on top of 12.3): not a
 port regression (1.21.1 also used `registerSimpleBlockItem`, which copies no flags; 1.21.1 vanilla set item flags by
 hand, 26.3 vanilla's `Items.registerBlock` copies `block.requiredFeatures()`). `EIOBlocks.registerWithItem` (both
@@ -67,7 +79,8 @@ The Fabric shim's `registerSimpleBlockItem` now applies `useBlockDescriptionPref
 enderface/niard items are disabled: hidden from the creative tab, recipe displays filtered, `CraftingMenu` gives no
 result, loot drops filtered (all vanilla runtime gates on the item's flags). Data unchanged (no datagen re-run
 needed): vanilla 26.3 relies on those gates for main-pack data; moving the niard recipes into the feature pack would
-be optional polish. The farming station's block has no flag (as in 1.21.1), so its item has none either. Test:
+be optional polish. The farming station's block has no flag (as in 1.21.1), so its item has none either (its leftover
+flag and pack were removed later, see "World migration"). Test:
 shared `content/FeatureFlagItemTests` (both loaders).
 
 **enderio on Fabric, teleport parity, feature flags, landing effects** (plan section 12.3, branch
@@ -78,7 +91,7 @@ per NeoForge subclass (`ENDER_PEARL`, `ITEM_CONSUMPTION`, `ENDER_ENTITY` incl. s
 cancelled pearl now skips the endermite roll, damage and sound like NeoForge. **Feature flags: real custom flags on
 Fabric** (endercore-fabric `FeatureFlagsMixin` + `FabricFeatureFlags`, declared via
 `custom."endercore:feature_flags"` in `fabric.mod.json`, same `META-INF/feature_flags.json` as NeoForge): enderface/
-niard/farming station are off by default, the feature packs are registered again (Data Packs list,
+niard (and the since removed farming station flag) are off by default, the feature packs are registered again (Data Packs list,
 `initial-enabled-packs` on servers), and worlds keep their experiments when moved between loaders (same flag ids in
 `level.dat`). `addLandingEffects` is server-side and wired (`LivingEntityLandingEffectsMixin`). Shared fix:
 `ConduitBundleBlock` landing/running effects no longer call client particle code from the server (dedicated-server
@@ -351,7 +364,9 @@ live stacks), so the loop is unchanged.
   `client/modules/mekanism` and `common/modules/refinedstorage`, their dependencies are commented out, and the entries
   in `ModdedConduits.CONDUIT_MODULES` / `ModdedConduitsClient.CLIENT_MODULES` are commented out (`TODO(26.3)`).
   The excluded modules still use the old `ConduitCommonModule` signatures and the old transfer/Mekanism APIs; port them
-  to the new interface (below) and `TransferAdapters` when they come back.
+  to the new interface (below) and `TransferAdapters` when they come back. **Step-by-step guide:
+  `docs/re-enabling-mekanism-rs-conduits.md`.** Players keep these conduits meanwhile as hidden conduits (see
+  "World migration").
 - `ConduitCommonModule` changed: `buildConduitConditions` is gone (conditions are passed to
   `BootstrapContext#register(key, value, conditions...)`), and `buildRecipes(RecipeOutput)` gets registries via
   `recipeOutput.lookup(...)`.
@@ -657,7 +672,8 @@ Found, not migration bugs, left as is:
 | Saved data path: `<dim>/data/enderio_<name>.dat` -> `dimensions/<ns>/<path>/data/enderio/<name>.dat` (conduit networks, travel targets, capacitor bank networks). Overworld/nether/end also moved from the world root, `DIM-1`, `DIM1`; vanilla's `DimensionStorageFileFix` only moves vanilla files and leaves ours behind. | `foundation/migration/LegacySavedDataMigration` moves the files on `ServerAboutToStartEvent` (after vanilla's file fixer, before any level loads). Never overwrites an existing new file. Contents unchanged (same NBT, the file keeps its `DataVersion`; our `SavedDataType`s have no `DataFixTypes`, so no DFU runs, and none is needed: no stacks inside). |
 | NeoForge attachments are read as a child compound per key; the 7.0 `enderio:redstone_control` attachment was a bare string. | `EIOAttachments.migrateLegacyRedstoneControl` reads the string from the raw block entity tag (`MachineBlockEntity`, `CapacitorBankBlockEntity`, `LegacyMachineBlockEntity`). `io_config`/`action_range` were compounds and still load. |
 | Vanilla formats changed since 1.21.1 (item components, e.g. `stored_enchantments`/`enchantments` lost `levels`; text components are NBT instead of JSON strings; `chain` -> `iron_chain`). Vanilla's DataFixer does not look inside modded block entities, our data components or stored souls; a stack that fails to parse is silently dropped by our inventories. | endercore `LegacyDataFixer`: (1) `EnderBlockEntity` stamps `enderio:data_version` on save/update tags; unstamped data = 1.21.1, and every nested `{id, count[, components][, Slot]}` stack (inventories, conduit inventories, facades, stacks inside `enderio:*` components) goes through `References.ITEM_STACK`. (2) `Soul` codec writes `data_version`; unversioned entity tags go through `References.ENTITY_TREE`. (3) Item filter components use `withLegacyFallback(ItemStack.OPTIONAL_CODEC)` (upgrade + retry when a stack fails to parse). (4) Paint (`PaintUtils.getBlockFromRL`, `BlockPaintData`) and travel anchor icons fall back to vanilla's block/item rename fixes for unknown ids. |
-| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). Dropped Mekanism/RS conduits and their items are lost until those modules return; ME conduits load as long as AE2 is installed (the addon is bundled into `enderio`). |
+| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely (also on 1.21.1). | **Hidden conduits** (`content/conduits/bundle/HiddenConduits`): a conduit that is not in the conduit registry keeps its `Conduits`, `Connections` and `NodeData` entries as raw NBT at their list positions and is written back unchanged (byte-for-byte when the visible conduits did not change). Hidden conduits are server-only (the client gets `HiddenConduitCount`), do not render, connect, tick, transfer or drop, add no shapes, and count towards `MAX_CONDUITS`. Removing the bundle (breaking or wrenching its last visible conduit or facade, `/setblock`) loses them with a WARN line: their items do not exist. A bundle with only hidden conduits has the empty-bundle outline (to find and break it) and no collision. When the conduit is registered again, the next load restores it (node data from `NodeData`, connections re-form in `onLoad`); an unreadable connection config of a restored conduit falls back to the default (logged) instead of failing the bundle. The conduit network saved data drops networks of unknown conduit types (one ERROR line per level load; no context data is lost, the Mekanism/RS conduits have no network contexts). Guide: `docs/re-enabling-mekanism-rs-conduits.md`. ME conduits are hidden the same way without AE2, and every modded conduit on Fabric (the addon is NeoForge only). |
+| `enderio:farming_station` feature flag and pack (an experiment the block was never tied to, also on 1.21.1). | Removed on both loaders; the farming station is always available. Vanilla reads `level.dat`'s `enabled_features` leniently: one unknown id resets it to the default flags, which would also drop a world's niard/enderface experiments and disable their packs. `foundation/migration/RetiredFeatureFlags` (applied by the shared `LevelStorageSourceMixin` to `LevelStorageSource#readDataConfig`) drops the retired id first; the missing pack is only vanilla's "Missing data pack" line. |
 | Painted block entities moved to `ValueInput/ValueOutput` "with the same keys"; `ItemStackHandler`/energy/UUID/owner NBT rewritten. | Checked: same keys and layouts (`Items:{Items:[{Slot,..stack}],Size}`, UUID int arrays, `Paint`/`Paint2`). No migration needed. |
 | Registry ids. | Compared all literal registration names 1.21.1 vs port: identical. The JEI plugin uid (`enderio:machines` -> `enderio:base`) is not world data. No aliases needed (NeoForge has `DeferredRegister#addAlias` if one is ever needed). |
 
@@ -667,15 +683,19 @@ Accepted as lost or not handled:
   filter ghost stack shows as raw JSON).
 - Unstamped block entity NBT written by hand in 26.x (`/setblock ... {...}`) is treated as 1.21.1 data; vanilla fixes are
   mostly idempotent on current data.
-- Conduits/items of the unported Mekanism/RS modded-conduits modules; the legacy (pre-7.1) conduit bundle format still fails as a whole
-  if it contains an unknown conduit.
+- Mekanism/RS conduits work again only once their modules return (until then they are hidden, see above); loose items
+  of those modules (chemical filters in chests) are vanilla's unknown-item problem. The legacy (pre-7.1) conduit bundle
+  format still fails as a whole if it contains an unknown conduit.
+- Hidden conduits are lost when their bundle is removed (logged).
 - Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
 - A filter ghost stack that still parses as 26.x data keeps 1.21.1-style values (see first item); stacks that fail to
   parse (e.g. any enchanted item) are upgraded whole, names included (checked in the real-world test).
 
 Not covered by the real-world test: the nether/end (only empty saved data files there), entities in the entities
-folder, Mekanism/RS conduits, the full-world path through `level.dat`/`DimensionStorageFileFix` (the game test server
-always starts a fresh world, so the chunks and data files are injected into the running level instead).
+folder, Mekanism/RS conduits (the shared `conduits/HiddenConduitTests` cover them with a bundle written from the 1.21.1
+codecs, `legacy_1_21_1/conduit_bundle_modded.snbt`), the full-world path through `level.dat`/`DimensionStorageFileFix`
+(the game test server always starts a fresh world, so the chunks and data files are injected into the running level
+instead).
 
 ## Next steps, in order
 

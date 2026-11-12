@@ -1421,12 +1421,13 @@ Decision: **NeoForge's mechanism, ported**, instead of a config option or a data
     `"custom": {"endercore:feature_flags": "META-INF/feature_flags.json"}`.
   - Same file and format as NeoForge's `featureFlags` entry, same rule (own namespace only).
   - `FabricFeatureFlags.get(id)` replaces NeoForge's `FeatureFlagRegistry#getFlag`.
-- enderio-fabric: `FabricExtensions#customFeatureFlag` returns the real flags (`enderio:farming_station`,
-  `enderio:enderface`, `enderio:niard`). The blocks' `requiredFeatures` and the enderface's own check work as on
+- enderio-fabric: `FabricExtensions#customFeatureFlag` returns the real flags (`enderio:enderface`, `enderio:niard`;
+  `enderio:farming_station` and its pack were removed on both loaders later: the block was never tied to it, and
+  `RetiredFeatureFlags` drops the id from old worlds' `level.dat`, see PORT_STATUS "World migration"). The blocks' `requiredFeatures` and the enderface's own check work as on
   NeoForge: unless the world enables the flag, the blocks are disabled (cannot be placed). The block items carry no
   flag on either loader (`registerSimpleBlockItem` does not copy the block's flags, unlike vanilla's
   `Items.registerBlock`), so they still show in the creative tab; a shared issue, left as is.
-- The three feature packs are registered again (`ResourceLoader.registerBuiltinPack`, `PackActivationType.NORMAL`,
+- The feature packs (now two) are registered again (`ResourceLoader.registerBuiltinPack`, `PackActivationType.NORMAL`,
   not enabled by default). Fabric API refuses packs without data, so the Fabric jar adds
   `data/enderio/fabric_feature_pack.txt` to each (read by nothing).
 

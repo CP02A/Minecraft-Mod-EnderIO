@@ -1,0 +1,82 @@
+{
+    id: "enderio:conduit",
+    x: 0, y: 0, z: 0,
+    Conduits: ["enderio:energy", "enderio:item", "enderio:pressurized_chemical", "enderio:rs"],
+    Connections: [
+        [
+            {Side: "down", Status: "none"},
+            {Side: "up", Status: "none"},
+            {Side: "north", Status: "none"},
+            {Side: "south", Status: "none"},
+            {Side: "west", Status: "none"},
+            {Side: "east", Status: "none"}
+        ],
+        [
+            {Side: "down", Status: "none"},
+            {Side: "up", Status: "none"},
+            {
+                Side: "north",
+                Status: "connected_block",
+                Config: {
+                    type: "enderio:item",
+                    is_insert: 0b,
+                    insert_channel: "green",
+                    is_extract: 1b,
+                    extract_channel: "yellow",
+                    extract_redstone_control: "always_active",
+                    extract_redstone_channel: "red",
+                    is_round_robin: 0b,
+                    is_self_feed: 0b,
+                    priority: 0
+                }
+            },
+            {Side: "south", Status: "none"},
+            {Side: "west", Status: "none"},
+            {Side: "east", Status: "none"}
+        ],
+        [
+            {Side: "down", Status: "none"},
+            {Side: "up", Status: "none"},
+            {Side: "north", Status: "none"},
+            {
+                Side: "south",
+                Status: "connected_block",
+                Config: {
+                    type: "enderio:chemical",
+                    is_insert: 0b,
+                    insert_channel: "green",
+                    is_extract: 1b,
+                    extract_channel: "blue",
+                    extract_redstone_control: "active_with_signal",
+                    extract_redstone_channel: "red"
+                },
+                Inventory: [
+                    {
+                        id: "enderio:basic_chemical_filter",
+                        count: 1,
+                        components: {
+                            "enderio:chemical_filter": {
+                                chemicals: [{index: 0, value: {id: "mekanism:hydrogen", amount: 1000L}}],
+                                isInvert: 0b
+                            }
+                        }
+                    },
+                    {}
+                ]
+            },
+            {Side: "west", Status: "connected_conduit"},
+            {Side: "east", Status: "none"}
+        ],
+        [
+            {Side: "down", Status: "none"},
+            {Side: "up", Status: "connected_block"},
+            {Side: "north", Status: "none"},
+            {Side: "south", Status: "none"},
+            {Side: "west", Status: "disabled", Config: {type: "enderio:rs", isConnected: 0b}},
+            {Side: "east", Status: "connected_conduit"}
+        ]
+    ],
+    NodeData: [
+        {Conduit: "enderio:item", Data: {type: "enderio:item", round_robin_indexes: {north: 1}}}
+    ]
+}

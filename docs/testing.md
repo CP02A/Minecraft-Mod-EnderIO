@@ -74,7 +74,10 @@ Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
 - `machines`: alloy smelter (alloying and vanilla smelting with power), SAG mill, slicer, soul binder, stirling
   generator (burns fuel, needs a capacitor, charges an adjacent capacitor bank), capacitor banks (store, multiblock
   merge/split).
-- `conduits`: item, fluid and energy transfer between blocks, network merging/splitting, breaking.
+- `conduits`: item, fluid and energy transfer between blocks, network merging/splitting, breaking; hidden conduits
+  (`HiddenConduitTests`: conduits of missing mods such as Mekanism/RS are kept unchanged over save/load, inactive, and
+  restored once registered; the test-only conduit `data/enderio_test/enderio/conduit/revived_conduit.json` stands in
+  for a re-enabled module).
 - `content`: fluid tank, fire crafting, glass variants (placement, light, blast resistance, collision), painted blocks,
   travel anchor targets, soul vial capture/release.
 - `transfer`: the bridge between Ender IO's transfer interfaces and the loader's transfer API, both directions (see below).
