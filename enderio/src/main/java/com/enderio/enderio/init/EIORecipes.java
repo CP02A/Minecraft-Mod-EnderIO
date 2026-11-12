@@ -26,6 +26,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 
 import java.util.function.Supplier;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 public class EIORecipes {
@@ -34,6 +36,12 @@ public class EIORecipes {
             EnderIO.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister
             .create(Registries.RECIPE_SERIALIZER, EnderIO.MOD_ID);
+
+    /**
+     * The serializers of the recipe types synced to clients (see {@link RecipeLookup#syncSerializersToClients}).
+     */
+    private static final List<DeferredHolder<RecipeSerializer<?>, ? extends RecipeSerializer<?>>> SYNCED_SERIALIZERS =
+        new ArrayList<>();
 
     public static final RecipeTypeSerializerPair<FireCraftingRecipe> FIRE_CRAFTING = register(
         "fire_crafting", () -> new RecipeSerializer<>(FireCraftingRecipe.Serializer.CODEC, FireCraftingRecipe.Serializer.STREAM_CODEC));
@@ -75,6 +83,7 @@ public class EIORecipes {
             Supplier<RecipeSerializer<R>> serializerFactory) {
         var type = RECIPE_TYPES.<RecipeType<R>>register(name, () -> simpleRecipeType(EnderIO.rl(name)));
         var serializer = RECIPE_SERIALIZERS.register(name, serializerFactory);
+        SYNCED_SERIALIZERS.add(serializer);
         return new RecipeTypeSerializerPair<>(type, serializer);
     }
 
@@ -83,7 +92,11 @@ public class EIORecipes {
         registrar.accept(RECIPE_SERIALIZERS);
 
         // Clients no longer receive recipes by default. Machine GUIs and JEI need ours.
-        Services.EVENTS.onCommonSetup(() -> RecipeLookup.syncToClients(
-            RECIPE_TYPES.getEntries().stream().map(DeferredHolder::get).toArray(RecipeType<?>[]::new)));
+        Services.EVENTS.onCommonSetup(() -> {
+            RecipeLookup.syncToClients(
+                RECIPE_TYPES.getEntries().stream().map(DeferredHolder::get).toArray(RecipeType<?>[]::new));
+            RecipeLookup.syncSerializersToClients(
+                SYNCED_SERIALIZERS.stream().map(DeferredHolder::get).toArray(RecipeSerializer<?>[]::new));
+        });
     }
 }

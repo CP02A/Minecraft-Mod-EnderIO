@@ -47,8 +47,10 @@ public final class EnderCoreFabric implements ModInitializer {
             }
         }));
 
-        // RecipeLookup.syncToClients works per recipe type; Fabric syncs per serializer. Before each datapack sync,
-        // mark the serializers of every recipe of a synced type (the server's recipes are known by then).
+        // RecipeLookup.syncToClients works per recipe type; Fabric syncs per serializer. Serializers named with
+        // RecipeLookup.syncSerializersToClients are registered at startup (afterAllMainEntryPoints). As a fallback,
+        // before each datapack sync, also mark the serializers of every recipe of a synced type; those only reach
+        // clients that already know them, and only from the next recipe reload on.
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> syncRecipeSerializers(player.level().getServer()));
 
         if (FabricLoader.getInstance().isDevelopmentEnvironment() && Boolean.getBoolean("endercore.fabric.stopAfterStart")) {
@@ -72,6 +74,17 @@ public final class EnderCoreFabric implements ModInitializer {
         afterMain = true;
         FabricPlatformEvents.runCommonSetup();
         FabricRegistration.reportPending();
+
+        // Fabric syncs recipes per serializer: the client lists its synced serializers when it joins a server, and the
+        // server's recipe map indexes them when it is built. Both happen before the first datapack sync, so the
+        // serializers named during common setup are registered now (syncRecipeSerializers only adds late ones).
+        RecipeLookup.clientSyncedSerializers().forEach(EnderCoreFabric::synchronizeRecipeSerializer);
+    }
+
+    private static void synchronizeRecipeSerializer(RecipeSerializer<?> serializer) {
+        if (SYNCED_SERIALIZERS.add(serializer)) {
+            RecipeSynchronization.synchronizeRecipeSerializer(serializer);
+        }
     }
 
     private static void syncRecipeSerializers(MinecraftServer server) {
@@ -82,10 +95,7 @@ public final class EnderCoreFabric implements ModInitializer {
 
         for (var holder : server.getRecipeManager().recipeMap().values()) {
             if (types.contains(holder.value().getType())) {
-                RecipeSerializer<?> serializer = holder.value().getSerializer();
-                if (SYNCED_SERIALIZERS.add(serializer)) {
-                    RecipeSynchronization.synchronizeRecipeSerializer(serializer);
-                }
+                synchronizeRecipeSerializer(holder.value().getSerializer());
             }
         }
     }
