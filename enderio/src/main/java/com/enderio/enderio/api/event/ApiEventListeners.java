@@ -15,6 +15,7 @@ import java.util.function.Consumer;
  *
  * @param <E> the event type.
  */
+@ApiStatus.AvailableSince("8.3.0")
 @ApiStatus.Experimental
 public final class ApiEventListeners<E> {
     private final List<Consumer<? super E>> listeners = new CopyOnWriteArrayList<>();

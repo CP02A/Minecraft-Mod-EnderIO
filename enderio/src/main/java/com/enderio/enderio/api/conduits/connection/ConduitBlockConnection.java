@@ -56,6 +56,7 @@ public record ConduitBlockConnection(ConduitNode node, Direction connectionSide)
      * @return the connected block's item handler, accessed from the side facing the conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     public IItemHandler getItems() {
         return node.getItems(connectionSide);
     }
@@ -64,6 +65,7 @@ public record ConduitBlockConnection(ConduitNode node, Direction connectionSide)
      * @return the connected block's fluid handler, accessed from the side facing the conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     public IFluidHandler getFluids() {
         return node.getFluids(connectionSide);
     }
@@ -72,6 +74,7 @@ public record ConduitBlockConnection(ConduitNode node, Direction connectionSide)
      * @return the connected block's energy storage, accessed from the side facing the conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     public IEnergyStorage getEnergy() {
         return node.getEnergy(connectionSide);
     }

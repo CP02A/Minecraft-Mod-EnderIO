@@ -1,5 +1,6 @@
 package com.enderio.enderio.api.conduits;
 
+import org.jetbrains.annotations.ApiStatus;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfig;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfigType;
@@ -129,6 +130,7 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
         /**
          * Exposes energy through the conduit bundle, served by {@link Conduit#proxyEnergy}.
          */
+        @ApiStatus.AvailableSince("8.3.0")
         public Builder<T, U> exposeEnergy() {
             this.exposesEnergy = true;
             return this;

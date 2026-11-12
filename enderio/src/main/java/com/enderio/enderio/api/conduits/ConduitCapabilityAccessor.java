@@ -44,17 +44,20 @@ public interface ConduitCapabilityAccessor {
      * @return the item handler of the neighbour in {@code neighborSide}, accessed from the side facing this conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     IItemHandler getItems(Direction neighborSide);
 
     /**
      * @return the fluid handler of the neighbour in {@code neighborSide}, accessed from the side facing this conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     IFluidHandler getFluids(Direction neighborSide);
 
     /**
      * @return the energy storage of the neighbour in {@code neighborSide}, accessed from the side facing this conduit.
      */
     @Nullable
+    @ApiStatus.AvailableSince("8.3.0")
     IEnergyStorage getEnergy(Direction neighborSide);
 }

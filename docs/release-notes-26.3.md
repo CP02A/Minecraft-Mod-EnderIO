@@ -4,11 +4,10 @@ the release workflow takes the release body as the changelog for Maven, CurseFor
 shows only the first 1000 characters, so the summary comes first). Copy everything below the line into the release.
 
 Before publishing:
-- Version number: gradle.properties still says versionSeries=8.2; new API is marked @ApiStatus.AvailableSince("8.3.0").
-- Run the client checks (no client has been launched since the decoupling passes): ./gradlew :enderio:runClientScreenshotTests,
-  :enderio:runClientData (must write 0 files), :enderio-modded-conduits:runClientData.
-- Release from a branch named 26.3 (the target_commitish is shown as the Minecraft version in the Discord message).
-- Check the optional dependency ids in .github/workflows/release.yml (Curios, Jade were added; Athena, Mekanism removed).
+- Version: gradle.properties has versionSeries=8.3; new API is marked @ApiStatus.AvailableSince("8.3.0").
+- Release from the branch named 26.3 (the target_commitish is shown as the Minecraft version in the Discord message).
+- No manual CurseForge/Modrinth upload is planned; the release workflow is left as it is. Its CurseForge/Modrinth jobs
+  list optional dependency ids (Curios, Jade were added; Athena, Mekanism removed): check them if those jobs run.
 -->
 
 ---

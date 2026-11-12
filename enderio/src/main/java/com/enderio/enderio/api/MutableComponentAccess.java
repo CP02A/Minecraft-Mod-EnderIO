@@ -1,5 +1,6 @@
 package com.enderio.enderio.api;
 
+import org.jetbrains.annotations.ApiStatus;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -9,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * ({@link #of(ItemStack)}). Loader-neutral replacement for NeoForge's {@code MutableDataComponentHolder}, which
  * NeoForge adds to {@code ItemStack} and which does not exist on other loaders.
  */
+@ApiStatus.AvailableSince("8.3.0")
 public interface MutableComponentAccess {
 
     @Nullable
