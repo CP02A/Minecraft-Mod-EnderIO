@@ -5,6 +5,7 @@ shows only the first 1000 characters, so the summary comes first). Copy everythi
 
 Before publishing:
 - Version: gradle.properties has versionSeries=8.3; new API is marked @ApiStatus.AvailableSince("8.3.0").
+  The jar version comes from the release tag (git tag, e.g. 8.3.0), not from versionSeries; tag the release 8.3.x.
 - Release from the branch named 26.3 (the target_commitish is shown as the Minecraft version in the Discord message).
 - No manual CurseForge/Modrinth upload is planned; the release workflow is left as it is. Its CurseForge/Modrinth jobs
   list optional dependency ids (Curios, Jade were added; Athena, Mekanism removed): check them if those jobs run.
