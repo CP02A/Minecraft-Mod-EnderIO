@@ -11,10 +11,12 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
 
 /**
  * Fabric has no plantable extension and no spawn or fluid place events: spawner spawns are never cancelled and fluids
@@ -50,5 +52,11 @@ public final class FabricPlatformGameplay implements PlatformGameplay {
     @Override
     public boolean isIgnitedByLava(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
         return state.ignitedByLava();
+    }
+
+    @Override
+    public LootParams.Builder withQueriedStack(LootParams.Builder builder, ItemStack stack) {
+        // No queried-stack loot parameter on Fabric.
+        return builder;
     }
 }

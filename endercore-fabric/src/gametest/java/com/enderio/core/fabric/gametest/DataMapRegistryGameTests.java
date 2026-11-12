@@ -136,6 +136,14 @@ public class DataMapRegistryGameTests {
         helper.assertFalse(Services.GAMEPLAY.isIgnitedByLava(
             net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), level, pos,
             net.minecraft.core.Direction.UP), "stone does not");
+
+        // No queried-stack loot parameter on Fabric: the builder comes back unchanged and still builds.
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        helper.assertTrue(Services.GAMEPLAY.withQueriedStack(params, new net.minecraft.world.item.ItemStack(
+            Items.COAL)) == params, "same builder");
+        params.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.COMMAND);
         helper.succeed();
     }
 
