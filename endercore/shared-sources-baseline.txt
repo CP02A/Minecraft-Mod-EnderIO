@@ -11,12 +11,9 @@ com/enderio/core/client/fluid/FluidModelRegistration.java: net.neoforged.neoforg
 com/enderio/core/client/item/EnergyBarDecorator.java: net.neoforged.neoforge.client.IItemDecorator
 com/enderio/core/client/item/FluidBarDecorator.java: net.neoforged.neoforge.client.IItemDecorator
 
-# --- Fluids: FluidType/BaseFlowingFluid are part of FluidDeferredRegister's public builder API (fluidProperties,
-# --- customFluid, type()). Needs an Ender IO FluidProperties + platform fluid factory (plan phase 3c) and enderio's
-# --- EIOFluids/FireWaterFluid to migrate.
+# --- Fluids: deprecated NeoForge bridges of FluidDeferredRegister (Builder#customFluid, register(IEventBus)) and
+# --- FluidDeferredHolders#type(). The loader-neutral API is FluidProperties/FluidBehaviour/registers()/definition().
+# --- Delete once enderio's EIOFluids, FireWaterFluid and datagen have migrated.
 com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.bus.api.IEventBus
 com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.neoforge.fluids.BaseFlowingFluid
-com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.neoforge.fluids.FluidType
-com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.neoforge.registries.NeoForgeRegistries
-com/enderio/core/common/registries/FluidDeferredHolders.java: net.neoforged.neoforge.fluids.BaseFlowingFluid
 com/enderio/core/common/registries/FluidDeferredHolders.java: net.neoforged.neoforge.fluids.FluidType

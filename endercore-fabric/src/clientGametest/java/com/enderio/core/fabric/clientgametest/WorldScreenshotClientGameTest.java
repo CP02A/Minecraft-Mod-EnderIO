@@ -1,0 +1,102 @@
+package com.enderio.core.fabric.clientgametest;
+
+import com.enderio.enderio.screenshottests.check.ArgbImage;
+import com.enderio.enderio.screenshottests.check.BlankImageDetector;
+import com.enderio.enderio.screenshottests.check.MissingTextureDetector;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+
+/**
+ * Boots the Fabric client with endercore and the test content, renders a singleplayer world with the test block and
+ * the test fluid, takes a screenshot and checks it with Ender IO's screenshot checks ({@code enderio/src/screenshotCheck}):
+ * not blank, no missing textures, and the tinted fluid is visible (so {@code ClientServices.CLIENT.registerFluidModel}
+ * worked).
+ * <p>
+ * Seed for running Ender IO's screenshot scenarios on Fabric. Run with {@code ./gradlew :endercore-fabric:runClientGametest}
+ * (needs a GPU; the screenshot is written to {@code endercore-fabric/runs/clientGametest/screenshots}).
+ */
+public class WorldScreenshotClientGameTest implements FabricClientGameTest {
+    /** The fluid's tint (EnderCoreGameTestMod.TEST_FLUID, 0x40C0FF) on grey textures: clearly blue pixels. */
+    private static final int MIN_FLUID_PIXELS = 500;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        // Flat, peaceful world with consistent settings (the builder's default).
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            var server = world.getServer();
+            server.runCommand("time set noon");
+            server.runCommand("weather clear");
+            server.runCommand("gamerule advance_time false");
+            server.runCommand("gamerule advance_weather false");
+            // Superflat: the grass surface is at y = -61.
+            server.runCommand("fill -3 -60 2 5 -60 9 minecraft:stone");
+            server.runCommand("setblock 0 -59 4 endercore_gametest:machine");
+            // A glass basin with four source blocks of the test fluid.
+            server.runCommand("fill -2 -59 6 3 -59 8 minecraft:glass");
+            server.runCommand("fill -1 -59 7 2 -59 7 endercore_gametest:test_fluid");
+            // Looking south, slightly down: the horizon stays in the upper third of the screen.
+            server.runCommand("tp @p 0.5 -58 0.5 0 15");
+
+            // F1: hide the HUD.
+            context.runOnClient(client -> {
+                if (!client.gui.hud.isHidden()) {
+                    client.gui.hud.toggle();
+                }
+            });
+            world.getConnection().waitForChunksRender();
+            // Let the fluid spread and the client receive the block updates.
+            context.waitTicks(40);
+            world.getConnection().waitForChunksRender();
+
+            Path screenshot = context.takeScreenshot("endercore_fabric_world");
+            verify(screenshot);
+        }
+    }
+
+    private static void verify(Path screenshot) {
+        ArgbImage image;
+        try {
+            image = ArgbImage.read(screenshot);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        var blank = BlankImageDetector.DEFAULT.analyze(image);
+        if (blank.blank()) {
+            throw new AssertionError("Screenshot " + screenshot + " is blank: " + blank.describe());
+        }
+
+        var missing = MissingTextureDetector.DEFAULT.analyze(image);
+        if (missing.detected()) {
+            throw new AssertionError("Screenshot " + screenshot + " shows missing textures: " + missing.describe());
+        }
+
+        // Below the horizon only, so the (also blue) sky does not count.
+        int fluidPixels = 0;
+        for (int y = image.height() * 2 / 5; y < image.height(); y++) {
+            for (int x = 0; x < image.width(); x++) {
+                if (isFluidBlue(image.get(x, y))) {
+                    fluidPixels++;
+                }
+            }
+        }
+
+        if (fluidPixels < MIN_FLUID_PIXELS) {
+            throw new AssertionError("Screenshot " + screenshot + " shows " + fluidPixels
+                + " tinted fluid pixels, expected at least " + MIN_FLUID_PIXELS + " (fluid model not registered?)");
+        }
+    }
+
+    /** Grey texture (170-235) times the tint 0x40C0FF, with lighting: much more blue than red, some green. */
+    private static boolean isFluidBlue(int argb) {
+        int r = argb >> 16 & 0xFF;
+        int g = argb >> 8 & 0xFF;
+        int b = argb & 0xFF;
+        return b > 90 && b > r * 2 && g > r && g < b;
+    }
+}

@@ -1,6 +1,7 @@
 package com.enderio.core.platform.fabric;
 
 import com.enderio.core.platform.PlatformMenus;
+import com.enderio.core.platform.fabric.mixin.MenuTypeAccessor;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
@@ -22,8 +23,8 @@ import java.util.function.Consumer;
  * Menus with opening data use Fabric's {@link ExtendedMenuType}. The opening data is the raw bytes the shared
  * {@code extraData} writer produced, so the shared menu factories read the same buffer layout as on NeoForge.
  * <p>
- * {@link ExtendedMenuType} has no feature flag parameter, so the {@code requiredFeatures} overload ignores the flags
- * (Ender IO's menus use the default flags).
+ * {@link ExtendedMenuType} has no feature flag parameter, so the {@code requiredFeatures} overload sets them afterwards
+ * through {@link MenuTypeAccessor}.
  */
 public final class FabricPlatformMenus implements PlatformMenus {
     @Override
@@ -35,7 +36,9 @@ public final class FabricPlatformMenus implements PlatformMenus {
     @Override
     public <M extends AbstractContainerMenu> MenuType<M> createMenuType(MenuFactory<M> factory,
         FeatureFlagSet requiredFeatures) {
-        return createMenuType(factory);
+        MenuType<M> type = createMenuType(factory);
+        ((MenuTypeAccessor) type).endercore$setRequiredFeatures(requiredFeatures);
+        return type;
     }
 
     @Override

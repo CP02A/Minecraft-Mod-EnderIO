@@ -28,6 +28,7 @@ public final class Services {
     public static final PlatformDataMaps DATA_MAPS = load(PlatformDataMaps.class);
     public static final PlatformGameplay GAMEPLAY = load(PlatformGameplay.class);
     public static final PlatformRegistries REGISTRIES = load(PlatformRegistries.class);
+    public static final PlatformFluids FLUIDS = load(PlatformFluids.class);
 
     private Services() {
     }

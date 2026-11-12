@@ -1,0 +1,3 @@
+# fabric-loader-junit runs in the project directory
+.fabric/
+logs/

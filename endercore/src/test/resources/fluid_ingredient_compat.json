@@ -1,0 +1,49 @@
+[
+  {
+    "name": "single fluid",
+    "input": {"ingredient": "minecraft:water", "amount": 1000},
+    "output": {"ingredient": "minecraft:water", "amount": 1000}
+  },
+  {
+    "name": "tag",
+    "input": {"ingredient": "#minecraft:water", "amount": 250},
+    "output": {"ingredient": "#minecraft:water", "amount": 250}
+  },
+  {
+    "name": "list of fluids",
+    "input": {"ingredient": ["minecraft:water", "minecraft:lava"], "amount": 1},
+    "output": {"ingredient": ["minecraft:water", "minecraft:lava"], "amount": 1}
+  },
+  {
+    "name": "amount defaults to one bucket and is always written",
+    "input": {"ingredient": "minecraft:lava"},
+    "output": {"ingredient": "minecraft:lava", "amount": 1000}
+  },
+  {
+    "name": "compound",
+    "input": {"ingredient": {"neoforge:ingredient_type": "neoforge:compound", "children": ["minecraft:water", "#minecraft:lava"]}, "amount": 5},
+    "output": {"ingredient": {"neoforge:ingredient_type": "neoforge:compound", "children": ["minecraft:water", "#minecraft:lava"]}, "amount": 5}
+  },
+  {
+    "name": "compound, old field name",
+    "input": {"ingredient": {"neoforge:ingredient_type": "neoforge:compound", "ingredients": ["minecraft:water", "minecraft:lava"]}, "amount": 5},
+    "output": {"ingredient": {"neoforge:ingredient_type": "neoforge:compound", "children": ["minecraft:water", "minecraft:lava"]}, "amount": 5}
+  },
+  {
+    "name": "difference",
+    "input": {"ingredient": {"neoforge:ingredient_type": "neoforge:difference", "base": ["minecraft:water", "minecraft:lava"], "subtracted": "minecraft:lava"}, "amount": 100},
+    "output": {"ingredient": {"neoforge:ingredient_type": "neoforge:difference", "base": ["minecraft:water", "minecraft:lava"], "subtracted": "minecraft:lava"}, "amount": 100}
+  },
+  {
+    "name": "intersection",
+    "input": {"ingredient": {"neoforge:ingredient_type": "neoforge:intersection", "children": ["#minecraft:water", "minecraft:water"]}, "amount": 100},
+    "output": {"ingredient": {"neoforge:ingredient_type": "neoforge:intersection", "children": ["#minecraft:water", "minecraft:water"]}, "amount": 100}
+  },
+  {"name": "zero amount", "input": {"ingredient": "minecraft:water", "amount": 0}, "error": true},
+  {"name": "negative amount", "input": {"ingredient": "minecraft:water", "amount": -5}, "error": true},
+  {"name": "empty fluid", "input": {"ingredient": "minecraft:empty", "amount": 1000}, "error": true},
+  {"name": "empty list", "input": {"ingredient": [], "amount": 1000}, "error": true},
+  {"name": "unknown fluid", "input": {"ingredient": "minecraft:does_not_exist", "amount": 1000}, "error": true},
+  {"name": "missing ingredient", "input": {"amount": 1000}, "error": true},
+  {"name": "simple type in map syntax", "input": {"ingredient": {"neoforge:ingredient_type": "neoforge:simple"}, "amount": 1000}, "error": true}
+]

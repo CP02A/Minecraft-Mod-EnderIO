@@ -39,7 +39,7 @@ client handler), `runClientData` (should still write 0 files), and `:endercore-f
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test, before the merge) and passes 9 transfer bridge game tests; built from the unmoved shared sources. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 15 server game tests (transfer bridges, fluids, menus/network versions) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 

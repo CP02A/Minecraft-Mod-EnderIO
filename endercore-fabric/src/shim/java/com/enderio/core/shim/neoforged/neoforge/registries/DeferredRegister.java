@@ -144,6 +144,16 @@ public class DeferredRegister<T> {
         }
     }
 
+    /**
+     * Only for shared code that still calls NeoForge's signature (the deprecated
+     * {@code FluidDeferredRegister#register(IEventBus)}). {@code IEventBus} is a compile stub on Fabric, so this is
+     * never reached; use {@link #register()}.
+     */
+    @Deprecated
+    public void register(com.enderio.core.shim.neoforged.bus.api.IEventBus bus) {
+        register();
+    }
+
     public boolean isRegistered() {
         return registered;
     }
