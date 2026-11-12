@@ -298,7 +298,10 @@ public class CapacitorBankNetwork extends Network<CapacitorBankNetwork, Capacito
     public void init(CapacitorBankNode node) {
         //Change the total capacity to the difference of the stored and the current one.
         totalMaxEnergyStored = Mth.clamp(totalMaxEnergyStored - node.getCapacity() + node.getMaxEnergyStored(),0, Long.MAX_VALUE);
-        positions.add(node.getPos());
+        // A network loaded from saved data already lists all its node positions; do not add them a second time.
+        if (!positions.contains(node.getPos())) {
+            positions.add(node.getPos());
+        }
     }
 
     @Override

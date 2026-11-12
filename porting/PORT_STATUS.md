@@ -409,9 +409,48 @@ are **no longer registered**.
 
 ## World migration (1.21.1 worlds -> 26.3)
 
-Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified so far: endercore unit tests
-(`LegacyDataFixerTests`, run with an ephemeral server) pass; the game tests in `gametests/migration/WorldMigrationTests`
-pass (7/7 in `runGameTestServer`, integration branch). Not yet tried with a real 1.21.1 world.
+Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified: endercore unit tests (`LegacyDataFixerTests`),
+the handcrafted-SNBT game tests in `gametests/migration/WorldMigrationTests`, and **a real 1.21.1 world**
+(`gametests/migration/RealWorldMigrationTests`, both pass in the full `runGameTestServer` suite).
+
+**Real-world fixture.** Produced on the `1.21.1` branch (temporary worktree, nothing committed there) by a throwaway game
+test run with that branch's `runGameTestServer` (no EULA): it built a scene at (1000, 100, 1000), let it tick, and the
+server saved the world. Kept in `src/gametest/resources/enderio_tests/legacy_1_21_1/world/`: the saved data files at
+their 1.21.1 paths (`data/`, `DIM-1/data/`, `DIM1/data/enderio_*.dat`) and the scene's two chunks cut unchanged out of
+`region/r.1.1.mca` (`region/chunk_62_62.nbt`, `chunk_63_62.nbt`, DataVersion 3955). The same scene saved as a
+structure template: `data/enderio_test/structure/legacy_1_21_1_scene.nbt`. Scene: alloy smelter (named iron, named
+enchanted book, `chain`, named/enchanted/damaged sword, capacitor, 12 345 FE, IO config, redstone `never_active`), SAG
+mill, creative power (legacy bare-string redstone attachment), 3 conduit bundles (item+fluid+energy, oak facade,
+redstone-gated extract connections, extract/insert item filters, one with a named enchanted book), chests and fluid
+tanks at the ends, a 2x2 basic capacitor bank multiblock (1.5 M FE, `active_without_signal`, IO push north) and a
+single advanced bank (300 k FE), travel anchors "Home" (icon `chain`), "Base" (hidden), painted anchor, painted
+fence/stairs (paint `chain`)/double slab, chest with a filled soul vial (wolf "Rex", 5 HP), empty vials, a deny-list
+filter with component compare and a sword.
+
+`legacyWorldLoads` replays opening the old world: copies the saved data files to a temp world dir, runs
+`LegacySavedDataMigration.migrate`, reads the moved files with vanilla's `SavedDataStorage`, hands the scene's travel
+targets and capacitor bank networks to the running level, writes the 1.21.1 chunk NBT into the level's `ChunkMap`
+storage and force-loads the chunks (vanilla chunk DataFixer + block entity loading). Checked and **migrated correctly**:
+inventories (names were JSON strings, enchantments had `levels`, `chain` -> `iron_chain`, damage), machine energy, IO
+config, redstone control (machine field, legacy attachment, capacitor bank network), capacitor bank multiblock and
+energy, travel targets (names, icon rename, visibility) in saved data and through the anchor block entities, paint
+(incl. renamed block), conduit bundles/facade/connection configs/filters, conduit networks re-formed and moving items
+(filtered: diamonds only), water and energy end to end, soul vial entity data (re-created as a wolf named "Rex"),
+chest filter entries, version stamp on re-save. `legacyStructureLoads` places the structure template through vanilla's
+structure loader (structure DataFixer) and checks the same block entity data.
+
+Bugs found with the real world:
+- `CapacitorBankNetwork.init` added each node position a second time for networks loaded from saved data (the
+  constructor already lists them): a 4-block bank reported 8 positions after every world load (also on 1.21.1). Fixed.
+
+Found, not migration bugs, left as is:
+- Conduit bundles placed from a structure template get no network nodes (`ConduitBundleBlockEntity` builds them in
+  `setLevel`, before the template data is loaded into the block entity); same on 1.21.1.
+- Capacitor banks never push upwards and energy conduits do not pull, so a bank directly below a conduit cannot feed
+  it (same on 1.21.1).
+- Loading the legacy bare-string `enderio:redstone_control` attachment makes NeoForge log "Failed to deserialize data
+  attachment" (ERROR with stack trace) before our raw-tag migration reads it. Cosmetic; only `CreativePowerBlockEntity`
+  (dev tool) is a legacy machine.
 
 | Format change in the port | Handling |
 | --- | --- |
@@ -431,9 +470,12 @@ Accepted as lost or not handled:
 - Conduits/items of the unported Mekanism/RS modded-conduits modules; the legacy (pre-7.1) conduit bundle format still fails as a whole
   if it contains an unknown conduit.
 - Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
+- A filter ghost stack that still parses as 26.x data keeps 1.21.1-style values (see first item); stacks that fail to
+  parse (e.g. any enchanted item) are upgraded whole, names included (checked in the real-world test).
 
-Remaining: load a real 1.21.1 world with machines, conduits, travel anchors,
-capacitor banks, painted blocks and a filled soul vial.
+Not covered by the real-world test: the nether/end (only empty saved data files there), entities in the entities
+folder, Mekanism/RS conduits, the full-world path through `level.dat`/`DimensionStorageFileFix` (the game test server
+always starts a fresh world, so the chunks and data files are injected into the running level instead).
 
 ## Next steps, in order
 
