@@ -44,6 +44,10 @@ abstract class CheckInjectedInterfacesTask : DefaultTask() {
     @get:Input
     abstract val allowedMembers: ListProperty<String>
 
+    /** See [InjectedInterfaceChecker.checkNestedModJars]. */
+    @get:Input
+    abstract val checkNestedModJars: Property<Boolean>
+
     @get:OutputFile
     abstract val reportFile: RegularFileProperty
 
@@ -51,11 +55,12 @@ abstract class CheckInjectedInterfacesTask : DefaultTask() {
         group = "verification"
         description = "Checks members injected into foreign classes for prefixes and clashes (isolation rule 4)."
         allowedMembers.convention(emptyList())
+        checkNestedModJars.convention(true)
     }
 
     @TaskAction
     fun check() {
-        val checker = InjectedInterfaceChecker(memberPrefix.get(), allowedMembers.get())
+        val checker = InjectedInterfaceChecker(memberPrefix.get(), allowedMembers.get(), checkNestedModJars.get())
         val problems = checker.check(modJars.files.filter { it.isFile }, referenceJars.files.filter { it.isFile })
 
         val report = reportFile.get().asFile

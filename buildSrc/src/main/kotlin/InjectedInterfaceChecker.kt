@@ -37,6 +37,11 @@ import java.util.zip.ZipInputStream
 class InjectedInterfaceChecker(
     val memberPrefix: String,
     val allowedMembers: List<String> = emptyList(),
+    /**
+     * Also check the nested jars of the mod jars as the mod's own. Off when a mod nests another mod that has its own
+     * prefix and check (enderio-fabric nests endercore-fabric; pass that jar as a reference instead).
+     */
+    val checkNestedModJars: Boolean = true,
 ) {
     data class Member(val target: String, val name: String, val descriptor: String, val source: String) {
         val argumentDescriptor: String get() = descriptor.substringBefore(')') + ")"
@@ -51,7 +56,7 @@ class InjectedInterfaceChecker(
     data class Contributions(val methods: List<Member>, val problems: List<Problem>)
 
     fun check(modJars: Collection<File>, referenceJars: Collection<File>): List<Problem> {
-        val own = collect(modJars.map { Archive.read(it) })
+        val own = collect(modJars.map { Archive.read(it) }, checkNestedModJars)
         val reference = collect(referenceJars.map { Archive.read(it) })
         val problems = own.problems.toMutableList()
 
@@ -72,12 +77,12 @@ class InjectedInterfaceChecker(
         return problems.distinct()
     }
 
-    fun collect(archives: List<Archive>): Contributions {
+    fun collect(archives: List<Archive>, nested: Boolean = true): Contributions {
         val classes = archives.flatMap { it.allClasses() }.associateBy { it.name }
         val methods = mutableListOf<Member>()
         val problems = mutableListOf<Problem>()
 
-        for (archive in archives.flatMap { it.withNested() }) {
+        for (archive in if (nested) archives.flatMap { it.withNested() } else archives) {
             val json = archive.fabricModJson() ?: continue
             @Suppress("UNCHECKED_CAST")
             val injected = ((json["custom"] as? Map<String, Any?>)?.get("loom:injected_interfaces") as? Map<String, List<String>>).orEmpty()
