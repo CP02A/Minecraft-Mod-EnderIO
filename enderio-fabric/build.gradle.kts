@@ -490,3 +490,115 @@ tasks.check {
 }
 
 // endregion
+
+// region Integrations (plan section 12, "Integrations")
+// Optional third-party integrations, compiled against the mods' Fabric builds: compileOnly, so never nested and never
+// required (checkJarPackages keeps checking that). Each one only loads when its mod is present:
+//   CC: Tweaked  shared compat.cctweaked, started by EnderIO.init's MOD_INTEGRATIONS (Services.PLATFORM.isModLoaded)
+//   Jade         shared compat.jade, registered through Jade's "jade" entrypoint (fabric.mod.json)
+//   JEI          shared compat.jei, registered through JEI's "jei_mod_plugin" entrypoint; it uses the client screens,
+//                so it is compiled once the client packages are (see jeiCompiled); fluids: jeiSourcePatches
+//   Curios       no Fabric build: compat.curios stays excluded and src/main/java/.../compat/curios/CuriosCompat.java
+//                (same signature) reads the accessory slots of Trinkets Updated through platform.fabric.compat
+//   Almost Unified, FTB Ultimine, LaserIO: no 26.3 build for any loader; excluded (Almost Unified: stand-in in src/stubs)
+// The glue lives in com.enderio.enderio.platform.fabric.compat. Game tests: IntegrationGameTests, run once without the
+// mods (`runGametest`) and once with them (`runGametest -PwithIntegrations`).
+
+dependencies {
+    compileOnly(libs.jeiCommonApi)
+    compileOnly(libs.jeiFabricApi)
+    compileOnly(libs.jadeFabric)
+    compileOnly(libs.ccTweakedCoreApi)
+    compileOnly(libs.ccTweakedFabricApi)
+    compileOnly(libs.trinketsUpdated)
+
+    // Dev runs (game tests, client) with every integration mod. Never part of the jar or the default runs.
+    if (providers.gradleProperty("withIntegrations").isPresent) {
+        localRuntime(libs.jeiFabric)
+        localRuntime(libs.jadeFabric)
+        localRuntime(libs.ccTweakedFabric)
+        localRuntime(libs.trinketsUpdated)
+    }
+}
+
+val integrationPackages = listOf(
+    "com.enderio.enderio.compat.cctweaked",
+    "com.enderio.enderio.compat.jade",
+)
+val jeiPackage = "com.enderio.enderio.compat.jei"
+
+// JEI's compat needs com.enderio.enderio.client (screens, widgets, BlockSceneRenderState). It is compiled as soon as
+// the Fabric build compiles the client packages, i.e. when rewriteSharedNeoForge leaves no client file out.
+val jeiCompiled: Provider<Boolean> = rewriteSharedNeoForge.flatMap { it.excludedFiles }
+    .map { files -> files.none { it.startsWith("com/enderio/enderio/client/") } }
+
+rewriteSharedNeoForge.configure {
+    val withJei = excludedFiles.get().none { it.startsWith("com/enderio/enderio/client/") }
+    excludedPackages.set(excludedSharedPackages - (integrationPackages + (if (withJei) listOf(jeiPackage) else listOf())).toSet())
+}
+
+// JEI on Fabric: the fluid ingredient type is FabricTypes.FLUID_STACK (FluidVariant + droplets) instead of NeoForge's
+// FluidStack (mB). FabricJeiFluids converts Ender IO's (shim) FluidStacks, amounts and tank capacities. Same rules as
+// sharedSourcePatches: each entry must match the shared original, so a change there fails the build.
+val JF = "com.enderio.enderio.platform.fabric.compat.jei.FabricJeiFluids"
+val jeiFluidPatches = listOf(
+    lit("import mezz.jei.api.neoforge.NeoForgeTypes;") to "import mezz.jei.api.fabric.constants.FabricTypes;",
+    "\\.addIngredients\\(NeoForgeTypes\\.FLUID_STACK, (.+)\\)$" to ".addIngredients(FabricTypes.FLUID_STACK, $JF.of(\$1))",
+    "\\.setFluidRenderer\\(([\\w.]+), " to ".setFluidRenderer($JF.droplets(\$1), ",
+)
+val jeiSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
+    "com/enderio/enderio/compat/jei/category/VATCategory.java" to jeiFluidPatches + listOf(
+        lit(".addFluidStack(recipe.value().output().getFluid(), (long) (recipe.value().output().getAmount()))") to
+            ".addFluidStack(recipe.value().output().getFluid(), $JF.droplets(recipe.value().output().getAmount()))",
+    ),
+    "com/enderio/enderio/compat/jei/category/TankCategory.java" to jeiFluidPatches,
+    "com/enderio/enderio/compat/jei/category/SoulEngineCategory.java" to jeiFluidPatches,
+    "com/enderio/enderio/compat/jei/category/WeatherChangeCategory.java" to listOf(
+        jeiFluidPatches[2],
+        lit(".addFluidStack(recipe.value().fluid().getFluid(), recipe.value().fluid().getAmount())") to
+            ".addFluidStack(recipe.value().fluid().getFluid(), $JF.droplets(recipe.value().fluid().getAmount()))",
+    ),
+    "com/enderio/enderio/compat/jei/FilterGhostIngredientHandler.java" to listOf(
+        jeiFluidPatches[0],
+        lit("ingredient.getType() == NeoForgeTypes.FLUID_STACK") to "ingredient.getType() == FabricTypes.FLUID_STACK",
+        lit("(FluidStack) ingredient") to "$JF.toFluidStack(ingredient)",
+    ),
+)
+
+tasks.named<Sync>("patchSharedSources") {
+    inputs.property("jeiPatches", jeiSourcePatches.toString())
+    val patches = jeiSourcePatches
+    doLast {
+        val problems = mutableListOf<String>()
+        for ((file, list) in patches) {
+            // The copy, after sharedSourcePatches.
+            val target = File(destinationDir, file)
+            var text = target.takeIf { it.isFile }?.readText() ?: ""
+            for ((regex, replacement) in list) {
+                val pattern = Regex(regex, RegexOption.MULTILINE)
+                if (!pattern.containsMatchIn(text)) {
+                    problems += "$file: $regex"
+                }
+                text = pattern.replace(text, replacement)
+            }
+            if (target.isFile) {
+                target.writeText(text)
+            }
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException("enderio-fabric JEI source patches that no longer match (the shared code changed; " +
+                "update or remove them in jeiSourcePatches):\n" + problems.joinToString("\n") { "  $it" })
+        }
+    }
+}
+
+// The jei_mod_plugin entrypoint (one line of fabric.mod.json) only ships when compat.jei is compiled.
+tasks.processResources {
+    inputs.property("jeiCompiled", jeiCompiled)
+    val withJei = jeiCompiled
+    filesMatching("fabric.mod.json") {
+        filter { line -> if (!withJei.get() && line.contains("\"jei_mod_plugin\"")) "" else line }
+    }
+}
+
+// endregion
