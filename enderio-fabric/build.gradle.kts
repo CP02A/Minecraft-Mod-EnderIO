@@ -309,6 +309,85 @@ loom {
     }
 }
 
+// region Shared game tests
+
+// Ender IO's NeoForge game tests (enderio/src/gametest) run on Fabric from the same sources: they are copied, NeoForge's
+// testframework is rewritten to a small Fabric version of the parts they use (src/gametest/java, package
+// com.enderio.enderio.fabric.gametest.testframework), allow-listed NeoForge names go to the shim as for main, and one
+// Fabric test class per shared test class is generated (fabric.gametest.shared). Runtime: fabric.gametest.SharedGameTests.
+val sharedGametestDir = sharedProjectDir.dir("src/gametest/java")
+
+// Left out (each needs a reason):
+val excludedSharedGametests = listOf(
+    // The NeoForge test mod (testframework setup); Fabric: src/gametest/java/.../gametests/EnderIOTests.java.
+    "com/enderio/enderio/gametests/EnderIOTests.java",
+    // Tests of the NeoForge transfer adapters (NeoForge's ResourceHandler/EnergyHandler API). The Fabric bridges have
+    // their own tests (TransferInteropGameTests).
+    "com/enderio/enderio/gametests/transfer/**",
+)
+
+// Test-only rewrites of NeoForge calls (the shipped code has none, see sharedSourcePatches).
+val sharedGametestRewrites = listOf(
+    "net.neoforged.testframework." to "com.enderio.enderio.fabric.gametest.testframework.",
+    // ConduitBreakTests: a fake player that aims at one conduit; Fabric API's FakePlayer has the same constructor.
+    "net.neoforged.neoforge.common.util.FakePlayer" to "net.fabricmc.fabric.api.entity.FakePlayer",
+    // ConduitBreakTests: NeoForge's IBlockStateExtension#onDestroyedByPlayer -> the Fabric glue's dispatch.
+    "state.onDestroyedByPlayer(helper.getLevel(), " to
+        "com.enderio.enderio.platform.fabric.FabricExtensions.destroyedByPlayer(state, helper.getLevel(), ",
+)
+
+val copySharedGametests = tasks.register<Sync>("copySharedGametests") {
+    description = "Copies enderio's shared game tests and rewrites NeoForge's testframework to the Fabric one."
+    from(sharedGametestDir) {
+        exclude(excludedSharedGametests)
+    }
+    into(layout.buildDirectory.dir("tmp/copySharedGametests"))
+    val rewrites = sharedGametestRewrites
+    inputs.property("rewrites", rewrites.toString())
+    filter { line -> rewrites.fold(line) { text, (from, to) -> text.replace(from, to) } }
+}
+
+val rewriteSharedGametests = tasks.register<RewriteShimImportsTask>("rewriteSharedGametests") {
+    description = "Rewrites allow-listed NeoForge references in the shared game tests to the shim."
+    sourceDirs.from(copySharedGametests.map { it.destinationDir })
+    toPrefix.set(ShimAllowList.SHIM_PREFIX)
+    shimmed.set(ShimAllowList.SHIMMED)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
+    outputDir.set(layout.buildDirectory.dir("generated/sharedGametests/java"))
+    reportFile.set(layout.buildDirectory.file("reports/rewriteSharedGametests/neoforge.txt"))
+}
+
+val generateSharedGametestBridges = tasks.register<GenerateSharedGametestBridgesTask>("generateSharedGametestBridges") {
+    description = "Generates a Fabric game test class for each shared game test class."
+    sourceDir.set(rewriteSharedGametests.flatMap { it.outputDir })
+    bridgePackage.set("com.enderio.enderio.fabric.gametest.shared")
+    runnerClass.set("com.enderio.enderio.fabric.gametest.SharedGameTests")
+    modId.set("enderio_fabric_gametest")
+    outputDir.set(layout.buildDirectory.dir("generated/sharedGametestBridges/java"))
+    entrypointsFile.set(layout.buildDirectory.file("generated/sharedGametestBridges/entrypoints.txt"))
+}
+
+sourceSets.named("gametest") {
+    java.srcDir(rewriteSharedGametests.flatMap { it.outputDir })
+    java.srcDir(generateSharedGametestBridges.flatMap { it.outputDir })
+}
+
+tasks.named<ProcessResources>("processGametestResources") {
+    // Test data of the shared game tests (recipes, tags, the legacy world and structure).
+    from(sharedProjectDir.dir("src/gametest/resources")) {
+        exclude("META-INF/neoforge.mods.toml")
+    }
+    // The generated test classes are fabric-gametest entrypoints.
+    val entrypoints = generateSharedGametestBridges.flatMap { it.entrypointsFile }
+    inputs.file(entrypoints)
+    filesMatching("fabric.mod.json") {
+        val classes = entrypoints.get().asFile.readLines().filter { it.isNotBlank() }
+        expand("shared_entrypoints" to classes.joinToString("") { ",\n      \"$it\"" })
+    }
+}
+
+// endregion
+
 // region Isolation checks (docs/Isolation-rules.md)
 
 // Rule 8: only classes in com.enderio.enderio (relocated GraphLib included); endercore-fabric may be nested (it nests

@@ -1,6 +1,6 @@
 package com.enderio.enderio.gametests.migration;
 
-import com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters;
+import com.enderio.core.platform.Services;
 import com.enderio.core.common.util.EntityNBT;
 import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.enderio.api.EnderIORegistries;
@@ -58,7 +58,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -156,7 +155,7 @@ public class RealWorldMigrationTests {
                 // hand it to the SAG mill at the other end.
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    var conduitEnergy = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, at.apply(BUNDLE_0), Direction.DOWN));
+                    var conduitEnergy = Services.TRANSFER.findEnergy(level, at.apply(BUNDLE_0), Direction.DOWN);
                     helper.assertTrue(conduitEnergy != null, "energy conduit exposes energy");
                     pushed[0] = conduitEnergy.receiveEnergy(1_000, false);
                 })
@@ -183,7 +182,7 @@ public class RealWorldMigrationTests {
             .thenExecute(() -> level.setBlockAndUpdate(at.apply(REDSTONE), Blocks.REDSTONE_BLOCK.defaultBlockState()))
             .thenIdle(5)
             .thenExecute(() -> {
-                var conduitEnergy = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, at.apply(BUNDLE_0), Direction.DOWN));
+                var conduitEnergy = Services.TRANSFER.findEnergy(level, at.apply(BUNDLE_0), Direction.DOWN);
                 helper.assertTrue(conduitEnergy != null, "energy conduit exposes energy");
                 pushed[0] = conduitEnergy.receiveEnergy(1_000, false);
             })
@@ -219,7 +218,7 @@ public class RealWorldMigrationTests {
             helper.assertTrue(Files.isRegularFile(world.resolve("dimensions/minecraft/the_end/data/enderio/capacitor_bank_network.dat")),
                 "end capacitor bank networks moved");
 
-            var storage = new SavedDataStorage(level, world.resolve("dimensions/minecraft/overworld/data"),
+            var storage = new SavedDataStorage(world.resolve("dimensions/minecraft/overworld/data"),
                 level.getServer().getFixerUpper(), level.registryAccess());
             var travelData = Objects.requireNonNull(storage.get(TravelTargetSavedData.TYPE), "travel data loads");
             var bankData = Objects.requireNonNull(storage.get(CapacitorBankSavedData.TYPE), "capacitor bank data loads");
@@ -570,12 +569,12 @@ public class RealWorldMigrationTests {
     }
 
     private static int energy(ServerLevel level, BlockPos pos) {
-        var storage = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, null));
+        var storage = Services.TRANSFER.findEnergy(level, pos, null);
         return storage == null ? -1 : storage.getEnergyStored();
     }
 
     private static int fluid(ServerLevel level, BlockPos pos) {
-        var handler = NeoForgeTransferAdapters.wrapFluids(level.getCapability(Capabilities.Fluid.BLOCK, pos, null));
+        var handler = Services.TRANSFER.findFluids(level, pos, null);
         return handler == null ? -1 : handler.drain(new FluidStack(Fluids.WATER, Integer.MAX_VALUE),
             com.enderio.core.common.transfer.IFluidHandler.FluidAction.SIMULATE).getAmount();
     }

@@ -11,14 +11,14 @@
       "com.enderio.enderio.fabric.gametest.EnderIOFabricGameTestMod"
     ],
     "fabric-gametest": [
-      "com.enderio.enderio.fabric.gametest.MachineGameTests",
-      "com.enderio.enderio.fabric.gametest.CapacitorBankGameTests",
-      "com.enderio.enderio.fabric.gametest.ConduitGameTests",
       "com.enderio.enderio.fabric.gametest.TransferInteropGameTests",
       "com.enderio.enderio.fabric.gametest.RegistryNamespaceGameTests",
-      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests"
+      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests"${shared_entrypoints}
     ]
   },
+  "mixins": [
+    "enderio_fabric_gametest.mixins.json"
+  ],
   "depends": {
     "enderio": "*",
     "team_reborn_energy": "*",
