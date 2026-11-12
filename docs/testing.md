@@ -8,8 +8,12 @@
 | Client screenshot tests | `enderio/src/screenshotTest` | `./gradlew :enderio:runClientScreenshotTests` | a GPU / display |
 | Screenshot check unit tests | `enderio/src/screenshotCheckTest` | `./gradlew :enderio:screenshotCheckTest` | nothing |
 | Jar package check | `buildSrc/.../CheckJarPackagesTask.kt` | `./gradlew checkJarPackages` | a built jar |
+| buildSrc tests | `buildSrc/src/test` | `./gradlew -p buildSrc test` | nothing |
+| Fabric server game tests | `endercore-fabric/src/gametest` | `./gradlew :endercore-fabric:runGametest` | nothing (headless) |
+| Fabric client game tests | `endercore-fabric/src/clientGametest` | `./gradlew :endercore-fabric:runClientGametest` | a GPU / display |
 
-`./gradlew check` runs the unit tests, the screenshot check unit tests and the jar package check.
+`./gradlew check` runs the unit tests, the screenshot check unit tests and the jar package check. All of these run on
+CI, see [CI](#ci).
 
 ## Server game tests
 
@@ -149,8 +153,25 @@ well under the 2 % threshold.
 
 ### Running on CI
 
-The client needs OpenGL. On Linux CI it can run under `xvfb-run` with Mesa (llvmpipe); software rendering looks a
-little different, so references for CI should be generated on CI. Not wired into the workflows yet.
+The `client-tests` job (see [CI](#ci)) runs the screenshot tests on an Xvfb display with Mesa's software renderer
+(llvmpipe). Software rendering looks a little different from a GPU, so references for CI should be generated on CI:
+run the workflow by hand ("Run workflow" on "Game and Unit Tests") with `update_screenshot_references`, download the
+`screenshot-references` artifact, check every image by eye and commit it to
+`enderio/src/screenshotTest/resources/references`. Until CI references are committed the job is
+`continue-on-error` (it reports, but does not block a merge). If GPU and llvmpipe images differ by more than the 2 %
+threshold, the committed references should be the CI ones; local GPU runs then report mismatches and are checked by
+eye.
+
+OpenGL on CI: Minecraft 26.3 renders through its RenderPearl backend. With the default setting it tries **OpenGL
+first** and falls back to Vulkan only if OpenGL fails (`PreferredGraphicsApi#getBackendsToTry`). The OpenGL backend
+(`GlBackend`/`GlDevice`) asks SDL3 for an **OpenGL 3.3 core, forward-compatible** context and refuses anything lower
+("Failed to create OpenGL 3.3 context"); the Vulkan backend needs Vulkan 1.2. Mesa's llvmpipe has offered OpenGL 4.5
+core since Mesa 20.3, and every `ubuntu-latest` image has a newer Mesa (Ubuntu 24.04: Mesa 24.x/25.x), so llvmpipe is
+enough and no Vulkan driver (lavapipe) is needed. Optional extensions Minecraft uses when present
+(`GL_ARB_clip_control`, `GL_ARB_buffer_storage`, direct state access, `GL_ARB_separate_shader_objects` in NeoForge's
+shaders) are all in llvmpipe. The job prints `glxinfo -B` so the renderer and version are in the log. Two details that
+matter: Xvfb needs a 24-bit screen (`-screen 0 1280x1024x24`; the default 8-bit screen has no visual for a core
+context), and Minecraft creates its window through SDL3, so the job sets `SDL_VIDEO_DRIVER=x11`.
 
 ## Isolation checks (Fabric port)
 
@@ -187,3 +208,30 @@ screenshots). The Fabric side then needs only a small adapter:
   `ScreenshotRecorder.record`, so the same checks, reports and `checkScreenshots` apply.
 
 The scenarios, `Scene`, `Shots`, the checks and `ScreenshotTestRunner` stay shared; only `neoforge/` is loader specific.
+
+## CI
+
+GitHub Actions, `.github/workflows`. All jobs run on `ubuntu-latest` with Temurin JDK 25 and
+`gradle/actions/setup-gradle` (Gradle user home and build cache; pushes to version branches write the cache, pull
+requests only read it).
+
+`verify.yml` ("Game and Unit Tests") runs on pushes to and pull requests against the version branches (`1.21.1`,
+`26.3`, `26.1-snapshot-1`, ...; not `port/26.3`), and by hand ("Run workflow"):
+
+| Job | Runs | Artifacts |
+| --- | --- | --- |
+| `build` | `./gradlew build` (unit tests of every project, `checkJarPackages`, `checkInjectedInterfaces`, `checkSharedSources`, `screenshotCheckTest`), then `./gradlew -p buildSrc test` | `test-results-build` |
+| `neoforge-gametests` (matrix) | `:enderio:runGameTestServer` (addon loaded, no AE2), the same with `-PgametestWithAe2`, `:enderio-modded-conduits:runGameTestServer` | `test-results-gametests-<variant>` |
+| `fabric-gametests` | `:endercore-fabric:runGametest`; `:enderio-fabric:runGametest` once that task exists (skipped with a notice until then) | `test-results-gametests-fabric` |
+| `client-tests` | Xvfb + llvmpipe (see "Running on CI" above): `:enderio:runClientScreenshotTests` (with `checkScreenshots`), `:endercore-fabric:runClientGametest`, `:enderio-fabric:runClientGametest` once it exists. `continue-on-error` until CI references are committed. | `test-results-client`; on failure `screenshots` (`enderio/build/screenshots` incl. `diff/`, `report.txt`, `result.txt`, game logs, Fabric client game test screenshots and logs); with `update_screenshot_references` also `screenshot-references` |
+
+`test-report.yml` ("Test Report") runs after each `verify.yml` run and publishes every `test-results-*` artifact as a
+check run named "Test Results (<job>)" (`dorny/test-reporter`, JUnit XML). It is a separate workflow so it gets a
+token with write access for pull requests from forks.
+
+Other workflows: `nightly.yml` builds every push to a version branch and uploads the NeoForge jars
+(`nightly-build`), `release.yml` builds and publishes to the Rover656 Maven, GitHub Releases, CurseForge and Modrinth when a GitHub
+release is published, `codeql.yml` runs CodeQL. None of them publishes the Fabric jar yet.
+
+Run the same locally with `./gradlew build`, `./gradlew -p buildSrc test` and the run tasks above. On Linux without a
+display: `xvfb-run -s "-screen 0 1280x1024x24" ./gradlew :enderio:runClientScreenshotTests`.
