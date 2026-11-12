@@ -23,6 +23,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -328,15 +330,43 @@ public class EnderBlockEntity extends BlockEntity {
 
     @Override
     protected final void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        loadAdditional(upgradeLegacyData(readAsTag(input)), input.lookup());
+        CompoundTag tag = readAsTag(input);
+        super.loadAdditional(withoutLegacyAttachments(input, tag));
+        loadAdditional(upgradeLegacyData(tag), input.lookup());
     }
 
-    // Keys at the root of a block entity tag that belong to vanilla/NeoForge, not to us.
     // "neoforge:attachments" is NeoForge's AttachmentHolder.ATTACHMENTS_NBT_KEY, spelled out so shared code does not
     // reference NeoForge (checkSharedSources). On other loaders the key is simply absent.
+    private static final String NEOFORGE_ATTACHMENTS_KEY = "neoforge:attachments";
+
+    // Keys at the root of a block entity tag that belong to vanilla/NeoForge, not to us.
     private static final Set<String> VANILLA_ROOT_KEYS = Set.of("id", "x", "y", "z", "components",
-        "neoforge:attachments");
+        NEOFORGE_ATTACHMENTS_KEY);
+
+    /**
+     * NeoForge 26.x reads every attachment as a child compound. 1.21.1 could save an attachment as a bare value (Ender
+     * IO's {@code enderio:redstone_control} was a string), which NeoForge cannot read: it skips it and logs an error with
+     * a stack trace. Hide such values from the loader; subclasses still get them in the raw tag and migrate them.
+     */
+    private static ValueInput withoutLegacyAttachments(ValueInput input, CompoundTag tag) {
+        if (!(tag.get(NEOFORGE_ATTACHMENTS_KEY) instanceof CompoundTag attachments)) {
+            return input;
+        }
+
+        List<String> legacyKeys = attachments.entrySet().stream()
+            .filter(entry -> !(entry.getValue() instanceof CompoundTag))
+            .map(Map.Entry::getKey)
+            .toList();
+        if (legacyKeys.isEmpty()) {
+            return input;
+        }
+
+        CompoundTag filteredAttachments = attachments.copy();
+        legacyKeys.forEach(filteredAttachments::remove);
+        CompoundTag filtered = tag.copy();
+        filtered.put(NEOFORGE_ATTACHMENTS_KEY, filteredAttachments);
+        return TagValueInput.create(ProblemReporter.DISCARDING, input.lookup(), filtered);
+    }
 
     /**
      * Vanilla's DataFixer does not know Ender IO block entities, so item stacks in our NBT (inventories, filters,
