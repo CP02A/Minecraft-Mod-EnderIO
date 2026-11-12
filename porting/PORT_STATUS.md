@@ -40,6 +40,15 @@ client handler; pass 2 changed the data map lookups in `TooltipHandler` and the 
 `runClientData` (should still write 0 files; pass 2 moved chest loot injections to `init.EIOChestLoot`),
 `:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest` (never run).
 
+**enderio client decoupling pass** (branch `worktree-agent-a573d34d44ad7ed73`, plan section 10.2, not merged yet):
+client registrations and client event subscribers go through `ClientServices.CLIENT` (`EnderIOClient.init()`, called
+by `platform.neoforge.client.NeoForgeEnderIOClient`), model data through `EnderModelData` (+ NeoForge
+`ModelDataBlockEntityMixin`), level-aware models implement `LevelAwareBlockStateModel`, quads are built through
+`ClientServices`, and the three client API events use `LISTENERS`. shimReport 123/52 -> 25/19 (client 85 -> 6, all
+fluids). `build`, 778 enderio + 73 endercore unit tests and 81/81 game tests pass. **Rendering is unverified**: run
+`./gradlew :enderio:runClientScreenshotTests` (41 scenarios) and `runClientData` (0 files) before relying on it;
+the risk list is in plan section 10.2.
+
 | Module | State |
 | --- | --- |
 | `endercore` | Builds; unit tests pass. |

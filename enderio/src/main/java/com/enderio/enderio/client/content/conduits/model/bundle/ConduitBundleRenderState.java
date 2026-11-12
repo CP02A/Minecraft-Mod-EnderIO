@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 public class ConduitBundleRenderState {
-    public static final ModelProperty<ConduitBundleRenderState> PROPERTY = new ModelProperty<>();
+    public static final EnderModelProperty<ConduitBundleRenderState> PROPERTY = new EnderModelProperty<>("conduit_bundle_render_state");
 
     private Direction.Axis mainAxis;
     private List<Holder<Conduit<?, ?>>> conduits;

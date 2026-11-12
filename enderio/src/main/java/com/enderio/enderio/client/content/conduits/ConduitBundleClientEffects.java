@@ -5,7 +5,6 @@ import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.client.content.conduits.model.facades.ClientFacadeVisibility;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -13,17 +12,18 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 
-public class ConduitBundleExtension implements IClientBlockExtensions {
+/**
+ * Hit and break effects of the conduit bundle block: particles of the conduit that was hit, and the facade's sounds.
+ * Loader hooks: NeoForge {@code IClientBlockExtensions} ({@code platform.neoforge.client.NeoForgeEnderIOClient}).
+ * Each method returns true if it replaced the vanilla effect.
+ */
+public final class ConduitBundleClientEffects {
 
-    public static final ConduitBundleExtension INSTANCE = new ConduitBundleExtension();
-
-    private ConduitBundleExtension() {
+    private ConduitBundleClientEffects() {
     }
 
-    @Override
-    public boolean addHitEffects(BlockState state, Level level, BlockPos pos, Direction face, ParticleEngine manager) {
+    public static boolean addHitEffects(BlockState state, Level level, BlockPos pos, Direction face) {
         // The hit position is no longer passed in; use the client's current hit result.
         HitResult target = Minecraft.getInstance().hitResult;
         if (!(target instanceof BlockHitResult blockHitResult) || !blockHitResult.getBlockPos().equals(pos)) {
@@ -47,8 +47,7 @@ public class ConduitBundleExtension implements IClientBlockExtensions {
         return false;
     }
 
-    @Override
-    public boolean addDestroyEffects(BlockState state, Level level, BlockPos pos, ParticleEngine manager) {
+    public static boolean addDestroyEffects(BlockState state, Level level, BlockPos pos) {
         // Use vanilla particles if we have a visible facade.
         // Conduit break particles are handled by the BE.
         if (level.getBlockEntity(pos) instanceof ConduitBundle conduitBundle) {
@@ -59,8 +58,7 @@ public class ConduitBundleExtension implements IClientBlockExtensions {
         return false;
     }
 
-    @Override
-    public boolean playBreakSound(BlockState state, Level level, BlockPos pos) {
+    public static boolean playBreakSound(BlockState state, Level level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity conduitBundle) {
             // Get default conduit sound
             var player = Minecraft.getInstance().player;

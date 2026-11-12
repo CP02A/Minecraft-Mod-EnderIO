@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.travel.travel_anchor;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.content.paint.PaintUtils;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.content.paint.block.entity.SinglePaintedBlockEntity;
@@ -14,7 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
-import net.neoforged.neoforge.model.data.ModelData;
+import com.enderio.core.platform.EnderModelData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -42,8 +43,8 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
 
     @SuppressWarnings("DataFlowIssue")
     @Override
-    public ModelData getModelData() {
-        return ModelData.builder().with(SinglePaintedBlockEntity.PAINT, paint).build();
+    public EnderModelData getEnderModelData() {
+        return EnderModelData.builder().with(SinglePaintedBlockEntity.PAINT, paint).build();
     }
 
     @Nullable
@@ -58,7 +59,7 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
         // Loads the packet through loadAdditional, which reads the paint.
         super.onDataPacket(net, input);
         if (oldPaint != paint) {
-            requestModelDataUpdate();
+            Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
             if (level != null) {
                 level.setBlock(getBlockPos(), level.getBlockState(getBlockPos()), 9);
             }
@@ -84,7 +85,7 @@ public class PaintedTravelAnchorBlockEntity extends TravelAnchorBlockEntity impl
             paint = PaintUtils.getBlockFromRL(tag.getStringOr(EIONBTKeys.PAINT, ""));
             if (level != null) {
                 if (level.isClientSide()) {
-                    requestModelDataUpdate();
+                    Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
                     level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(),
                             Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);
                 }

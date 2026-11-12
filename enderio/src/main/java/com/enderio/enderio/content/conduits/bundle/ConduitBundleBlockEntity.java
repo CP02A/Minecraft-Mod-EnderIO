@@ -78,7 +78,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.model.data.ModelData;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.EnderModelDataProvider;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import com.mojang.logging.LogUtils;
@@ -99,7 +100,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public final class ConduitBundleBlockEntity extends EnderBlockEntity
-        implements ConduitBundle, Wrenchable, ConduitMenu.ConnectionAccessor, IConduitNodeAttachment, Clearable {
+        implements ConduitBundle, Wrenchable, ConduitMenu.ConnectionAccessor, IConduitNodeAttachment, Clearable, EnderModelDataProvider {
 
     public static final int MAX_CONDUITS = 9;
 
@@ -273,7 +274,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
     @UseOnly(LogicalSide.CLIENT)
     public void updateModel() {
-        requestModelDataUpdate();
+        Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         }
@@ -294,8 +295,8 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    public ModelData getModelData() {
-        return ModelData.builder().with(ConduitBundleRenderState.PROPERTY, ConduitBundleRenderState.of(this)).build();
+    public EnderModelData getEnderModelData() {
+        return EnderModelData.builder().with(ConduitBundleRenderState.PROPERTY, ConduitBundleRenderState.of(this)).build();
     }
 
     // endregion

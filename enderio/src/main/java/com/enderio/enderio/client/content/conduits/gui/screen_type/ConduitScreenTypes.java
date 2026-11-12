@@ -7,7 +7,6 @@ import com.enderio.enderio.api.conduits.connection.config.ConnectionConfig;
 import com.enderio.enderio.api.conduits.screen.ConduitScreenType;
 import com.enderio.enderio.api.conduits.screen.RegisterConduitScreenTypesEvent;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.ModLoader;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -17,8 +16,7 @@ public class ConduitScreenTypes {
 
     @UseOnly(LogicalSide.CLIENT)
     public static void init() {
-        var event = new RegisterConduitScreenTypesEvent();
-        ModLoader.postEvent(event);
+        var event = RegisterConduitScreenTypesEvent.LISTENERS.post(new RegisterConduitScreenTypesEvent());
         SCREEN_TYPES = Map.copyOf(event.getScreenTypes());
     }
 

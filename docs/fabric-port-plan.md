@@ -297,7 +297,7 @@ inside the FML module layer. Signatures use only vanilla, Ender IO and shim-allo
 | `Services.DATA_MAPS` (`PlatformDataMaps`, `DataMapSpec`, `EnderDataMap`) | data maps in NeoForge's file format (`data/<ns>/data_maps/<registry>/<name>.json`): `register(spec)` (codec, optional sync codec, targeted removers), `get(holder)`, `all(registry)` | `DataMapType`/`AdvancedDataMapType` + `RegisterDataMapTypesEvent`; `NeoForgePlatformDataMaps.type(map)` for datagen |
 | `Services.GAMEPLAY` (`PlatformGameplay`) | `createFakePlayer(level, profile)`, `isSpecialPlantable(item)`, `finalizeSpawnerSpawn(mob, level, difficulty, reason, spawner, finalize)` | `FakePlayer`, `SpecialPlantable`, `EventHooks.finalizeMobSpawnSpawner`/`finalizeMobSpawn` |
 | `Services.REGISTRIES` (`PlatformRegistries`) | `createRegistry(key, sync)` for custom static registries | `RegistryBuilder` (the entry point still registers them in `NewRegistryEvent`) |
-| `ClientServices.CLIENT` (`PlatformClient`) | client setup, client tick, block entity and entity renderers, key mappings, menu screens, block state model types, item model types, special model renderers, fluid models, item decorators (`ItemDecorator`) | mod-bus client events; block state models are plain vanilla `BlockStateModel.Unbaked`s, wrapped as `CustomUnbakedBlockStateModel` by `BlockStateModelAdapter` |
+| `ClientServices.CLIENT` (`PlatformClient`) | client setup, client tick, block entity and entity renderers, key mappings (and categories), menu screens, block state model types, item model types, special model renderers, fluid models, item decorators (`ItemDecorator`); since the client pass (10.2): model data (`EnderModelData`), standalone models, quad copy/create, tooltip components, block tints, player render layers, avatar render state modifiers, particles, picture-in-picture renderers, model layers, skull models, HUD layers (`HudLayer`), level and block outline renderers, mouse scroll, movement input, item tooltips | mod-bus client events (replayed by `NeoForgeClientModBusHooks`) and game-bus listeners; block state models are plain vanilla `BlockStateModel.Unbaked`s, wrapped as `CustomUnbakedBlockStateModel` by `BlockStateModelAdapter` (one per codec; `NeoForgeBlockStateModels.wrap` for datagen); level-aware models implement `LevelAwareBlockStateModel` |
 
 Rules for using them:
 
@@ -308,8 +308,8 @@ Rules for using them:
 - Covered since the endercore pass (section 9): Ender IO's own capabilities (`Services.LOOKUPS`; Fabric
   `BlockApiLookup`/`ItemApiLookup`), item fluid handlers with filters (`exposeItemFluids(..., Predicate, ...)`),
   capability caches (`cache*`, `BlockLookup#createCache`) and block entity hooks (`EnderBlockEntity#onLoad`,
-  `onChunkUnloaded`, `onDataPacket`, `handleUpdateTag`). Still open: entity capabilities, `getModelData`/
-  `requestModelDataUpdate` called directly from enderio (client rewrite), proxyable capabilities
+  `onChunkUnloaded`, `onDataPacket`, `handleUpdateTag`). Still open: entity capabilities, ~~`getModelData`/
+  `requestModelDataUpdate` called directly from enderio~~ (done in 10.2: `EnderModelData`), proxyable capabilities
   (`RegisterCapabilitiesEvent#setProxyable`, NeoForge only, stays in enderio's NeoForge code), and fluids
   (`FluidType`, `BaseFlowingFluid`; phase 3c). Gameplay events (block break, interaction, teleport, spawn, ...) move
   to hook classes per area (phase 3a), not into `PlatformEvents`.
@@ -626,12 +626,8 @@ Remaining non-client references (38 in 24 files), by area, with the planned appr
 
 - **Custom ingredients** (`ICustomIngredient`/`IngredientType`: `ConduitIngredient`, three soul binding ingredients,
   `EIOIngredientTypes`; 11): platform ingredient registration (phase 3c, with the fluid ingredient work).
-- **Client-consumed API events** (`RegisterConduitScreenTypesEvent`, `RegisterConduitModelModifiersEvent`,
-  `RegisterTravelRenderersEvent`; 6): same as farm tasks (`ApiEventListeners`), but their posters and listeners are in
-  `client` (`ConduitScreenTypes`, `ConduitModelModifiers`, `TravelTargetRendering`, `EnderIOClient`), so they move
-  with the client rewrite.
-- **`ModelData`/`ModelProperty`** in block entities (machines, painted blocks, capacitor bank, conduit bundle; 14):
-  follows the client rewrite (`EnderBlockEntity` model data hook).
+- ~~**Client-consumed API events**~~ (6) and ~~**`ModelData`/`ModelProperty`**~~ (14): done in the client pass
+  (10.2).
 - **`MutableDataComponentHolder`** (soul binding API; 3): not a value type (NeoForge injects it into `ItemStack`), so
   not an allow-list entry. Replace with an Ender IO component accessor interface over `ItemStack`/`DataComponentGetter`.
 - **Fluids** (`FireWaterFluid`; 2): `FluidProperties` + platform fluid factory (fluids work in progress elsewhere).
@@ -645,6 +641,108 @@ Remaining non-client references (38 in 24 files), by area, with the planned appr
 
 Not touched: `client` packages, except mechanical call-site updates the API changes required (`TooltipHandler`:
 `GrindingBallData.DATA_MAP_TYPE.get(...)`), and `compat/jei` (`SagMillCategory`, `VATCategory`: data map lookups).
+
+### 10.2 Client pass (2026-11-12): client registrations, client hooks, model data, block state models
+
+Result: `:enderio:shimReport` **123 references in 52 files to 25 in 19**; client code (`client` packages, plus the
+client-consumed API events and the model data in block entities) **85 to 6** (the 6 left are
+`IClientFluidTypeExtensions`, fluids work); non-client **38 in 24 to 19 in 13**. endercore's shared code gained no
+NeoForge references (`checkSharedSources` passes; 6 in 5 files after the Fabric fluids merge). All 81 game tests, 778
+enderio and 73 endercore unit tests pass; `build` (all source sets incl. datagen and `endercore-fabric`) passes.
+**No client was launched** (machine needed elsewhere): the screenshot run
+(`./gradlew :enderio:runClientScreenshotTests`, 41 scenarios) and `runClientData` (should still write 0 files) are
+pending, see the risk list below.
+
+| Area | Before (shared) | After |
+| --- | --- | --- |
+| Client entry point | `@Mod(dist = CLIENT)` + `@EventBusSubscriber` on `EnderIOClient` | shared `EnderIOClient.init()`, called by `platform.neoforge.client.NeoForgeEnderIOClient.init` from `NeoForgeEnderIO` on the physical client, right after `EnderIO.init` (no second `@Mod` class, so construction order is fixed) |
+| Registrations | mod-bus events in `EnderIOClient` | `ClientServices.CLIENT` (screens, BERs, entity renderers, block tints, standalone models, item decorators, player render layer, avatar render state modifier, particle provider and group, block state/item/special model types, fluid models, model layer, skull model, HUD layer, tooltip components, key mappings and category) |
+| Client event subscribers | `@EventBusSubscriber` in `KeymapHandler`, `TooltipHandler`, `TravelTargetRendering`, `TravelParticleHandler`, `TravelClientEventHandler`, `ConduitHighlightEvent`, `ConduitProbeScrollListener`, `ConduitAdditionalModels`, `ClientFacadeVisibility` | a static `register()` each, called from `EnderIOClient.init()`, using `ClientServices.CLIENT` (client tick, item tooltip, level renderer, block outline renderer, mouse scroll, movement input, standalone models) or `Services.EVENTS.onPlayerTick` |
+| Travel right clicks | `PlayerInteractEvent.RightClick*` subscribers | shared hooks `TravelClientEventHandler.emptyClick/blockOrItemClick`, called from `platform.neoforge.client.NeoForgeEnderIOClientEvents` (moved from `platform.neoforge`; still physical client only, so they also run for the integrated server's events, as before) |
+| Conduit bundle client extension | `ConduitBundleExtension implements IClientBlockExtensions` | shared `ConduitBundleClientEffects` (hit/destroy particles, break sound); the `IClientBlockExtensions` adapter is in `NeoForgeEnderIOClient` |
+| Client API events | `RegisterConduitScreenTypesEvent`, `RegisterConduitModelModifiersEvent`, `RegisterTravelRenderersEvent` extend `Event implements IModBusEvent`, `ModLoader.postEvent` | plain classes with `LISTENERS` (`ApiEventListeners`, as `RegisterFarmTasksEvent`), posted at the same points (client setup, model loading) |
+| Model data | `ModelData`/`ModelProperty` in block entities (`getModelData()` overrides), `level.getModelData(pos)` in models | `EnderModelData`/`EnderModelProperty` (endercore `platform`), block entities implement `EnderModelDataProvider#getEnderModelData`; `platform.neoforge.mixin.ModelDataBlockEntityMixin` adds `getModelData()` to the five provider base classes and wraps the data in one NeoForge property (`NeoForgeModelData`); models call `ClientServices.CLIENT.getModelData(level, pos)`; `requestModelDataUpdate()` calls go through `Services.BLOCK_ENTITIES` |
+| Block state models | `DynamicBlockStateModel`, `CustomUnbakedBlockStateModel` (`PaintedBlockModel`, `IOOverlayBlockStateModel`, `ConduitBundleModel`) | `LevelAwareBlockStateModel` (endercore; same methods and defaults as `DynamicBlockStateModel`, so on NeoForge they override the extension methods directly) and plain `BlockStateModel.Unbaked` registered with `registerBlockStateModelType`; datagen wraps them with `NeoForgeBlockStateModels.wrap(codec, model)` (one adapter per codec, so the `"type"` id is found and the JSON is unchanged) |
+| Quads | `new BakedQuad(..., bakedNormals, bakedColors)`, `QuadTransforms`, `BakedColors`, `BakedNormals` in `Quads` | `ClientServices.CLIENT.copyQuad/transformQuad/colorQuad/createQuad` (the NeoForge implementation has the old code) |
+| Standalone models | `StandaloneModelKey`, `ModelEvent.RegisterStandalone`, `SimpleUnbakedStandaloneModel` | `StandaloneModel<T>` handles (`standaloneBlockModelPart`/`standaloneQuadCollection`) registered from `onRegisterStandaloneModels` callbacks (every reload, as before) |
+| HUD layer, decorators | `GuiLayer`, `IItemDecorator` | `HudLayer` (`registerHudLayer(HudLayer.Vanilla.CROSSHAIR, ...)`), `ItemDecorator` |
+
+New `PlatformClient` methods (NeoForge implementations only; `FabricPlatformClient` has stubs that throw
+`UnsupportedOperationException`, to be implemented in phase 9 — suggested Fabric API in brackets):
+
+- `registerKeyMapping(Supplier<KeyMapping>)` (default method: creates it right away; NeoForge defers it to
+  `RegisterKeyMappingsEvent`), `registerKeyMappingCategory(KeyMapping.Category)` [categories are registered with the
+  first key mapping or `KeyMapping.Category.register`].
+- `getModelData(BlockAndTintGetter, BlockPos)` → `EnderModelData` [`level.getBlockEntityRenderData(pos)`; block
+  entities implementing `EnderModelDataProvider` need `RenderDataBlockEntity#getRenderData` via an Ender IO mixin or
+  injected interface].
+- `standaloneBlockModelPart(Identifier)`, `standaloneQuadCollection(Identifier)`, `onRegisterStandaloneModels(Consumer<
+  StandaloneModel.Registrar>)` [`ModelLoadingPlugin` extra models: `ExtraModelKey` + `SimpleUnbakedExtraModel`;
+  callbacks run in the plugin's `onInitializeModelLoader`, every reload].
+- `copyQuad`, `transformQuad`, `colorQuad`, `createQuad` [vanilla 10-argument `BakedQuad` constructor; transform the
+  positions with the matrix; `colorQuad` has no per-vertex colour on Fabric: no-op or tint through the material].
+- `registerTooltipComponent(Class, Function)` [`TooltipComponentCallback`].
+- `registerBlockTintSources(List<BlockTintSource>, Collection<Supplier<Block>>)` [`BlockColorRegistry`/the 26.x Fabric
+  tint source registry].
+- `registerPlayerRenderLayer(Function<AvatarRenderer<AbstractClientPlayer>, RenderLayer<AvatarRenderState,
+  PlayerModel>>)` [`LivingEntityRenderLayerRegistrationCallback` for player renderers].
+- `registerAvatarRenderStateModifier(BiConsumer<Avatar, AvatarRenderState>)` [Ender IO mixin into
+  `AvatarRenderer#extractRenderState`, `enderio$` prefix].
+- `registerParticleProvider(Supplier<ParticleType<T>>, Function<SpriteSet, ParticleProvider<T>>)`
+  [`ParticleProviderRegistry.register(type, factory::apply)`]; `registerParticleGroup(ParticleRenderType,
+  Function<ParticleEngine, ParticleGroup<?>>)` [Fabric particle group API or mixin].
+- `registerPictureInPictureRenderer(Class, Supplier)` [`PictureInPictureRendererRegistry`].
+- `registerModelLayer(ModelLayerLocation, Supplier<LayerDefinition>)` [`ModelLayerRegistry`/`EntityModelLayerRegistry`];
+  `registerSkullModel(SkullBlock.Type, ModelLayerLocation, Function<ModelPart, SkullModelBase>, Identifier)` [mixin into
+  `SkullBlockRenderer` model/texture maps].
+- `registerHudLayer(HudLayer.Vanilla, Identifier, HudLayer)` [`HudElementRegistry.attachElementAfter(
+  VanillaHudElements.CROSSHAIR, id, layer::render)`].
+- `registerLevelRenderer(Identifier, LevelRenderExtractor<T>, LevelRenderSubmitter<T>)` [level render events: extract
+  after the level render state, submit with the custom geometry; keep the data in a field per frame].
+- `registerBlockOutlineRenderer(BlockOutlineExtractor)` [block outline event, return false to cancel vanilla].
+- `onMouseScroll(MouseScrollHandler)` [mixin into `MouseHandler#onScroll` before the hotbar scroll, cancel on true];
+  `onMovementInputUpdate(BiConsumer<Player, ClientInput>)` [mixin at the end of `LocalPlayer#aiStep` input update];
+  `onItemTooltip(ItemTooltipCallback)` [`ItemTooltipCallback`, player from `Minecraft.getInstance().player`].
+
+Loader glue the Fabric side must add (no service): the conduit bundle hit/destroy particles and break sound
+(`ConduitBundleClientEffects`; Fabric: mixins into `ParticleEngine#crack/destroy` and the break sound, or a
+client block-break callback), the travel right-click hooks (`UseItemCallback`/`UseBlockCallback`/an empty-click
+mixin calling `TravelClientEventHandler`), and `LevelAwareBlockStateModel` → `FabricBlockStateModel#emitQuads`
+(collect the parts with the level and emit them).
+
+Behaviour notes for NeoForge:
+
+- Client registrations replay from endercore's mod-bus listeners (as in section 9) instead of enderio's; client hooks
+  are added to the game bus at mod construction instead of by `@EventBusSubscriber` (same events, priorities and
+  cancellation; order relative to other mods' listeners at the same priority may differ).
+- `TravelTargetRendering.init()` and `ConduitScreenTypes.init()` run in the client setup work queue (main thread)
+  instead of on the parallel `FMLClientSetupEvent` thread.
+- Key mappings are still created in `RegisterKeyMappingsEvent` (lazily).
+- Fluid models register through `FluidModelRegistration.register(fluids)` (service) instead of the deprecated event
+  overload; the render info is read at construction instead of in the event.
+- Model data: the NeoForge `ModelData` of Ender IO block entities now holds one property (`NeoForgeModelData.PROPERTY`)
+  with the `EnderModelData`; empty data is still `ModelData.EMPTY`. Other mods that read Ender IO's old
+  `ModelProperty` constants (none known) would have to unwrap it.
+- The level renderer always sets its render data (null when there is nothing to draw); the level render state is
+  reset every frame, so this is the same as not setting it.
+- Addon API change: the three client registration events no longer extend `Event`; use `LISTENERS.addListener` during
+  construction on the physical client.
+
+Rendering-risk areas for the pending screenshot run (all are refactors meant to be identical): painted blocks and
+painted slabs (model data path, `LevelAwareBlockStateModel`, quads), conduit bundles with and without facades and
+hidden facades (model data, quad transforms and colours, standalone conduit part models), machine IO overlays
+(`IOOverlayBlockStateModel`), travel anchor targets and backdrop (level renderer, standalone model), conduit
+outline (block outline renderer), glider on players (render layer, render state modifier, glider standalone models),
+glass item icons (decorator adapter), the range particle, the ender skull, block scene PiP renders (Enderface/
+IO config overlay), the anchor HUD, and the datagen output (`runClientData` must still write 0 files, which confirms
+`NeoForgeBlockStateModels.wrap` keeps the blockstate JSON).
+
+Remaining client decoupling: `IClientFluidTypeExtensions` (6, fluids work), and NeoForge extension *method calls*
+that the report does not count, e.g. `BlockStateModel#collectParts(level, ...)`/`particleMaterial(level, ...)` on
+vanilla models (`IOOverlayBlockStateModel`, `ConduitBundleModel`), `BlockState#getSoundType(level, pos, entity)`
+(`ConduitBundleClientEffects`, `PaintUtils`), `onDataPacket` overrides in painted block entities, and the excluded
+endercore client files (section 11). A Fabric compile of enderio's shared sources will list them; each needs a
+`PlatformClient` method or a vanilla equivalent.
 
 ## 11. Progress: endercore on Fabric (`endercore-fabric`, 2026-11-11)
 

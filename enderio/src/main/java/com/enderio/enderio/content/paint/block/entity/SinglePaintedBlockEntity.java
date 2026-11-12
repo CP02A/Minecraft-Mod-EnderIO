@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint.block.entity;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.content.paint.PaintUtils;
 import com.enderio.enderio.foundation.EIONBTKeys;
 import com.enderio.enderio.init.EIOBlockEntities;
@@ -15,19 +16,20 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.EnderModelDataProvider;
+import com.enderio.core.platform.EnderModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
 
-public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBlockEntity {
+public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBlockEntity, EnderModelDataProvider {
 
     @Nullable
     protected Block paint;
 
-    public static final ModelProperty<Block> PAINT = PaintedBlockEntity.createAndRegisterModelProperty();
+    public static final EnderModelProperty<Block> PAINT = PaintedBlockEntity.createAndRegisterModelProperty("paint");
 
     public SinglePaintedBlockEntity(BlockPos worldPosition, BlockState blockState) {
         super(EIOBlockEntities.SINGLE_PAINTED.get(), worldPosition, blockState);
@@ -49,8 +51,8 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
 
     @SuppressWarnings("DataFlowIssue")
     @Override
-    public ModelData getModelData() {
-        return ModelData.builder()
+    public EnderModelData getEnderModelData() {
+        return EnderModelData.builder()
             .with(PAINT, paint)
             .build();
     }
@@ -67,7 +69,7 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
 
         handleUpdateTag(input);
         if (oldPaint != paint) {
-            requestModelDataUpdate();
+            Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
             if (level != null) {
                 level.setBlock(getBlockPos(), level.getBlockState(getBlockPos()), 9);
             }
@@ -91,7 +93,7 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
             paint = PaintUtils.getBlockFromRL(paintId);
             if (level != null) {
                 if (level.isClientSide()) {
-                    requestModelDataUpdate();
+                    Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
                     level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(),
                         Block.UPDATE_NEIGHBORS + Block.UPDATE_CLIENTS);
                 }

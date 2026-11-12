@@ -1,5 +1,6 @@
 package com.enderio.enderio.datagen.client.models.block;
 
+import com.enderio.core.platform.neoforge.client.NeoForgeBlockStateModels;
 import com.enderio.enderio.client.content.machines.IOOverlayBlockStateModel;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
@@ -36,6 +37,7 @@ public class IOOverlayModelBuilder extends CustomBlockStateModelBuilder {
 
     @Override
     public CustomUnbakedBlockStateModel toUnbaked() {
-        return new IOOverlayBlockStateModel.Unbaked(model.toUnbaked());
+        return NeoForgeBlockStateModels.wrap(IOOverlayBlockStateModel.Unbaked.MAP_CODEC,
+            new IOOverlayBlockStateModel.Unbaked(model.toUnbaked()));
     }
 }

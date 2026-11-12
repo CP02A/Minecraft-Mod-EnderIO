@@ -27,7 +27,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.StandaloneModel;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -42,11 +43,11 @@ import java.util.Optional;
 public class TravelAnchorRenderer implements TravelRenderer<AnchorTravelTarget> {
 
     public static final net.minecraft.resources.Identifier BACKDROP_MODEL_ID = EnderIO.rl("block/travel_anchor_backdrop");
-    public static final StandaloneModelKey<BlockStateModelPart> BACKDROP_MODEL = new StandaloneModelKey<>(
-            BACKDROP_MODEL_ID::toString);
+    public static final StandaloneModel<BlockStateModelPart> BACKDROP_MODEL = ClientServices.CLIENT.standaloneBlockModelPart(
+            BACKDROP_MODEL_ID);
 
     private static List<BakedQuad> backdropQuads() {
-        BlockStateModelPart part = Minecraft.getInstance().getModelManager().getStandaloneModel(BACKDROP_MODEL);
+        BlockStateModelPart part = BACKDROP_MODEL.get();
         if (part == null) {
             return List.of();
         }

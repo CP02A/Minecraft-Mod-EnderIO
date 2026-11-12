@@ -164,7 +164,7 @@ public class EIOModelProvider extends ModelProvider {
 
         // Miscellaneous: the conduit bundle is a dynamic block state model (facades included).
         blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(EIOBlocks.CONDUIT_BUNDLE.get(),
-            custom(new ConduitBundleModel.Unbaked())));
+            custom(ConduitBundleModel.Unbaked.MAP_CODEC, new ConduitBundleModel.Unbaked())));
 
         MultiVariant chain = plainVariant(TexturedModel.CHAIN.create(EIOBlocks.SOUL_CHAIN.get(), blockModels.modelOutput));
         blockModels.createAxisAlignedPillarBlockCustomModel(EIOBlocks.SOUL_CHAIN.get(), chain);
@@ -306,15 +306,18 @@ public class EIOModelProvider extends ModelProvider {
 
     private void paintedBlock(Block block, Block reference, Direction itemTextureRotation) {
         blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
-            custom(new PaintedBlockModel.Unbaked(reference))));
+            custom(PaintedBlockModel.Unbaked.MAP_CODEC, new PaintedBlockModel.Unbaked(reference))));
 
         Identifier itemGeometry = ModelLocationUtils.getModelLocation(reference, REFERENCE_ITEM_MODEL_SUFFIX.getOrDefault(reference, ""));
         itemModels.itemModelOutput.accept(block.asItem(), new PaintedItemModel.Unbaked(itemGeometry,
             itemTextureRotation == Direction.NORTH ? Optional.empty() : Optional.of(itemTextureRotation)));
     }
 
-    private static MultiVariant custom(net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel model) {
-        return MultiVariant.of(new CustomBlockStateModelBuilder.Simple(model));
+    private static <T extends net.minecraft.client.renderer.block.dispatch.BlockStateModel.Unbaked> MultiVariant custom(
+        com.mojang.serialization.MapCodec<T> codec, T model) {
+        // Shared models are plain vanilla unbaked models; wrap them as the NeoForge custom model they were registered as.
+        var custom = com.enderio.core.platform.neoforge.client.NeoForgeBlockStateModels.wrap(codec, model);
+        return MultiVariant.of(new CustomBlockStateModelBuilder.Simple(custom));
     }
 
     private void resettingLever(Block lever) {

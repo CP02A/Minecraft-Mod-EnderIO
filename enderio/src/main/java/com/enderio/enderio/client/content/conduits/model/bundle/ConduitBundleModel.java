@@ -32,9 +32,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
-import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
-import net.neoforged.neoforge.model.data.ModelData;
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.LevelAwareBlockStateModel;
+import com.enderio.core.platform.EnderModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -67,7 +67,7 @@ import static com.enderio.enderio.client.content.conduits.model.ConduitAdditiona
  * <p>
  * Tint indices: 0-15 are dye colours (IO channels), {@link ConduitFacadeColor#FACADE_TINT_OFFSET}+ are the facade's.
  */
-public class ConduitBundleModel implements DynamicBlockStateModel {
+public class ConduitBundleModel implements LevelAwareBlockStateModel {
     public static final Identifier ID = EnderIO.rl("conduit");
 
     /**
@@ -121,7 +121,7 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
     @Override
     public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
             List<BlockStateModelPart> parts) {
-        ModelData data = level.getModelData(pos);
+        EnderModelData data = ClientServices.CLIENT.getModelData(level, pos);
         ConduitBundleRenderState bundleState = data.get(ConduitBundleRenderState.PROPERTY);
         if (bundleState == null) {
             return;
@@ -384,7 +384,7 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
 
     @Override
     public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        ConduitBundleRenderState bundleState = level.getModelData(pos).get(ConduitBundleRenderState.PROPERTY);
+        ConduitBundleRenderState bundleState = ClientServices.CLIENT.getModelData(level, pos).get(ConduitBundleRenderState.PROPERTY);
         if (bundleState == null) {
             return particleMaterial();
         }
@@ -411,7 +411,7 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
         return BakedQuad.FLAG_TRANSLUCENT;
     }
 
-    public record Unbaked() implements CustomUnbakedBlockStateModel {
+    public record Unbaked() implements BlockStateModel.Unbaked {
         public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
 
         @Override
@@ -421,11 +421,6 @@ public class ConduitBundleModel implements DynamicBlockStateModel {
 
         @Override
         public void resolveDependencies(Resolver resolver) {
-        }
-
-        @Override
-        public MapCodec<? extends CustomUnbakedBlockStateModel> codec() {
-            return MAP_CODEC;
         }
     }
 }

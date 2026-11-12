@@ -2,6 +2,7 @@ package com.enderio.enderio.client.foundation.tooltip;
 
 import net.minecraft.client.Minecraft;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.capacitor.CapacitorData;
@@ -19,10 +20,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.text.NumberFormat;
@@ -33,22 +30,24 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-@EventBusSubscriber(value = Dist.CLIENT)
 public class TooltipHandler {
 
-    @SubscribeEvent
-    public static void addAdvancedTooltips(ItemTooltipEvent evt) {
-        ItemStack forItem = evt.getItemStack();
+    public static void register() {
+        ClientServices.CLIENT.onItemTooltip(TooltipHandler::addAdvancedTooltips);
+    }
+
+    private static void addAdvancedTooltips(ItemStack forItem, Item.TooltipContext context, @Nullable Player player,
+            List<Component> tooltip) {
         boolean advanced = Minecraft.getInstance().hasShiftDown();
 
         // Misc tooltips.
-        addCapacitorTooltips(forItem, evt.getToolTip(), evt.getContext().registries());
-        addGrindingBallTooltips(forItem, evt.getToolTip(), advanced);
-        addSoulBindableTooltips(forItem, evt.getToolTip(), advanced);
+        addCapacitorTooltips(forItem, tooltip, context.registries());
+        addGrindingBallTooltips(forItem, tooltip, advanced);
+        addSoulBindableTooltips(forItem, tooltip, advanced);
 
         // Advanced tooltip system
         getAdvancedProvider(forItem.getItem()).ifPresent(
-                provider -> addAdvancedTooltips(provider, forItem, evt.getEntity(), evt.getToolTip(), advanced));
+                provider -> addAdvancedTooltips(provider, forItem, player, tooltip, advanced));
     }
 
     // region Configurable items (datapackable or otherwise)

@@ -1,16 +1,11 @@
 package com.enderio.enderio.client.content.conduits.model;
 
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.StandaloneModel;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.client.content.conduits.model.modifier.ConduitModelModifiers;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
-import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -19,9 +14,8 @@ import java.util.Map;
 /**
  * Block models the conduit bundle model is assembled from, loaded as standalone model parts.
  */
-@EventBusSubscriber(value = Dist.CLIENT)
 public class ConduitAdditionalModels {
-    private static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> KEYS = new HashMap<>();
+    private static final Map<Identifier, StandaloneModel<BlockStateModelPart>> KEYS = new HashMap<>();
 
     public static final Identifier CONDUIT_CONNECTOR = loc("block/conduit_connector");
     public static final Identifier CONDUIT_FACADE_OVERLAY = loc("block/conduit_facade_overlay");
@@ -40,8 +34,8 @@ public class ConduitAdditionalModels {
         return id;
     }
 
-    private static StandaloneModelKey<BlockStateModelPart> key(Identifier id) {
-        return KEYS.computeIfAbsent(id, i -> new StandaloneModelKey<>(i::toString));
+    private static StandaloneModel<BlockStateModelPart> key(Identifier id) {
+        return KEYS.computeIfAbsent(id, ClientServices.CLIENT::standaloneBlockModelPart);
     }
 
     /**
@@ -49,22 +43,25 @@ public class ConduitAdditionalModels {
      */
     @Nullable
     public static BlockStateModelPart modelOf(Identifier location) {
-        StandaloneModelKey<BlockStateModelPart> key = KEYS.get(location);
+        StandaloneModel<BlockStateModelPart> key = KEYS.get(location);
         if (key == null) {
             return null;
         }
 
-        return Minecraft.getInstance().getModelManager().getStandaloneModel(key);
+        return key.get();
     }
 
-    @SubscribeEvent
-    public static void registerModels(ModelEvent.RegisterStandalone event) {
+    public static void register() {
+        ClientServices.CLIENT.onRegisterStandaloneModels(ConduitAdditionalModels::registerModels);
+    }
+
+    private static void registerModels(StandaloneModel.Registrar registrar) {
         // Ensure conduit model modifiers are ready, then load all model dependencies.
         ConduitModelModifiers.init();
         ConduitModelModifiers.getAllModelDependencies().forEach(ConduitAdditionalModels::key);
 
-        for (var entry : KEYS.entrySet()) {
-            event.register(entry.getValue(), SimpleUnbakedStandaloneModel.simpleModelWrapper(entry.getKey()));
+        for (var model : KEYS.values()) {
+            registrar.register(model);
         }
     }
 }

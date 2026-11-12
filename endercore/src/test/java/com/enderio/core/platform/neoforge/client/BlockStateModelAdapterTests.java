@@ -60,6 +60,21 @@ public class BlockStateModelAdapterTests {
         assertEquals(json, encoded);
     }
 
+    @Test
+    public void wrappedModelsUseTheRegisteredCodec() {
+        // Registration and datagen must see the same adapted codec: NeoForge finds the "type" id by codec.
+        MapCodec<? extends CustomUnbakedBlockStateModel> adapted = BlockStateModelAdapter.adapt(TestModel.MAP_CODEC);
+        assertSame(adapted, BlockStateModelAdapter.adapt(TestModel.MAP_CODEC));
+
+        CustomUnbakedBlockStateModel wrapped = NeoForgeBlockStateModels.wrap(TestModel.MAP_CODEC,
+            new TestModel("minecraft:block/dirt"));
+        assertSame(adapted, wrapped.codec());
+
+        var json = new JsonObject();
+        json.addProperty("reference", "minecraft:block/dirt");
+        assertEquals(json, encode(wrapped));
+    }
+
     @SuppressWarnings("unchecked")
     private static <T extends CustomUnbakedBlockStateModel> Object encode(CustomUnbakedBlockStateModel model) {
         return ((MapCodec<T>) model.codec()).codec().encodeStart(JsonOps.INSTANCE, (T) model).getOrThrow();

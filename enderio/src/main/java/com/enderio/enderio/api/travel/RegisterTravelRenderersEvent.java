@@ -1,12 +1,16 @@
 package com.enderio.enderio.api.travel;
 
-import net.neoforged.bus.api.Event;
-import net.neoforged.fml.event.IModBusEvent;
+import com.enderio.enderio.api.event.ApiEventListeners;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class RegisterTravelRenderersEvent extends Event implements IModBusEvent {
+/**
+ * Registers renderers for travel target types (client only). Add a listener to {@link #LISTENERS} during mod
+ * construction, on the physical client; Ender IO posts the event during client setup.
+ */
+public class RegisterTravelRenderersEvent {
+    public static final ApiEventListeners<RegisterTravelRenderersEvent> LISTENERS = new ApiEventListeners<>();
 
     public interface TravelRendererFactory<T extends TravelTarget> {
         TravelRenderer<T> createRenderer();
