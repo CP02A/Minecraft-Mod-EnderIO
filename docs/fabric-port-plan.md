@@ -667,7 +667,8 @@ pending, see the risk list below.
 | Standalone models | `StandaloneModelKey`, `ModelEvent.RegisterStandalone`, `SimpleUnbakedStandaloneModel` | `StandaloneModel<T>` handles (`standaloneBlockModelPart`/`standaloneQuadCollection`) registered from `onRegisterStandaloneModels` callbacks (every reload, as before) |
 | HUD layer, decorators | `GuiLayer`, `IItemDecorator` | `HudLayer` (`registerHudLayer(HudLayer.Vanilla.CROSSHAIR, ...)`), `ItemDecorator` |
 
-New `PlatformClient` methods (NeoForge implementations only; `FabricPlatformClient` has stubs that throw
+New `PlatformClient` methods (all implemented on Fabric since the Fabric client pass; section 11.1 lists the
+actual implementations. At first `FabricPlatformClient` had stubs that throw
 `UnsupportedOperationException`, to be implemented in phase 9 — suggested Fabric API in brackets):
 
 - `registerKeyMapping(Supplier<KeyMapping>)` (default method: creates it right away; NeoForge defers it to
@@ -824,7 +825,7 @@ Both 10.2 and 10.3 were based on the same commit; merged without code conflicts 
   (enderio's already was).
 
 What the report does not count (still NeoForge-only in shared code): extension *method calls* without imports (see
-the end of 10.2), and the endercore client files excluded on Fabric (section 11). A Fabric compile of enderio's
+the end of 10.2), and ~~the endercore client files excluded on Fabric (section 11)~~ (none left, section 11.1). A Fabric compile of enderio's
 shared sources (`enderio-fabric`) lists them.
 
 ## 11. Progress: endercore on Fabric (`endercore-fabric`, 2026-11-11)
@@ -838,7 +839,7 @@ sources with the hybrid approach of section 1.
 | Dedicated server launch | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart` | 48 mods incl. endercore, FCAP, TR Energy; `Done (1.822s)!`, then the dev hook stops it; no ERROR lines |
 | Server game tests | `./gradlew :endercore-fabric:runGametest` | 22/22 pass: 9 transfer bridge, 4 fluid (`FluidGameTests`), 2 platform service, 5 data map/registry/gameplay (`DataMapRegistryGameTests`), 2 custom ingredient (`IngredientGameTests`, section 10.3) (report: `endercore-fabric/build/gametest/report.xml`) |
 | Unit tests (fabric-loader-junit) | `./gradlew :endercore-fabric:test` (part of `build`) | 52/52: fluid ingredient codecs against the shared fixtures and all fluid ingredients in Ender IO's datagen output, `Tags` vs Fabric convention tags |
-| Client game test | `./gradlew :endercore-fabric:runClientGametest` | written and compiling, **not run yet** (needs the GPU): renders the test block and fluid, screenshot checked with `enderio/src/screenshotCheck` |
+| Client game test | `./gradlew :endercore-fabric:runClientGametest` | written and compiling, **not run yet** (needs the GPU): renders the test block, the fluid and a level-aware model-data block, then the HUD with a test layer; screenshots checked with `enderio/src/screenshotCheck` (section 11.1) |
 | Client launch smoke test | `./gradlew :endercore-fabric:runClient -PendercoreStopAfterStart` | starts (OpenGL), loads the client mixin targets, quits; no errors |
 | NeoForge unaffected | `./gradlew :endercore:check :enderio:compileJava`, `./gradlew -p buildSrc test`, `:enderio:runGameTestServer` | green (72 endercore tests, 14 buildSrc tests, 79/79 enderio game tests) |
 
@@ -904,7 +905,7 @@ bridges (section 10.3); `BlockCapability`, `BlockCapabilityCache`, `ICapabilityP
 | `GAMEPLAY` | full | `FakePlayer.get(level, profile)` (cached per profile), `isSpecialPlantable` false, `finalizeSpawnerSpawn` calls `mob.finalizeSpawn` when asked and never cancels; `onFluidPlaceBlock` returns the state, `isIgnitedByLava` is vanilla's, `withQueriedStack` adds nothing |
 | `REGISTRIES` | full | `FabricRegistryBuilder.create(key)` (+ `RegistryAttribute.SYNCED` when `sync`), `buildAndRegister()` |
 | `INGREDIENTS` | full | `FabricPlatformIngredients`: `CustomIngredientSerializer` per type, `CustomIngredient` adapter; `IngredientCodecMixin` reads/writes Ender IO's types in NeoForge's `"neoforge:ingredient_type"` format |
-| `ClientServices.CLIENT` | full; client game test written, not run yet | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter`, `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback` |
+| `ClientServices.CLIENT` | full (every method, section 11.1); client game test written, not run yet | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter` (level-aware models wrapped for `emitQuads`), `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback`, and the rest listed in 11.1 |
 
 Registrations made during mod construction for objects that are not registered yet (block entity types, items, fluids,
 menu types) wait for the registry entry (`FabricRegistration`, via `RegistryEntryAddedCallback`); unresolved ones are
@@ -916,13 +917,10 @@ chunk unload events (server and client), `onDataPacket`/`handleUpdateTag` from t
 
 ### Shared code: excluded files and fixes
 
-Excluded from the Fabric build (`excludedSharedFiles` in the build script):
-
-| File | Reason | Unblocked by |
-| --- | --- | --- |
-| `client/fluid/FluidClientUtil.java`, `client/FluidRendererUtil.java`, `client/item/FluidBarDecorator.java` | NeoForge's `FluidModel#fluidTintSource` | client phase 9 (files are being rewritten on NeoForge) |
-| `client/gui/screen/EnderContainerScreen.java` | `AbstractContainerScreen#renderSlotContents` hook, `Screen#getMinecraft` | client phase 9 |
-| `client/gui/widgets/BaseEnumPickerWidget.java` | `Gui#pushScreenLayer`/`popScreenLayer` | client phase 9 |
+Excluded from the Fabric build (`excludedSharedFiles` in the build script): **none** since the Fabric client pass
+(11.1). Previously `FluidClientUtil`, `FluidRendererUtil`, `FluidBarDecorator` (NeoForge's `FluidModel#fluidTintSource`),
+`EnderContainerScreen` (`renderSlotContents` hook, `Screen#getMinecraft`) and `BaseEnumPickerWidget`
+(`Gui#pushScreenLayer`/`popScreenLayer`).
 
 Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour on NeoForge), commit
 `fix(port): Use vanilla APIs in four shared endercore spots for Fabric`: `BlockEntityTypeDeferredRegister` (vanilla
@@ -959,8 +957,81 @@ Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour
 3. Add the rule 7 `fabric.mod.json` unit test and the rule 3 `RegistryNamespaceTest`.
 4. Optional: move to Loom 1.20 together with a Gradle 9.9 upgrade.
 5. Run the client game test (`./gradlew :endercore-fabric:runClientGametest`, GPU) and look at
-   `endercore-fabric/runs/clientGametest/screenshots/endercore_fabric_world.png`; then port Ender IO's screenshot
-   scenarios onto this harness (phase 9).
+   `endercore-fabric/runs/clientGametest/screenshots/endercore_fabric_world.png` and `endercore_fabric_hud.png`;
+   also `runClient -PendercoreStopAfterStart`. Then port Ender IO's screenshot scenarios onto this harness (phase 9).
+   What the run must confirm is listed at the end of 11.1.
 6. ~~enderio: migrate `FireWaterFluid` to a `FluidBehaviour`, `EIOFluids.register` to `registers()`, datagen to
    `descriptionId()`, then delete the deprecated fluid bridges and their stubs.~~ Done (section 10.3). The service
    methods added by all three enderio decoupling passes are implemented on Fabric.
+
+### 11.1 Fabric client pass (2026-11-12): every `PlatformClient` method, no excluded files
+
+Result: `FabricPlatformClient` implements **every** `PlatformClient` method (no `UnsupportedOperationException`
+left), and the five endercore client files that were excluded on Fabric compile there now (`excludedSharedFiles` is
+empty). `checkInjectedInterfaces` reports 0 problems: new members are `endercore$`-prefixed or `@Unique`, and the
+mixins use `@Inject`/MixinExtras only (no `@Redirect`/`@Overwrite`). **No client was launched** (machine needed
+elsewhere). The client code is compile-checked, the pure parts are unit tested, and every client mixin is applied in
+the unit tests: fabric-loader-junit runs as a client, so `ClientMixinTargetsTests` loads the targets and the
+injection points are checked (`defaultRequire = 1`). Results: `:endercore-fabric:test` 75/75,
+`:endercore-fabric:runGametest` 23/23, the full `build` passes and `:enderio:runGameTestServer` 82/82.
+
+| `PlatformClient` method(s) | Fabric implementation |
+| --- | --- |
+| `registerKeyMappingCategory` | vanilla `KeyMapping.Category.register(id)` (duplicates ignored) |
+| `getModelData` | `level.getBlockEntityRenderData(pos)` (`FabricBlockGetter`), unwrapped by `FabricModelData` |
+| model data providers | `getRenderData()` must return `FabricModelData.renderData(this)`. A mod's own block entity overrides it. **enderio-fabric needs a mixin into its five provider base classes** (the counterpart of `ModelDataBlockEntityMixin`). endercore does not mix into `BlockEntity` itself: that would replace Fabric API's injected default for every block entity (rule 4). |
+| `registerBlockStateModelType` | `CustomUnbakedBlockStateModel.register`. `BlockStateModelAdapter` wraps baked `LevelAwareBlockStateModel`s in `FabricLevelAwareBlockStateModel` (also through `asRoot()`). Its `emitQuads` collects the parts **with the level** and emits them as Fabric's default does (including the cutout-leaves transform). It forwards the level-aware particle material and material flags; `createGeometryKey` is null. |
+| blockstate `"type"` key | NeoForge reads `"type"`, Fabric reads `"fabric:type"`. `BlockStateModelLoaderMixin` → `BlockStateTypeKeys` rewrites the shared (NeoForge-generated) blockstate files right after parsing. Only variants whose type was registered through endercore change. |
+| `standaloneBlockModelPart`, `standaloneQuadCollection`, `onRegisterStandaloneModels` | One `ModelLoadingPlugin` runs the callbacks on every reload. Models are `ExtraModelKey` + `SimpleUnbakedExtraModel` with NeoForge's bake functions; `get()` is `ModelManager#getModel(key)`. |
+| `copyQuad`, `transformQuad`, `createQuad` | Vanilla 10-argument `BakedQuad` (`FabricQuads`). Positions are transformed as points, as in NeoForge's `QuadTransforms`. The normal passed to `createQuad` is not stored (vanilla derives it). |
+| `colorQuad` | **Workaround**: vanilla quads have no vertex colours. The coloured quad is a new instance, and its colour is kept in a weak identity map (it survives `copyQuad`/`transformQuad`). `FabricLevelAwareBlockStateModel` sets the colour on the emitter. Renderers that draw the quad another way draw it white. enderio's `BlockSceneRenderState` (PiP, alpha through `Quads.color`) must read `FabricQuads.colorOf` in enderio-fabric. |
+| `registerTooltipComponent` | `ClientTooltipComponentCallback` |
+| `registerBlockTintSources` | `BlockColorRegistry.register(list, blocks)` once the blocks are registered |
+| `registerPlayerRenderLayer` | `LivingEntityRenderLayerRegistrationCallback` for `EntityTypes.PLAYER` (every skin renderer; not mannequins) |
+| `registerAvatarRenderStateModifier` | `AvatarRendererMixin` (end of `extractRenderState`) |
+| `registerParticleProvider`, `registerParticleGroup` | `ParticleProviderRegistry` (pending provider with `FabricSpriteSet`), `ParticleGroupRegistry` |
+| `registerPictureInPictureRenderer` | `PictureInPictureRendererRegistry` (keyed by the renderer's state class) |
+| `registerModelLayer` | `ModelLayerRegistry.registerModelLayer` |
+| `registerSkullModel` | `SkullBlockRendererMixin` (start of `createModel`, registered types only) + `SkullBlockRendererAccessor` for the texture map |
+| `registerHudLayer` | `HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, ...)` |
+| `registerLevelRenderer` | `LevelExtractionEvents.END_EXTRACTION` stores the data in the level render state's Fabric data; `LevelRenderEvents.COLLECT_SUBMITS` submits it |
+| `registerBlockOutlineRenderer` | `LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION` stores the submitters on the outline render state; `LevelRenderEvents.BEFORE_BLOCK_OUTLINE` runs them and returns false to skip the vanilla outline |
+| `onMouseScroll` | `MouseHandlerMixin` before `isSpectator()` in `onScroll`: the same point and scaled deltas as NeoForge (Fabric's `ClientHotbarScrollEvents` only covers the hotbar branch) |
+| `onMovementInputUpdate` | `LocalPlayerMixin` right after `input.tick()` in `aiStep` |
+| `onItemTooltip` | Fabric `ItemTooltipCallback`, player from `Minecraft.getInstance().player` |
+| new: `pushScreenLayer`, `popScreenLayer` | NeoForge: `Gui#push/popScreenLayer`. Fabric: `GuiScreenLayersMixin` (`ScreenLayers`, prefixed members) keeps a layer stack; `setScreen` clears it; lower layers are drawn below the screen, each in a new stratum. Not done: resizing the lower layers when the window is resized. |
+| new: `fluidTint(Fluid)`, `fluidTint(FluidStack)` | NeoForge: `FluidTintSource#color/colorAsStack`. Fabric: the vanilla `FluidModel#tintSource` on the legacy block state (stack components are not seen). |
+
+Shared changes (NeoForge behaviour unchanged):
+
+- `FluidClientUtil` reads the tint through `fluidTint`.
+- `BaseEnumPickerWidget` uses `push/popScreenLayer`.
+- `EnderContainerScreen` uses `this.minecraft` and draws slot overlays in `extractSlotOverlay`.
+  - NeoForge: endercore's first NeoForge mixin (`platform.neoforge.mixin.client.AbstractContainerScreenMixin`, config
+    `endercore.neoforge.mixins.json`) calls it at the end of `renderSlotContents`. So enderio subclasses that override
+    `renderSlotContents` draw the overlay exactly as before.
+  - Fabric: called after the item decorations in `extractSlot`.
+
+The pending client run (`runClientGametest`, then `runClient -PendercoreStopAfterStart`) must confirm:
+
+1. The model data block (`endercore_gametest:model_data_block`, blockstate with NeoForge's `"type"`) shows the gold
+   block. This confirms the type-key rename, the adapter wrapping, `emitQuads` with the level and the render data
+   snapshot.
+2. The HUD screenshot shows the green test square, and the layer was called (`HudElementRegistry`).
+3. The fluid and the machine still render (no regression from the wrapped adapter), with no missing textures.
+4. No mixin or injector errors at startup. The unit tests already apply every client mixin.
+5. NeoForge (`runClientScreenshotTests`): slot overlays in machine GUIs still draw. endercore's NeoForge client mixin
+   is not applied by any headless test (NeoForge's unit tests run as a server).
+
+Still to check later with enderio-fabric (endercore's test content does not cover them):
+
+- standalone models
+- quad colours of hidden facades
+- level and outline renderers
+- player layers and avatar state
+- particles
+- the skull model
+- PiP
+- scroll and movement hooks
+- screen layers (enum picker)
+- slot overlays
