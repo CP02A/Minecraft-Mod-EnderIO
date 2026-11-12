@@ -167,17 +167,33 @@ public class RealWorldMigrationTests {
         });
     }
 
-    @GameTest(template = "enderio_test:legacy_1_21_1_scene", timeoutTicks = 200)
+    @GameTest(template = "enderio_test:legacy_1_21_1_scene", timeoutTicks = 300)
     @TestHolder(description = "A structure template saved on 1.21.1 with Ender IO block entities places with all their data.")
     public static void legacyStructureLoads(final EnderGameTestHelper helper) {
         // The template holds block entity data only: travel anchor names and capacitor bank energy live in saved data
         // and are not part of a structure (as on 1.21.1).
-        // Conduit bundles placed from a structure get no network nodes (the bundle only builds them in setLevel, before
-        // the template data is loaded into it). That is the same on 1.21.1, so only their data is checked here.
+        // Conduit bundles get their data after they are placed (structure templates, schematics); they must still
+        // build their network nodes and form networks that move items, fluids and energy.
+        ServerLevel level = helper.getLevel();
         Function<BlockPos, BlockPos> at = pos -> helper.absolutePos(pos.above());
+        int[] pushed = new int[1];
         helper.startSequence()
             .thenIdle(5)
-            .thenExecute(() -> assertBlockEntities(helper, at, false))
+            .thenExecute(() -> assertBlockEntities(helper, at, true))
+            .thenExecute(() -> level.setBlockAndUpdate(at.apply(REDSTONE), Blocks.REDSTONE_BLOCK.defaultBlockState()))
+            .thenIdle(5)
+            .thenExecute(() -> {
+                var conduitEnergy = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, at.apply(BUNDLE_0), Direction.DOWN));
+                helper.assertTrue(conduitEnergy != null, "energy conduit exposes energy");
+                pushed[0] = conduitEnergy.receiveEnergy(1_000, false);
+            })
+            .thenIdle(100)
+            .thenExecute(() -> {
+                assertItemsMoved(helper, at);
+                assertFluidMoved(helper, at);
+                helper.assertTrue(pushed[0] > 0, "energy conduit accepted energy (" + pushed[0] + ")");
+                helper.assertValueEqual(energy(level, at.apply(SAG_MILL)), pushed[0], "energy delivered to the SAG mill");
+            })
             .thenSucceed();
     }
 
