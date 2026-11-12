@@ -1,5 +1,7 @@
 package com.enderio.enderio;
 
+import com.enderio.enderio.init.EIOFarmTasks;
+import com.enderio.enderio.init.EIODataMaps;
 import com.enderio.enderio.api.EnderIOAPI;
 import com.enderio.enderio.compat.cctweaked.ComputerCraftCompat;
 import com.enderio.enderio.config.base.BaseConfig;
@@ -101,6 +103,8 @@ public final class EnderIO {
         EIOTravelTargets.register(registrar);
         EIOSounds.register(registrar);
         EIOCapabilityProviders.register();
+        EIODataMaps.register();
+        EIOFarmTasks.register();
         EIOEvents.register();
         EIONetwork.register();
 

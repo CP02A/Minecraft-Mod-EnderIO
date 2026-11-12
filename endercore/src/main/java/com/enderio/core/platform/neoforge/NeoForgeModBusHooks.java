@@ -1,5 +1,6 @@
 package com.enderio.core.platform.neoforge;
 
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import com.enderio.core.EnderCore;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,6 +37,11 @@ public final class NeoForgeModBusHooks {
     @SubscribeEvent
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
         NeoForgePlatformTransfer.CAPABILITIES.replay(registration -> registration.accept(event));
+    }
+
+    @SubscribeEvent
+    public static void onRegisterDataMapTypes(RegisterDataMapTypesEvent event) {
+        NeoForgePlatformDataMaps.registerAll(event);
     }
 
     @SubscribeEvent

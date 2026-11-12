@@ -76,7 +76,7 @@ public class TooltipHandler {
     }
 
     private static void addGrindingBallTooltips(ItemStack itemStack, List<Component> components, boolean showAdvanced) {
-        GrindingBallData data = itemStack.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE);
+        GrindingBallData data = GrindingBallData.DATA_MAP_TYPE.get(itemStack.typeHolder());
         if (data != null) {
             components.add(TooltipUtil.styledWithArgs(EIOCommonLang.GRINDINGBALL_MAIN_OUTPUT, (int) (data.outputMultiplier() * 100)));
             components.add(TooltipUtil.styledWithArgs(EIOCommonLang.GRINDINGBALL_BONUS_OUTPUT, (int) (data.bonusMultiplier() * 100)));

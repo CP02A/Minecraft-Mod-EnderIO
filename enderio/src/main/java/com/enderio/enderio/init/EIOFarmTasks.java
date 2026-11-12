@@ -14,13 +14,13 @@ import com.enderio.enderio.content.machines.farming_station.tasks.PlantBlockFarm
 import com.enderio.enderio.content.machines.farming_station.tasks.PlantCropFarmTask;
 import com.enderio.enderio.content.machines.farming_station.tasks.PlantNetherWartFarmTask;
 import com.enderio.enderio.content.machines.farming_station.tasks.PlantSaplingFarmTask;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber
 public class EIOFarmTasks {
-    @SubscribeEvent
-    public static void register(RegisterFarmTasksEvent event) {
+    public static void register() {
+        RegisterFarmTasksEvent.LISTENERS.addListener(EIOFarmTasks::registerTasks);
+    }
+
+    private static void registerTasks(RegisterFarmTasksEvent event) {
         event.register(FarmTaskType.PLANT, PlantCropFarmTask.INSTANCE);
         event.register(FarmTaskType.PLANT, PlantBlockFarmTask.INSTANCE);
         event.register(FarmTaskType.PLANT, PlantSaplingFarmTask.INSTANCE);

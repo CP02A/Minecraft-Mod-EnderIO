@@ -1,6 +1,5 @@
 package com.enderio.enderio.api.integration;
 
-import net.neoforged.bus.api.IEventBus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +15,11 @@ public class IntegrationManager {
 
     private static final List<Integration> ALL_INTEGRATIONS = new ArrayList<>();
 
-    public static <T extends Integration> IntegrationWrapper<T> wrapper(String modid, Supplier<Supplier<T>> integration, IEventBus modEventBus) {
-        return new IntegrationWrapper<>(modid, integration, modEventBus);
+    /**
+     * NeoForge integrations that listen to events use {@code platform.neoforge.NeoForgeIntegrations#wrapper}.
+     */
+    public static <T extends Integration> IntegrationWrapper<T> wrapper(String modid, Supplier<Supplier<T>> integration) {
+        return new IntegrationWrapper<>(modid, integration);
     }
 
     public static void addIntegration(Integration integration) {

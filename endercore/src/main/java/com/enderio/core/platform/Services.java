@@ -25,6 +25,7 @@ public final class Services {
     public static final PlatformConfig CONFIG = load(PlatformConfig.class);
     public static final PlatformLookups LOOKUPS = load(PlatformLookups.class);
     public static final PlatformBlockEntities BLOCK_ENTITIES = load(PlatformBlockEntities.class);
+    public static final PlatformDataMaps DATA_MAPS = load(PlatformDataMaps.class);
 
     private Services() {
     }

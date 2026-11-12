@@ -80,8 +80,8 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
 
         IRecipeSlotBuilder gridingBallSlot = builder.addSlot(CRAFTING_STATION, 74, 12).setSlotName("grinding_ball");
         if (recipe.value().bonusType().useGrindingBall()) {
-            List<ItemStack> grindingBalls = BuiltInRegistries.ITEM
-                .getDataMap(GrindingBallData.DATA_MAP_TYPE)
+            List<ItemStack> grindingBalls = GrindingBallData.DATA_MAP_TYPE
+                .all(BuiltInRegistries.ITEM)
                 .keySet()
                 .stream()
                 .flatMap(key -> BuiltInRegistries.ITEM.get(key).stream())
@@ -156,7 +156,7 @@ public class SagMillCategory extends MachineRecipeCategory<RecipeHolder<SagMilli
         @Nullable
         GrindingBallData data = recipeSlotsView.findSlotByName("grinding_ball")
                 .flatMap(IRecipeSlotView::getDisplayedItemStack)
-                .map(i -> i.typeHolder().getData(GrindingBallData.DATA_MAP_TYPE))
+                .map(i -> GrindingBallData.DATA_MAP_TYPE.get(i.typeHolder()))
                 .orElse(GrindingBallData.IDENTITY);
 
         if (data == null) {

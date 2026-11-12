@@ -1,7 +1,6 @@
 package com.enderio.enderio.platform.neoforge;
 
 import com.enderio.core.platform.Services;
-import com.enderio.enderio.api.components.GrindingBallData;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlock;
 import com.enderio.enderio.content.conduits.bundle.ConduitSpectatorOpenScreenEvent;
 import com.enderio.enderio.content.conduits.network.ConduitNetworkSavedData;
@@ -17,8 +16,6 @@ import com.enderio.enderio.content.tools.vials.SoulVialItem;
 import com.enderio.enderio.content.tools.vials.VoidVialItem;
 import com.enderio.enderio.content.travel.TravelTargetSavedData;
 import com.enderio.enderio.foundation.block.WrenchableBlockHandler;
-import com.enderio.enderio.foundation.datamap.RangeExtender;
-import com.enderio.enderio.foundation.datamap.VatReagent;
 import com.enderio.enderio.foundation.integrations.WrenchCompat;
 import com.enderio.enderio.foundation.migration.LegacySavedDataMigration;
 import com.enderio.enderio.foundation.recipe.MachineRecipeCaches;
@@ -43,7 +40,6 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 
 /**
  * NeoForge event subscribers for shared code. Each listener only adapts the NeoForge event to a shared hook method,
@@ -63,13 +59,6 @@ public final class NeoForgeEnderIOEvents {
 
         modEventBus.addListener(BuildCreativeModeTabContentsEvent.class,
             event -> EIOCreativeTabs.addToExistingTabs(event.getTabKey(), event));
-
-        // Data maps are NeoForge-only for now (plan section 2: an Ender IO reload listener on Fabric).
-        modEventBus.addListener(RegisterDataMapTypesEvent.class, event -> {
-            event.register(VatReagent.DATA_MAP);
-            event.register(RangeExtender.DATA_MAP);
-            event.register(GrindingBallData.DATA_MAP_TYPE);
-        });
 
         // endregion
 

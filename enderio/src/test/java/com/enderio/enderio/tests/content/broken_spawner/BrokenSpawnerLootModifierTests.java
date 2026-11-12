@@ -1,7 +1,7 @@
 package com.enderio.enderio.tests.content.broken_spawner;
 
+import com.enderio.enderio.platform.neoforge.NeoForgeBrokenSpawnerLootModifier;
 import com.enderio.enderio.api.soul.Soul;
-import com.enderio.enderio.content.broken_spawner.BrokenSpawnerLootModifier;
 import com.enderio.enderio.init.EIODataComponents;
 import com.enderio.enderio.init.EIOItems;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class BrokenSpawnerLootModifierTests {
 
-    private static final BrokenSpawnerLootModifier MODIFIER = new BrokenSpawnerLootModifier(Optional.empty(), 0);
+    private static final NeoForgeBrokenSpawnerLootModifier MODIFIER = new NeoForgeBrokenSpawnerLootModifier(Optional.empty(), 0);
 
     private static final SingleThreadedRandomSource RANDOM = new SingleThreadedRandomSource(1337L);
 

@@ -1,5 +1,6 @@
 package com.enderio.enderio.datagen.common.data_maps;
 
+import com.enderio.core.platform.neoforge.NeoForgePlatformDataMaps;
 import com.enderio.enderio.foundation.datamap.VatReagent;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import net.minecraft.core.HolderLookup;
@@ -41,7 +42,7 @@ public class ReagentDataMapProvider extends DataMapProvider {
         reagent(net.minecraft.world.item.Items.PACKED_ICE, EIOTags.Items.CLOUD_COLD, 9D);
         reagent(net.minecraft.world.item.Items.BLUE_ICE, EIOTags.Items.CLOUD_COLD, 81D);
 
-        var builder = builder(VatReagent.DATA_MAP);
+        var builder = builder(NeoForgePlatformDataMaps.type(VatReagent.DATA_MAP));
         dataMap.forEach((item, map) -> {
             builder.add(item.builtInRegistryHolder(), map, false);
         });

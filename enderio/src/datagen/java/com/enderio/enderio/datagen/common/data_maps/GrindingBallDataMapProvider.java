@@ -1,5 +1,6 @@
 package com.enderio.enderio.datagen.common.data_maps;
 
+import com.enderio.core.platform.neoforge.NeoForgePlatformDataMaps;
 import com.enderio.enderio.api.components.GrindingBallData;
 import com.enderio.enderio.init.EIOItems;
 import net.minecraft.core.HolderLookup;
@@ -17,7 +18,7 @@ public class GrindingBallDataMapProvider extends DataMapProvider {
 
     @Override
     protected void gather(HolderLookup.Provider provider) {
-        builder(GrindingBallData.DATA_MAP_TYPE)
+        builder(NeoForgePlatformDataMaps.type(GrindingBallData.DATA_MAP_TYPE))
             .add(Items.FLINT.builtInRegistryHolder(), new GrindingBallData(1.2F, 1.25F, 0.85F, 24000), false)
             .add(EIOItems.ENERGETIC_ALLOY_BALL.getId(), new GrindingBallData(1.6F, 1.1F, 1.1F, 80000), false)
             .add(EIOItems.VIBRANT_ALLOY_BALL.getId(), new GrindingBallData(1.75F, 1.35F, 1.13F, 80000), false)
