@@ -1,6 +1,47 @@
 package com.enderio.core.platform.fabric.client;
 
 import com.enderio.core.platform.PendingRegistrations;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.client.HudLayer;
+import com.enderio.core.platform.client.StandaloneModel;
+import com.mojang.math.Transformation;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.object.skull.SkullModelBase;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SkullBlock;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
+import java.util.Collection;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import com.enderio.core.platform.PlatformEvents;
 import com.enderio.core.platform.client.ItemDecorator;
 import com.enderio.core.platform.client.PlatformClient;
@@ -144,4 +185,142 @@ public final class FabricPlatformClient implements PlatformClient {
             .computeIfAbsent(item.get().asItem(), key -> new CopyOnWriteArrayList<>())
             .add(decorator));
     }
+
+    // region Not implemented on Fabric yet (plan section 10.2: added for the enderio client decoupling, NeoForge only)
+
+    private static UnsupportedOperationException notYet(String what) {
+        return new UnsupportedOperationException(what + " is not implemented on Fabric yet (fabric-port-plan 10.2)");
+    }
+
+    @Override
+    public void registerKeyMappingCategory(KeyMapping.Category category) {
+        throw notYet("registerKeyMappingCategory");
+    }
+
+    @Override
+    public EnderModelData getModelData(BlockAndTintGetter level, BlockPos pos) {
+        throw notYet("getModelData");
+    }
+
+    @Override
+    public StandaloneModel<BlockStateModelPart> standaloneBlockModelPart(Identifier modelId) {
+        throw notYet("standaloneBlockModelPart");
+    }
+
+    @Override
+    public StandaloneModel<QuadCollection> standaloneQuadCollection(Identifier modelId) {
+        throw notYet("standaloneQuadCollection");
+    }
+
+    @Override
+    public void onRegisterStandaloneModels(Consumer<StandaloneModel.Registrar> callback) {
+        throw notYet("onRegisterStandaloneModels");
+    }
+
+    @Override
+    public BakedQuad copyQuad(BakedQuad quad, long packedUV0, long packedUV1, long packedUV2, long packedUV3,
+        Direction direction, BakedQuad.MaterialInfo materialInfo) {
+        throw notYet("copyQuad");
+    }
+
+    @Override
+    public BakedQuad transformQuad(BakedQuad quad, Transformation transformation) {
+        throw notYet("transformQuad");
+    }
+
+    @Override
+    public BakedQuad colorQuad(BakedQuad quad, int argb) {
+        throw notYet("colorQuad");
+    }
+
+    @Override
+    public BakedQuad createQuad(Vector3fc position0, Vector3fc position1, Vector3fc position2, Vector3fc position3,
+        long packedUV0, long packedUV1, long packedUV2, long packedUV3, Direction direction,
+        BakedQuad.MaterialInfo materialInfo, Vector3fc normal) {
+        throw notYet("createQuad");
+    }
+
+    @Override
+    public <T extends TooltipComponent> void registerTooltipComponent(Class<T> type,
+        Function<? super T, ? extends ClientTooltipComponent> factory) {
+        throw notYet("registerTooltipComponent");
+    }
+
+    @Override
+    public void registerBlockTintSources(List<BlockTintSource> tintSources,
+        Collection<? extends Supplier<? extends Block>> blocks) {
+        throw notYet("registerBlockTintSources");
+    }
+
+    @Override
+    public void registerPlayerRenderLayer(
+        Function<? super AvatarRenderer<AbstractClientPlayer>, ? extends RenderLayer<AvatarRenderState, PlayerModel>> factory) {
+        throw notYet("registerPlayerRenderLayer");
+    }
+
+    @Override
+    public void registerAvatarRenderStateModifier(BiConsumer<? super Avatar, ? super AvatarRenderState> modifier) {
+        throw notYet("registerAvatarRenderStateModifier");
+    }
+
+    @Override
+    public <T extends ParticleOptions> void registerParticleProvider(Supplier<? extends ParticleType<T>> type,
+        Function<SpriteSet, ? extends ParticleProvider<T>> factory) {
+        throw notYet("registerParticleProvider");
+    }
+
+    @Override
+    public void registerParticleGroup(ParticleRenderType renderType, Function<ParticleEngine, ParticleGroup<?>> factory) {
+        throw notYet("registerParticleGroup");
+    }
+
+    @Override
+    public <T extends PictureInPictureRenderState> void registerPictureInPictureRenderer(Class<T> stateClass,
+        Supplier<PictureInPictureRenderer<T>> factory) {
+        throw notYet("registerPictureInPictureRenderer");
+    }
+
+    @Override
+    public void registerModelLayer(ModelLayerLocation location, Supplier<LayerDefinition> definition) {
+        throw notYet("registerModelLayer");
+    }
+
+    @Override
+    public void registerSkullModel(SkullBlock.Type type, ModelLayerLocation location,
+        Function<ModelPart, SkullModelBase> factory, @Nullable Identifier texture) {
+        throw notYet("registerSkullModel");
+    }
+
+    @Override
+    public void registerHudLayer(HudLayer.Vanilla above, Identifier id, HudLayer layer) {
+        throw notYet("registerHudLayer");
+    }
+
+    @Override
+    public <T> void registerLevelRenderer(Identifier id, LevelRenderExtractor<T> extractor,
+        LevelRenderSubmitter<T> submitter) {
+        throw notYet("registerLevelRenderer");
+    }
+
+    @Override
+    public void registerBlockOutlineRenderer(BlockOutlineExtractor extractor) {
+        throw notYet("registerBlockOutlineRenderer");
+    }
+
+    @Override
+    public void onMouseScroll(MouseScrollHandler handler) {
+        throw notYet("onMouseScroll");
+    }
+
+    @Override
+    public void onMovementInputUpdate(BiConsumer<Player, ClientInput> callback) {
+        throw notYet("onMovementInputUpdate");
+    }
+
+    @Override
+    public void onItemTooltip(ItemTooltipCallback callback) {
+        throw notYet("onItemTooltip");
+    }
+
+    // endregion
 }
