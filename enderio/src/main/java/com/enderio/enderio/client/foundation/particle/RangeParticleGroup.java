@@ -15,7 +15,8 @@ import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
  */
 public class RangeParticleGroup extends ParticleGroup<RangeParticle> {
 
-    public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("ENDERIO_RANGE", "EIOR");
+    // The name must be a valid identifier: Fabric API's ParticleGroupRegistry keys groups by Identifier.parse(name).
+    public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("enderio:range", "EIOR");
 
     private final QuadParticleRenderState renderState = new QuadParticleRenderState();
 
