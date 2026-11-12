@@ -35,3 +35,9 @@ forge*changelog.txt
 .vscode/
 porting/eio_err.txt
 porting/dg_err.txt
+
+# Fabric (Loom) dev output in the Fabric projects
+endercore-fabric/.fabric/
+endercore-fabric/logs/
+enderio-fabric/.fabric/
+enderio-fabric/logs/

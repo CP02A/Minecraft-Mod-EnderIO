@@ -16,6 +16,16 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**Merged tip verified and compat launch tests** (plan section 12.2, server side, no client launched): after merging
+the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
+92/92, `:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 17/17 (incl. the lookup invalidation
+conduit test), `:enderio-fabric:test` 14/14; no fixes needed. Rule 8 launch tests: `:enderio-fabric:runCompatServer`
+(FCAP, Create Fly, Lithium, FerriteCore, Alternate Current, Architectury, Balm, Puzzles Lib, Collective, GeckoLib,
+TerraBlender: 0 problems, 0 findings), `:enderio-fabric:runCompatGametest` (the Fabric game tests with those mods:
+17/17), `:enderio:runCompatServer` (NeoForge: AE2, Powah, SecurityCraft, Lithium, ... : 0 problems). Log check:
+`CheckLaunchLogTask`. The Fabric compat launch runs on CI (`fabric-gametests`). Puzzles Lib is left out on NeoForge
+(crashes NeoForge 26.3.0.102 by itself, see the plan).
+
 **enderio on Fabric, client side** (plan section 12.1, branch `fabric-client-port`; **headless only, no client
 launched**): enderio's whole client code compiles in `enderio-fabric` (client packages, shared client mixins,
 `EnderIOSelfClientIntegration`; the four client stand-ins are deleted). NeoForge client extension calls go through 9

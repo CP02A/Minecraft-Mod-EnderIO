@@ -3,7 +3,7 @@ name: Game and Unit Tests
 # Jobs (see docs/testing.md, "CI"):
 # - build:              ./gradlew build (unit tests, isolation checks, jar checks) + buildSrc tests
 # - neoforge-gametests: NeoForge server game tests (enderio without AE2, enderio with AE2, modded conduits)
-# - fabric-gametests:   Fabric server game tests (endercore-fabric, enderio-fabric once it exists)
+# - fabric-gametests:   Fabric server game tests (endercore-fabric, enderio-fabric) and the compat launch (rule 8)
 # - client-tests:       NeoForge client screenshot tests and the Fabric client game tests under Xvfb + Mesa llvmpipe
 #
 # Every job uploads its JUnit XML as a "test-results-<job>" artifact; the "Test Report" workflow publishes them.
@@ -177,6 +177,16 @@ jobs:
             echo "::notice::enderio-fabric:runGametest does not exist yet, skipped"
           fi
 
+      # Isolation rule 8: a dedicated server with Ender IO and large or mixin-heavy Fabric mods (Create Fly, Lithium,
+      # FCAP, Architectury, ...) starts and stops; the log check fails on Ender IO errors and mixin, duplicate or
+      # registry warnings. The CI runner's dev server accepts the Minecraft EULA here.
+      - name: Fabric compat launch
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p enderio-fabric/runs/compatServer
+          echo "eula=true" > enderio-fabric/runs/compatServer/eula.txt
+          ./gradlew :enderio-fabric:runCompatServer
+
       # Fabric API writes JUnit XML to the report file set in the run config.
       - name: Upload Test Results
         uses: actions/upload-artifact@v7
@@ -186,6 +196,16 @@ jobs:
           path: |
             endercore-fabric/build/gametest/*.xml
             enderio-fabric/build/gametest/*.xml
+          if-no-files-found: warn
+
+      - name: Upload compat launch report
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: compat-launch-fabric
+          path: |
+            enderio-fabric/build/reports/compatServer/
+            enderio-fabric/runs/compatServer/logs/latest.log
           if-no-files-found: warn
 
   client-tests:

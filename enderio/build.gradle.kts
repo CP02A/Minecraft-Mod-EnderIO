@@ -1,3 +1,5 @@
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -624,3 +626,98 @@ publishing {
         }
     }
 }
+
+// region Compat launch test (isolation rule 8, docs/fabric-port-plan.md section 12.2)
+
+// A dedicated server with Ender IO (its usual dev runtime mods: JEI, Jade, CC: Tweaked, Curios, the modded conduits
+// addon) plus popular 26.3 NeoForge mods that touch the same areas: AE2 (with GuideME; the ME conduit becomes
+// active), Powah (energy, with Cloth Config), SecurityCraft (block and explosion hooks), mods that mixin into the
+// same vanilla classes (Lithium, FerriteCore, Alternate Current, TerraBlender, GeckoLib) and multiloader layers
+// (Architectury, Balm, Collective). Own source set and configuration: never a dependency of the
+// published jar. Run `./gradlew :enderio:runCompatServer` (needs eula=true in run/compatServer/eula.txt); the server
+// gets "stop" on its console, so it stops after its first tick; checkCompatServerLog then scans the log.
+sourceSets {
+    create("compat") {
+        runtimeClasspath += sourceSets.main.get().output
+    }
+}
+
+configurations {
+    named("compatRuntimeOnly") {
+        extendsFrom(configurations.implementation.get(), configurations.runtimeOnly.get(), configurations["localRuntime"])
+    }
+}
+
+dependencies {
+    val compatRuntimeOnly = configurations.getByName("compatRuntimeOnly")
+    fun compat(notation: String) = compatRuntimeOnly(notation) { isTransitive = false }
+    compatRuntimeOnly(libs.ae2) { isTransitive = false }
+    compatRuntimeOnly(libs.guideme) { isTransitive = false }
+    compat("maven.modrinth:powah:1vM3AToD") // 9.0.0-alpha-neoforge
+    compat("maven.modrinth:cloth-config:26.3.159+neoforge")
+    compat("maven.modrinth:security-craft:mgxwefx4") // v1.10.2.1-beta4
+    compat("maven.modrinth:lithium:mc26.3-0.26.3-neoforge")
+    compat("maven.modrinth:ferrite-core:9.0.0-neoforge")
+    compat("maven.modrinth:alternate-current:neoforge-mc26.3-1.9.0")
+    compat("maven.modrinth:architectury-api:22.0.5+neoforge")
+    compat("maven.modrinth:balm:26.3.0.3+neoforge-26.3")
+    // Not Puzzles Lib 26.3.17 (F9mIZLWF): its access transformer makes BlockEntity#type public, which NeoForge
+    // 26.3.0.102's ReplaceFieldWithGetterAccess coremod rejects ("Field type in .../BlockEntity is not private"), so
+    // the server crashes in Blocks.<clinit>, in Puzzles Lib's and NeoForge's code only. Fabric runs it.
+    compat("maven.modrinth:collective:26.3.0-8.86-fabric+forge+neo")
+    compat("maven.modrinth:geckolib:2s1O42FX") // 5.5.7 (NeoForge)
+    compat("maven.modrinth:terrablender:Vmc9zVfq") // 26.3.0.0.9 (NeoForge)
+}
+
+val compatServerDir = project.file("run/compatServer")
+
+neoForge {
+    addModdingDependenciesTo(sourceSets.getByName("compat"))
+
+    runs {
+        create("compatServer") {
+            server()
+            loadedMods = listOf(mods.getByName("modEnderio"))
+            sourceSet = sourceSets["compat"]
+            gameDirectory = compatServerDir
+            programArguments.add("--nogui")
+        }
+    }
+}
+
+val checkCompatServerLog = tasks.register<CheckLaunchLogTask>("checkCompatServerLog") {
+    logFile.set(File(compatServerDir, "logs/latest.log"))
+    ownIds.set(listOf("enderio", "endercore", "enderio_modded_conduits", "com.enderio", "enderio.mixins.json",
+        "enderio.neoforge.mixins.json", "endercore.mixins.json"))
+    startedMarker.set("For help, type \"help\"")
+    reportFile.set(layout.buildDirectory.file("reports/compatServer/report.txt"))
+}
+
+tasks.matching { it.name == "runCompatServer" }.configureEach {
+    val worldDir = File(compatServerDir, "world")
+    val latestLog = File(compatServerDir, "logs/latest.log")
+    doFirst {
+        worldDir.deleteRecursively()
+        latestLog.delete()
+        // "stop" on the console once the server has logged "Done": the console thread builds the command source when
+        // it reads a line, so a line read before the levels exist fails with a NullPointerException. Set at execution
+        // time (the configuration cache cannot store a stream). Gives up after 5 minutes (the log check then fails).
+        (this as JavaExec).standardInput = object : InputStream() {
+            private var data: ByteArrayInputStream? = null
+            override fun read(): Int {
+                if (data == null) {
+                    val deadline = System.currentTimeMillis() + 300_000
+                    while (System.currentTimeMillis() < deadline
+                        && !(latestLog.isFile && latestLog.readText().contains("For help, type \"help\""))) {
+                        Thread.sleep(1000)
+                    }
+                    data = ByteArrayInputStream("stop\n".toByteArray())
+                }
+                return data!!.read()
+            }
+        }
+    }
+    finalizedBy(checkCompatServerLog)
+}
+
+// endregion

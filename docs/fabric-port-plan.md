@@ -1147,7 +1147,7 @@ Other changes:
    runs on both loaders.
 3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
-5. Integrations (phase 10), then a compat launch with FCAP and Create Fly (rule 8).
+5. Integrations (phase 10). The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.2).
 
 Revised estimate: for enderio's server side, phases 5–8 are mostly done (bootstrap, services, bridges, event hooks).
 The rest of phase 8 (gaps, patches, porting the game tests) is about **1.5–2 sessions**. Adding the client (4–5
@@ -1256,3 +1256,40 @@ What the first run must confirm, beyond section 11.1's list:
 - the Enderface and IO config block scenes (ghost alpha through `FabricBlockModelSubmit`);
 - the glider layer and rotation, travel anchors and range particles, capacitor bank displays, empty-slot icons;
 - no mixin errors in the log.
+
+### 12.2 Verification of the merged tip and compat launch tests (isolation rule 8, 2026-11-12)
+
+Merged tip `7ad01ca1b` (review follow-ups + Fabric client pass), server side only (no client launched):
+
+| Check | Result |
+| --- | --- |
+| `./gradlew build --max-workers=2` | green; unit tests enderio 783, endercore 74, endercore-fabric 77, enderio-fabric 14 (`:enderio-fabric:test`) |
+| `:enderio:runGameTestServer` | 92/92 |
+| `:endercore-fabric:runGametest` | 27/27 |
+| `:enderio-fabric:runGametest` | 17/17 (16 Ender IO incl. `lookup_invalidation_game_tests_conduit_sees_io_config_change_without_block_update`, plus vanilla's `always_pass`) |
+| `:endercore-fabric:runServer -PendercoreStopAfterStart`, `:enderio-fabric:runServer -PendercoreStopAfterStart` | each alone: starts and stops; no errors besides the first-run `server.properties` notice; enderio warns that its three feature packs cannot register in dev (known gap, section 12) |
+
+No integration fixes were needed.
+
+Compat launch tests (commands and log check: `docs/testing.md`, "Isolation checks"). The mods are in their own
+configuration and source set, never in a published jar. All from the Modrinth maven; where several loaders share a
+version number, the Modrinth version id is used.
+
+| Run | Mods (besides Fabric API/NeoForge) | Result |
+| --- | --- | --- |
+| `:enderio-fabric:runCompatServer` (60 mods) | FCAP 26.3.1 (real `net.neoforged.*` classes), Create Fly 26.3-6.0.9-2, Lithium mc26.3-0.26.3, FerriteCore 9.0.0, Alternate Current mc26.3-1.9.0, Architectury 22.0.5, Balm 26.3.0.3 (+ Kuma API), Puzzles Lib 26.3.17, Collective 26.3.0-8.86, GeckoLib 5.5.7, TerraBlender 26.3.0.0.9, TR Energy 5.0.0 | starts and stops; **0 problems, 0 findings**: no mixin warnings or conflicts, no duplicate classes/packages, no registry clashes, no ERROR line |
+| `:enderio-fabric:runCompatGametest` (61 mods) | the same | **17/17** game tests pass with those mods' mixins applied (hoppers, redstone, entities, levels); 0 problems |
+| `:enderio:runCompatServer` (NeoForge) | AE2 26.3.1-alpha + GuideME 26.3.7-alpha (the ME conduit is active), Powah 9.0.0-alpha + Cloth Config 26.3.159, SecurityCraft v1.10.2.1-beta4, Lithium, FerriteCore, Alternate Current, Architectury, Balm, Collective, GeckoLib, TerraBlender; plus the usual dev mods JEI, Jade, CC: Tweaked, Curios, enderio-modded-conduits | starts and stops; **0 problems**; 1 finding from another mod (TerraBlender's refmap, dev only). Fixed on the way: enderio-modded-conduits used the deprecated `logoFile` (now `bannerFile`, like enderio and endercore) |
+
+Not in the NeoForge run: Puzzles Lib 26.3.17. Its access transformer makes `BlockEntity#type` public, which NeoForge
+26.3.0.102's `ReplaceFieldWithGetterAccess` coremod rejects; the server crashes in `Blocks.<clinit>` with only
+Puzzles Lib and NeoForge frames in the trace (an incompatibility between those two, not with Ender IO). Create
+(official), MineColonies, Porting Lib, Sinytra Connector and Mekanism have no 26.3 build for the respective loader
+(Connector is declared in `breaks` anyway).
+
+Limits: a server start loads most, but not all, mixin targets (e.g. `ExperienceOrb` and `PlayerAdvancements` are
+loaded by the compat game tests or not at all), and nothing client-side is covered. Client mixins with other mods
+(Sodium/Iris, section 6) need a client run.
+
+CI: the `fabric-gametests` job runs `:enderio-fabric:runCompatServer` after the game tests (writes `eula.txt`
+first) and uploads the report and log (`compat-launch-fabric`). The NeoForge compat run is not on CI yet.

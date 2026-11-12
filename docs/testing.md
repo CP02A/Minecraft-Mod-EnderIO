@@ -229,8 +229,21 @@ From `docs/Isolation-rules.md`:
   outside the project's packages: `com.enderio.core` (endercore), `com.enderio.enderio` (enderio),
   `com.enderio.modded_conduits`. Nested jars (Jar-in-Jar) are allowed, shaded classes in foreign packages are not.
   The Fabric project registers the same `CheckJarPackagesTask` for its remapped jar, with the shim packages under
-  `com.enderio.<mod>.shim` allowed. Still to do for rule 8: a launch test together with a mod that ships its own
-  NeoForge shim.
+  `com.enderio.<mod>.shim` allowed.
+- **Rule 8, compat launch**: dedicated servers with Ender IO plus large or mixin-heavy mods (list and versions:
+  `docs/fabric-port-plan.md` section 12.2), each followed by a log check (`CheckLaunchLogTask`,
+  `buildSrc/src/main/kotlin/LaunchLogChecker.kt`, unit tests in `buildSrc/src/test`). The check fails if the server
+  did not start, on a crash, and on an ERROR entry or a mixin/duplicate/registry WARN entry that mentions Ender IO
+  (also in its stack trace); other mods' errors and warnings are listed as findings. The extra mods are in their own
+  configuration and source set (`compatMods`/`compat` on Fabric, `compatRuntimeOnly`/`compat` on NeoForge), never
+  in the published jars. Each run needs `eula=true` in its run directory's `eula.txt`.
+
+  | Command | Runs | Report |
+  | --- | --- | --- |
+  | `./gradlew :enderio-fabric:runCompatServer` | Fabric server, stops once started (`endercore.fabric.stopAfterStart`) | `enderio-fabric/build/reports/compatServer/report.txt` |
+  | `./gradlew :enderio-fabric:runCompatGametest` | enderio's Fabric game tests with the compat mods loaded | `enderio-fabric/build/reports/compatGametest/report.txt`, `build/compatGametest/report.xml` |
+  | `./gradlew :enderio:runCompatServer` | NeoForge server (plus the usual dev mods JEI, Jade, CC: Tweaked, Curios, modded conduits); gets `stop` on its console once it logged "Done" | `enderio/build/reports/compatServer/report.txt` |
+  | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart`, `./gradlew :enderio-fabric:runServer -PendercoreStopAfterStart` | each mod alone (no log check task; read `runs/server/logs/latest.log`) | |
 - **Rule 6, transfer bridges**: `TransferBridgeTests` covers both directions on NeoForge (loader API → Ender IO with
   transaction rollback and commit; Ender IO views → foreign blocks with simulate/execute). Fabric needs the same matrix
   as Fabric game tests once the Fabric project exists:
@@ -276,7 +289,7 @@ requests only read it).
 | --- | --- | --- |
 | `build` | `./gradlew build` (unit tests of every project, `checkJarPackages`, `checkInjectedInterfaces`, `checkSharedSources`, `screenshotCheckTest`), then `./gradlew -p buildSrc test` | `test-results-build` |
 | `neoforge-gametests` (matrix) | `:enderio:runGameTestServer` (addon loaded, no AE2), the same with `-PgametestWithAe2`, `:enderio-modded-conduits:runGameTestServer` | `test-results-gametests-<variant>` |
-| `fabric-gametests` | `:endercore-fabric:runGametest`; `:enderio-fabric:runGametest` once that task exists (skipped with a notice until then) | `test-results-gametests-fabric` |
+| `fabric-gametests` | `:endercore-fabric:runGametest`; `:enderio-fabric:runGametest` once that task exists (skipped with a notice until then); the Fabric compat launch `:enderio-fabric:runCompatServer` (writes `eula.txt` first) | `test-results-gametests-fabric`, `compat-launch-fabric` (report and log) |
 | `client-tests` | Xvfb + llvmpipe (see "Running on CI" above): `:enderio:runClientScreenshotTests` (with `checkScreenshots`), `:endercore-fabric:runClientGametest`, `:enderio-fabric:runClientGametest` once it exists. `continue-on-error` until CI references are committed. | `test-results-client`; on failure `screenshots` (`enderio/build/screenshots` incl. `diff/`, `report.txt`, `result.txt`, game logs, Fabric client game test screenshots and logs); with `update_screenshot_references` also `screenshot-references` |
 
 `test-report.yml` ("Test Report") runs after each `verify.yml` run and publishes every `test-results-*` artifact as a

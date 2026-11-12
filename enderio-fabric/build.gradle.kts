@@ -423,6 +423,98 @@ loom {
     }
 }
 
+// region Compat launch test (isolation rule 8, plan section 12.2)
+
+// Large or mixin-heavy Fabric 26.3 mods that could clash with Ender IO: FCAP (real net.neoforged.* classes, a main
+// dependency anyway), Create Fly (Create), multiloader layers with their own event hooks (Architectury, Balm,
+// Puzzles Lib, Collective) and mods that mixin into the same vanilla classes (Lithium: entities, levels, hoppers;
+// Alternate Current: redstone neighbour updates; FerriteCore: block states; TerraBlender, GeckoLib). Only on the
+// compat runs' classpath (own source set), never a dependency of the published jar. Modrinth version ids where the
+// version number is the same for several loaders.
+val compatMods = configurations.create("compatMods") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+dependencies {
+    compatMods("maven.modrinth:create-fly:26.3-6.0.9-2")
+    compatMods("maven.modrinth:lithium:mc26.3-0.26.3-fabric")
+    compatMods("maven.modrinth:ferrite-core:9.0.0-fabric")
+    compatMods("maven.modrinth:alternate-current:mc26.3-1.9.0")
+    compatMods("maven.modrinth:architectury-api:22.0.5+fabric")
+    compatMods("maven.modrinth:balm:26.3.0.3+fabric-26.3")
+    compatMods("maven.modrinth:puzzles-lib:b1UA02v8") // 26.3.17 (Fabric)
+    compatMods("maven.modrinth:collective:26.3.0-8.86-fabric+forge+neo")
+    compatMods("maven.modrinth:geckolib:kSxHvs99") // 5.5.7 (Fabric)
+    compatMods("maven.modrinth:terrablender:xirJYe1V") // 26.3.0.0.9 (Fabric)
+}
+
+sourceSets {
+    create("compat") {
+        runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output + compatMods
+    }
+    // The gametest source set's classes and the compat mods (no sources of its own).
+    create("compatGametest") {
+        val gametest = sourceSets.getByName("gametest")
+        runtimeClasspath += gametest.runtimeClasspath + gametest.output + compatMods
+    }
+}
+
+val compatServerDir = layout.projectDirectory.dir("runs/compatServer")
+val compatGametestDir = layout.projectDirectory.dir("runs/compatGametest")
+
+loom {
+    runs {
+        // Dedicated server with Ender IO and the compat mods; stops once started (endercore.fabric.stopAfterStart).
+        // Needs eula=true in runs/compatServer/eula.txt. checkCompatServerLog then scans the log.
+        create("compatServer") {
+            server()
+            source(sourceSets.getByName("compat"))
+            configName = "Fabric Compat Server"
+            vmArg("-Dendercore.fabric.stopAfterStart=true")
+            runDir("runs/compatServer")
+        }
+        // Ender IO's Fabric game tests with the compat mods loaded (their mixins change hoppers, redstone, entities).
+        create("compatGametest") {
+            server()
+            source(sourceSets.getByName("compatGametest"))
+            configName = "Fabric Compat Game Test Server"
+            vmArg("-Dfabric-api.gametest")
+            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("compatGametest/report.xml").get().asFile}")
+            runDir("runs/compatGametest")
+        }
+    }
+}
+
+val compatLogIds = listOf("enderio", "endercore", "com.enderio", "enderio.mixins.json", "enderio.fabric.mixins.json",
+    "enderio.fabric.client.mixins.json", "endercore.mixins.json", "enderio_fabric_gametest")
+
+val checkCompatServerLog = tasks.register<CheckLaunchLogTask>("checkCompatServerLog") {
+    logFile.set(compatServerDir.file("logs/latest.log"))
+    ownIds.set(compatLogIds)
+    startedMarker.set("endercore: server started, stopping")
+    reportFile.set(layout.buildDirectory.file("reports/compatServer/report.txt"))
+}
+
+val checkCompatGametestLog = tasks.register<CheckLaunchLogTask>("checkCompatGametestLog") {
+    logFile.set(compatGametestDir.file("logs/latest.log"))
+    ownIds.set(compatLogIds)
+    startedMarker.set("required tests passed")
+    reportFile.set(layout.buildDirectory.file("reports/compatGametest/report.txt"))
+}
+
+tasks.matching { it.name == "runCompatServer" }.configureEach {
+    // Start from a fresh world each time.
+    val worldDir = compatServerDir.dir("world").asFile
+    doFirst { worldDir.deleteRecursively() }
+    finalizedBy(checkCompatServerLog)
+}
+tasks.matching { it.name == "runCompatGametest" }.configureEach {
+    finalizedBy(checkCompatGametestLog)
+}
+
+// endregion
+
 // region Client: unit tests and client game tests (plan section 12.1)
 
 // Rule 4: ModelDataBlockEntityMixin overrides Fabric API's injected RenderDataBlockEntity#getRenderData with its exact
