@@ -189,19 +189,19 @@ starts, so the Fabric work never blocks or conflicts with the NeoForge stabilisa
 pass: **18 in 9 files** (section 9). | Phase 2 done for the touched package | 6–8 | metric goes to 0 for non-client code; NeoForge game tests stay green |
 | | 3a events: hooks + NeoForge subscribers (85 files) | | 3 | |
 | | 3b capabilities: `TransferAdapters.find*` + registrar (56 files) | | 2 | |
-| | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 | |
+| | 3c attachments, data maps, ModList/FML, menus, custom ingredients, fluids | | 1.5 (endercore fluids done: `FluidProperties`/`Services.FLUIDS`) | |
 | | 3d datagen: `fabric:load_conditions`, no `neoforge:composite` in shared models | | 0.5 | |
 | 4 | Restructure into common/neoforge/fabric (git mv in one freeze window, history kept) + `checkCommonImports` in `check` | Phase 3 non-client done, all agent branches merged, short freeze agreed | 0.5, optional (section 10) | NeoForge build/tests identical before and after |
 | 5 | Fabric bootstrap: Loom projects, `fabric.mod.json` (`breaks`), shim v1, rewrite wired, `checkJarPackages` + `checkInjectedInterfaces` in `check`; endercore-fabric launches | ~~Phase 4~~ (not needed, see section 10) | **endercore done**; enderio 0.5 | `:endercore-fabric:check`, `runServer` boots |
-| 6 | Fabric common implementations: registries, networking, menus, config, attachments, data maps, loot, ingredients | Phase 5 | 2 (endercore's services done) | Fabric server boots with enderio, recipes load |
+| 6 | Fabric common implementations: registries, networking, menus, config, attachments, data maps, loot, ingredients | Phase 5 | 1.5 (endercore's services incl. fluids, `Tags` and `fluids.crafting` shims done) | Fabric server boots with enderio, recipes load |
 | 7 | Transfer bridges (Transfer API items/fluids, TR Energy) + bridge game tests both directions | Phase 6 | 1 (bridges + 8 tests done; enderio exposures, conduits left) | test matrix from `docs/testing.md` passes |
 | 8 | Event hooks on Fabric (Fabric API events + prefixed mixins) and server game tests ported | Phase 6 | 3 | all shared server game tests pass on Fabric |
-| 9 | Fabric client: model loading (conduits, painted, facades), BE renderers, screens, HUD, keys, particles, fluids, item decorations | Phase 8 + NeoForge client rewrite done | 4–5 | client game test screenshots pass (same checks as NeoForge) |
+| 9 | Fabric client: model loading (conduits, painted, facades), BE renderers, screens, HUD, keys, particles, fluids, item decorations | Phase 8 + NeoForge client rewrite done | 4–5 (client game test harness written) | client game test screenshots pass (same checks as NeoForge) |
 | 10 | Integrations on Fabric (JEI, Jade, CC:T, Trinkets Updated for the Curios slots) | Phase 9 | 2 | JEI categories open in client test |
 | 11 | Compat/launch tests (rule 8), CI jobs for Fabric, release packaging | Phase 10 | 1 | CI green, compat launch passes |
 
-**Total for Fabric after the NeoForge port: about 20–24 agent-sessions** (phases 3–11; was 25–29 before
-`endercore-fabric`). The first Fabric artifact took one session and confirmed the hybrid approach: the shared endercore
+**Total for Fabric after the NeoForge port: about 19–23 agent-sessions** (phases 3–11; was 25–29 before
+`endercore-fabric`, 20–24 before the fluid/shim/client-test session of section 10). The first Fabric artifact took one session and confirmed the hybrid approach: the shared endercore
 sources compiled on Fabric after 4 tiny shared fixes, 5 client exclusions and 4 compile stubs. Savings: phase 4 is
 optional (the copy-and-rewrite build works on the current layout), phase 5 is done for endercore, and phases 6 and 7
 are done for endercore's services and bridges. Unchanged: phase 3 for enderio (the biggest block), the event hooks
@@ -460,10 +460,16 @@ Deprecated bridges (remove once `enderio` has migrated, and before phase 4; thre
 - `EnergyBarDecorator`/`FluidBarDecorator` still implement `IItemDecorator`; register them with
   `ClientServices.CLIENT.registerItemDecorator` and drop the interface.
 
-Not done (remainder): `FluidDeferredRegister`/`FluidDeferredHolders` keep `FluidType`, `BaseFlowingFluid`,
-`NeoForgeRegistries.FLUID_TYPES` and `register(IEventBus)`, because their public builder API takes and returns those
-types (`fluidProperties`, `customFluid`, `type()`), and `enderio` (`EIOFluids`, `FireWaterFluid`, datagen) uses them.
-This needs an Ender IO `FluidProperties` record and a platform fluid factory (phase 3c).
+Fluids (phase 3c, done in the second Fabric session): `FluidDeferredRegister` takes Ender IO's
+`common.fluid.FluidProperties` (NeoForge's `FluidType.Properties` names and defaults, plus the `BaseFlowingFluid` flow
+values), so `fluidProperties(p -> p.density(1500))` compiles unchanged. Fluids come from `Services.FLUIDS`
+(`PlatformFluids`): NeoForge creates the same `FluidType` (own `DeferredRegister` per namespace) and
+`BaseFlowingFluid` source/flowing fluids as before (`FluidPropertiesTests` checks the mapping). Extra behaviour goes
+through `Builder#behaviour(FluidBehaviour)` (random tick, animate tick) instead of subclassing. New:
+`FluidDeferredRegister#registers()` (platform registers first), `FluidDeferredHolders#definition()`/`descriptionId()`.
+Still deprecated, for `enderio` until it migrates: `Builder#customFluid(BaseFlowingFluid...)` (`FireWaterFluid`),
+`register(IEventBus)` (`EIOFluids`), `FluidDeferredHolders#type()` (`EIOLanguageProvider`; use `descriptionId()`) and
+`FluidModelRegistration.register(RegisterFluidModelsEvent, ...)` (`EnderIOClient`; use `register(fluids)`).
 
 Behaviour notes for NeoForge:
 
@@ -496,9 +502,11 @@ sources with the hybrid approach of section 1.
 | --- | --- | --- |
 | Build + isolation checks | `./gradlew :endercore-fabric:build` | green; jar `endercore-fabric-<version>.jar`, 286 classes, all in `com.enderio.core`, nested `META-INF/jars/energy-5.0.0.jar` |
 | Dedicated server launch | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart` | 48 mods incl. endercore, FCAP, TR Energy; `Done (1.822s)!`, then the dev hook stops it; no ERROR lines |
-| Transfer bridge game tests | `./gradlew :endercore-fabric:runGametest` | 8/8 endercore tests pass (report: `endercore-fabric/build/gametest/report.xml`) |
+| Server game tests | `./gradlew :endercore-fabric:runGametest` | 15/15 pass: 9 transfer bridge, 4 fluid (`FluidGameTests`), 2 platform service (report: `endercore-fabric/build/gametest/report.xml`) |
+| Unit tests (fabric-loader-junit) | `./gradlew :endercore-fabric:test` (part of `build`) | 52/52: fluid ingredient codecs against the shared fixtures and all fluid ingredients in Ender IO's datagen output, `Tags` vs Fabric convention tags |
+| Client game test | `./gradlew :endercore-fabric:runClientGametest` | written and compiling, **not run yet** (needs the GPU): renders the test block and fluid, screenshot checked with `enderio/src/screenshotCheck` |
 | Client launch smoke test | `./gradlew :endercore-fabric:runClient -PendercoreStopAfterStart` | starts (OpenGL), loads the client mixin targets, quits; no errors |
-| NeoForge unaffected | `./gradlew :endercore:check :enderio:compileJava`, `./gradlew -p buildSrc test` | green (49 endercore tests, 14 buildSrc tests) |
+| NeoForge unaffected | `./gradlew :endercore:check :enderio:compileJava`, `./gradlew -p buildSrc test`, `:enderio:runGameTestServer` | green (72 endercore tests, 14 buildSrc tests, 79/79 enderio game tests) |
 
 ### How the build works
 
@@ -533,11 +541,14 @@ repositories). `buildSrc`: `RewriteShimImportsTask.excludedFiles`, `CheckJarPack
 | `FluidStack`, `SimpleFluidContent` | Same codec field names (`id`, `amount`, `components`); names via `FluidVariantAttributes`. No `FluidType`. |
 | `IPayloadContext`, `PacketDistributor`, `ClientPacketDistributor` | Over Fabric play networking and `PlayerLookup`; multiple payloads are sent one by one. |
 | `SizedIngredient`, `Lazy`, `LogicalSide`, `EffectiveSide`, `Dist`, `OnlyIn` | `SizedIngredient.NESTED_CODEC` always writes `count`, as NeoForge does. |
-| Not written yet (endercore does not use them) | `Tags` (the `c:` tag keys) and `fluids.crafting` (`FluidIngredient`, `SizedFluidIngredient`): needed for enderio (phase 6). |
+| `common.Tags` | Generated from NeoForge's API shape by `endercore-fabric/tools/generate_tags_shim.py` (re-run after NeoForge updates). Same constants and ids; the `c:` ids equal Fabric's `Conventional*Tags` (`TagsShimTests`). The 18 `neoforge:` tags keep their ids and stay empty on Fabric. |
+| `fluids.crafting`: `FluidIngredient`, `SimpleFluidIngredient`, `CompoundFluidIngredient`, `DifferenceFluidIngredient`, `IntersectionFluidIngredient`, `FluidIngredientType`, `SizedFluidIngredient` | NeoForge's JSON (`"neoforge:ingredient_type"`, `children`/`ingredients`, `amount` default 1000, always written). Types are a fixed table, nothing is registered (rule 3); `neoforge:components` and `neoforge:custom_display` are not supported yet, and there is no recipe-viewer `display()`. Shared fixtures `endercore/src/test/resources/fluid_ingredient_compat.json` pass on both loaders. |
 
 Compile stubs (`src/stubs/java`, throw if used, never reached): `BlockCapability`, `BlockCapabilityCache`,
-`ICapabilityProvider`, `IItemDecorator`, `platform.fabric.legacy.NeoForgeCapabilityBridge`. They only exist for the
-deprecated bridges in section 9; delete them together with those bridges.
+`ICapabilityProvider`, `IItemDecorator`, `platform.fabric.legacy.NeoForgeCapabilityBridge`, and for the deprecated fluid
+bridges `IEventBus`, `BaseFlowingFluid`, `FluidType`, `RegisterFluidModelsEvent` (the shim `DeferredRegister` got a
+matching deprecated `register(IEventBus)`). They only exist for the deprecated bridges in section 9; delete them
+together with those bridges.
 
 ### Platform services (`com.enderio.core.platform.fabric`)
 
@@ -546,13 +557,14 @@ deprecated bridges in section 9; delete them together with those bridges.
 | `PLATFORM` | full | `FabricLoader`; `currentServer()` tracked from `SERVER_STARTING`/`SERVER_STOPPED` |
 | `EVENTS` | full | lifecycle/tick/connection/command/tags events, `ResourceLoader` reload listeners; player tick from `PlayerTickMixin`; common setup runs from endercore's `client`/`server` entry points (after every `main` entry point) |
 | `TRANSFER` | full | `FabricTransferAdapters` (Transfer API items/fluids, TR Energy; `SnapshotParticipant` journals per state object, like NeoForge's), `FabricItemTransfer` (single-slot item context writing through to the stack), `ComponentEnergyItemStorage`, `ComponentFluidItemStorage` (incl. the strict filter); caches over `BlockApiCache` |
-| `MENUS` | full, one gap | `ExtendedMenuType` with the extra data as raw bytes; feature flags of the flagged overload are ignored |
+| `MENUS` | full | `ExtendedMenuType` with the extra data as raw bytes; feature flags set afterwards through the prefixed `MenuTypeAccessor` |
 | `ATTACHMENTS` | full | Fabric data attachments (`persistent(serializer.codec())`, `copyOnDeath`, `syncWith(..., all())`) |
-| `NETWORKING` | full, one gap | `PayloadTypeRegistry` + global receivers (client receivers from the client entry point); `PayloadRegistrations.version()` is not enforced |
+| `NETWORKING` | full | `PayloadTypeRegistry` + global receivers (client receivers from the client entry point); versions enforced by `NetworkVersionCheck` (configuration task exchanging `endercore:network_versions`, disconnect on mismatch or a client without endercore) |
+| `FLUIDS` | full | `EnderFabricFluid` source/flowing fluids (`BaseFlowingFluid` behaviour) + `FluidVariantAttributes` handler (name key `fluid_type.<ns>.<name>`, light, temperature, viscosity / 200, gas flag, bucket sounds) |
 | `CONFIG` | full | Forge Config API Port `ConfigRegistry` (`LOCAL` -> `COMMON`, `SYNCED` -> `SERVER`; FCAP 26.3.1 still uses the old names) |
 | `LOOKUPS` | full | `BlockApiLookup`/`ItemApiLookup` (`Direction`/`Void` context); `invalidate` is a no-op |
 | `BLOCK_ENTITIES` | full | no-op (no model data on Fabric) |
-| `ClientServices.CLIENT` | full, untested in game | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter`, `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback` |
+| `ClientServices.CLIENT` | full; client game test written, not run yet | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter`, `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback` |
 
 Registrations made during mod construction for objects that are not registered yet (block entity types, items, fluids,
 menu types) wait for the registry entry (`FabricRegistration`, via `RegistryEntryAddedCallback`); unresolved ones are
@@ -569,7 +581,6 @@ Excluded from the Fabric build (`excludedSharedFiles` in the build script):
 | File | Reason | Unblocked by |
 | --- | --- | --- |
 | `common/transfer/TransferAdapters.java`, `common/capability/StrictFluidHandlerItemStack.java` | deprecated NeoForge bridges | enderio phase 3b, then delete |
-| `common/registries/FluidDeferredRegister.java`, `FluidDeferredHolders.java`, `client/fluid/FluidModelRegistration.java` | NeoForge `FluidType`/`BaseFlowingFluid` builder API | phase 3c (`FluidProperties` + platform fluid factory) |
 | `client/fluid/FluidClientUtil.java`, `client/FluidRendererUtil.java`, `client/item/FluidBarDecorator.java` | NeoForge's `FluidModel#fluidTintSource` | client phase 9 (files are being rewritten on NeoForge) |
 | `client/gui/screen/EnderContainerScreen.java` | `AbstractContainerScreen#renderSlotContents` hook, `Screen#getMinecraft` | client phase 9 |
 | `client/gui/widgets/BaseEnumPickerWidget.java` | `Gui#pushScreenLayer`/`popScreenLayer` | client phase 9 |
@@ -585,13 +596,23 @@ Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour
 - Fluids: Ender IO handlers work in millibuckets; transfers are rounded down to whole millibuckets (81 droplets).
 - `PlatformEvents.onCommonSetup` runs after all `main` entry points, `PlatformClient.onClientSetup` at `CLIENT_STARTED`.
 - Attachments: values persist as `serializer.codec()` (nested), level attachments only on server levels.
-- Payload protocol versions are not negotiated; `EffectiveSide` treats only the server thread as the server.
+- `EffectiveSide` treats only the server thread as the server.
+- Ender IO fluids: vanilla only gives entities fluid physics in `#minecraft:water`/`#minecraft:lava`, so entities do
+  not swim, drown or get pushed in Ender IO fluids on Fabric (NeoForge drives that from the `FluidType`). Light,
+  temperature, viscosity and names are visible to other mods through `FluidVariantAttributes`.
 
 ### Next steps
 
 1. enderio on Fabric (phase 5 for enderio, 0.5): an `enderio-fabric` project with the same two rewrite passes and an
    `EnderIOFabric` entry point that calls `register()` on enderio's deferred registers. It needs the enderio phase 3
-   decoupling first (shimReport: 419 references), plus the `Tags` and `fluids.crafting` shims.
+   decoupling first (shimReport: 419 references). The `Tags` and `fluids.crafting` shims are done.
 2. Remove the deprecated bridges (section 9) to drop the compile stubs and two exclusions.
 3. Add the rule 7 `fabric.mod.json` unit test and the rule 3 `RegistryNamespaceTest`.
 4. Optional: move to Loom 1.20 together with a Gradle 9.9 upgrade.
+5. Run the client game test (`./gradlew :endercore-fabric:runClientGametest`, GPU) and look at
+   `endercore-fabric/runs/clientGametest/screenshots/endercore_fabric_world.png`; then port Ender IO's screenshot
+   scenarios onto this harness (phase 9).
+6. enderio: migrate `FireWaterFluid` to a `FluidBehaviour`, `EIOFluids.register` to `registers()`, datagen to
+   `descriptionId()`, then delete the deprecated fluid bridges and their stubs. Implement the three service methods
+   added by the enderio decoupling branch (`PlatformTransfer#unwrapEnergy`, `PlatformEvents#onDatapackSync`,
+   `#fireEntityTeleport`) on Fabric when that branch is merged.
