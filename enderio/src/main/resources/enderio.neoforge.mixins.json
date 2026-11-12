@@ -3,6 +3,7 @@
     "package" : "com.enderio.enderio.platform.neoforge.mixin",
     "compatibilityLevel" : "JAVA_17",
     "mixins" : [
+        "ModelDataBlockEntityMixin",
         "PaintedBlockExtensionMixin"
     ],
     "minVersion" : "0.8"

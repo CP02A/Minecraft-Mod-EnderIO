@@ -1,7 +1,7 @@
 package com.enderio.enderio.content.paint.block.entity;
 
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelProperty;
 import org.apache.commons.lang3.NotImplementedException;
 
 import java.util.HashSet;
@@ -11,7 +11,7 @@ import java.util.Set;
 public interface PaintedBlockEntity {
 
     // TODO: Not a fan of this part.
-    Set<ModelProperty<Block>> PAINT_DATA_PROPERTIES = new HashSet<>();
+    Set<EnderModelProperty<Block>> PAINT_DATA_PROPERTIES = new HashSet<>();
 
     Optional<Block> getPrimaryPaint();
 
@@ -29,8 +29,8 @@ public interface PaintedBlockEntity {
         throw new NotImplementedException("This block does not support secondary paint.");
     }
 
-    static ModelProperty<Block> createAndRegisterModelProperty() {
-        ModelProperty<Block> property = new ModelProperty<>();
+    static EnderModelProperty<Block> createAndRegisterModelProperty(String name) {
+        EnderModelProperty<Block> property = new EnderModelProperty<>(name);
         PAINT_DATA_PROPERTIES.add(property);
         return property;
     }

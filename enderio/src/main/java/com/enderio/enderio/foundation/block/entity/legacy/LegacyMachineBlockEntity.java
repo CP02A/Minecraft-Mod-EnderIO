@@ -47,8 +47,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.EnderModelDataProvider;
+import com.enderio.core.platform.EnderModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -60,7 +61,7 @@ import java.util.Set;
 
 @Deprecated(forRemoval = true, since = "7.1")
 public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
-        implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder {
+        implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder, EnderModelDataProvider {
 
     public static final BlockLookup.Provider<LegacyMachineBlockEntity, @Nullable Direction, SideConfig> SIDE_CONFIG_PROVIDER = SidedIOConfigurable::new;
 
@@ -71,9 +72,9 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
     private final IOConfig defaultIOConfig;
 
-    public static final ModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = new ModelProperty<>();
+    public static final EnderModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = new EnderModelProperty<>("io_config");
 
-    private ModelData modelData = ModelData.EMPTY;
+    private EnderModelData modelData = EnderModelData.EMPTY;
 
     // endregion
 
@@ -253,8 +254,8 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
     }
 
     @Override
-    public ModelData getModelData() {
-        return shouldRenderIOConfigOverlay() ? modelData : ModelData.EMPTY;
+    public EnderModelData getEnderModelData() {
+        return shouldRenderIOConfigOverlay() ? modelData : EnderModelData.EMPTY;
     }
 
     private void onIOConfigChanged() {
@@ -264,7 +265,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
 
         if (shouldRenderIOConfigOverlay()) {
             modelData = modelData.derive().with(IO_CONFIG_PROPERTY, this).build();
-            requestModelDataUpdate();
+            Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
         }
 
         this.level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);

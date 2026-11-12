@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.model;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.mojang.math.Transformation;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.Sheets;
@@ -7,9 +8,6 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.quad.BakedColors;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
-import net.neoforged.neoforge.client.model.quad.QuadTransforms;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -20,6 +18,9 @@ import java.util.function.IntUnaryOperator;
 /**
  * Helpers for the 26.x immutable {@link BakedQuad} record. Replaces the NeoForge 1.21 {@code IQuadTransformer} and
  * {@code QuadTransformers} utilities, which mutated vertex arrays in place.
+ * <p>
+ * Quads are copied and created through {@link ClientServices#CLIENT}, because loaders add components to the record
+ * (NeoForge: baked normals and colours).
  */
 public final class Quads {
     private Quads() {
@@ -57,7 +58,7 @@ public final class Quads {
         }
 
         return quad -> {
-            BakedQuad transformed = QuadTransforms.applyTransformation(quad, transformation);
+            BakedQuad transformed = ClientServices.CLIENT.transformQuad(quad, transformation);
             Direction direction = Direction.rotate(transformation.getMatrix(), quad.direction());
             return withDirection(transformed, direction);
         };
@@ -68,15 +69,13 @@ public final class Quads {
             return quad;
         }
 
-        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), quad.packedUV0(),
-                quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), direction, quad.materialInfo(),
-                quad.bakedNormals(), quad.bakedColors());
+        return ClientServices.CLIENT.copyQuad(quad, quad.packedUV0(), quad.packedUV1(), quad.packedUV2(),
+                quad.packedUV3(), direction, quad.materialInfo());
     }
 
     public static BakedQuad withMaterial(BakedQuad quad, BakedQuad.MaterialInfo info) {
-        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), quad.packedUV0(),
-                quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), quad.direction(), info, quad.bakedNormals(),
-                quad.bakedColors());
+        return ClientServices.CLIENT.copyQuad(quad, quad.packedUV0(), quad.packedUV1(), quad.packedUV2(),
+                quad.packedUV3(), quad.direction(), info);
     }
 
     public static BakedQuad.MaterialInfo withSprite(BakedQuad.MaterialInfo info, TextureAtlasSprite sprite) {
@@ -115,10 +114,9 @@ public final class Quads {
             return withMaterial(quad, info);
         }
 
-        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
-                moveUv(quad.packedUV0(), old, sprite), moveUv(quad.packedUV1(), old, sprite),
-                moveUv(quad.packedUV2(), old, sprite), moveUv(quad.packedUV3(), old, sprite), quad.direction(), info,
-                quad.bakedNormals(), quad.bakedColors());
+        return ClientServices.CLIENT.copyQuad(quad, moveUv(quad.packedUV0(), old, sprite),
+                moveUv(quad.packedUV1(), old, sprite), moveUv(quad.packedUV2(), old, sprite),
+                moveUv(quad.packedUV3(), old, sprite), quad.direction(), info);
     }
 
     private static long moveUv(long packedUv, TextureAtlasSprite from, TextureAtlasSprite to) {
@@ -150,9 +148,7 @@ public final class Quads {
      * Multiply the baked vertex colours with an ARGB colour.
      */
     public static Transform color(int argb) {
-        return quad -> new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
-                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), quad.direction(),
-                quad.materialInfo(), quad.bakedNormals(), BakedColors.of(argb));
+        return quad -> ClientServices.CLIENT.colorQuad(quad, argb);
     }
 
     /**
@@ -166,10 +162,9 @@ public final class Quads {
                 layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemGlintSheet() : Sheets.cutoutBlockItemGlintSheet(),
                 layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemGlintSpecialSheet() : Sheets.cutoutBlockItemGlintSpecialSheet(),
                 -1, null, 0, true);
-        return new BakedQuad(new Vector3f(verts[0]), new Vector3f(verts[1]), new Vector3f(verts[2]),
-                new Vector3f(verts[3]), UVPair.pack(sprite.getU(0), sprite.getV(0)),
+        return ClientServices.CLIENT.createQuad(new Vector3f(verts[0]), new Vector3f(verts[1]),
+                new Vector3f(verts[2]), new Vector3f(verts[3]), UVPair.pack(sprite.getU(0), sprite.getV(0)),
                 UVPair.pack(sprite.getU(0), sprite.getV(1)), UVPair.pack(sprite.getU(1), sprite.getV(1)),
-                UVPair.pack(sprite.getU(1), sprite.getV(0)), direction, info, BakedNormals.of(BakedNormals.pack(normal)),
-                BakedColors.DEFAULT);
+                UVPair.pack(sprite.getU(1), sprite.getV(0)), direction, info, normal);
     }
 }

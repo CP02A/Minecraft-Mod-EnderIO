@@ -22,9 +22,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
-import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
-import net.neoforged.neoforge.model.data.ModelData;
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.LevelAwareBlockStateModel;
+import com.enderio.core.platform.EnderModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -40,7 +40,7 @@ import java.util.List;
  * }</pre>
  * Replaces the 1.21 {@code neoforge:composite} block model with an {@code enderio:io_overlay} geometry child.
  */
-public class IOOverlayBlockStateModel implements DynamicBlockStateModel {
+public class IOOverlayBlockStateModel implements LevelAwareBlockStateModel {
     public static final Identifier ID = EnderIO.rl("io_overlay");
 
     public static final Identifier TEX_DISABLED = EnderIO.rl("block/overlay/disabled");
@@ -80,7 +80,7 @@ public class IOOverlayBlockStateModel implements DynamicBlockStateModel {
             List<BlockStateModelPart> parts) {
         wrapped.collectParts(level, pos, state, random, parts);
 
-        ModelData modelData = level.getModelData(pos);
+        EnderModelData modelData = ClientServices.CLIENT.getModelData(level, pos);
         IOConfigurable config = modelData.get(LegacyMachineBlockEntity.IO_CONFIG_PROPERTY);
         if (config == null || !config.shouldRenderIOConfigOverlay()) {
             return;
@@ -117,7 +117,7 @@ public class IOOverlayBlockStateModel implements DynamicBlockStateModel {
         return wrapped.materialFlags();
     }
 
-    public record Unbaked(BlockStateModel.Unbaked model) implements CustomUnbakedBlockStateModel {
+    public record Unbaked(BlockStateModel.Unbaked model) implements BlockStateModel.Unbaked {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(BlockStateModel.Unbaked.CODEC.fieldOf("model").forGetter(Unbaked::model))
                 .apply(instance, Unbaked::new));
@@ -130,11 +130,6 @@ public class IOOverlayBlockStateModel implements DynamicBlockStateModel {
         @Override
         public void resolveDependencies(Resolver resolver) {
             model.resolveDependencies(resolver);
-        }
-
-        @Override
-        public MapCodec<? extends CustomUnbakedBlockStateModel> codec() {
-            return MAP_CODEC;
         }
     }
 }

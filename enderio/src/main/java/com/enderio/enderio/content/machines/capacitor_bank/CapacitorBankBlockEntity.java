@@ -48,8 +48,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.EnderModelDataProvider;
+import com.enderio.core.platform.EnderModelProperty;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -61,7 +62,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProvider, Wrenchable, IOConfigurable {
+public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProvider, Wrenchable, IOConfigurable, EnderModelDataProvider {
 
     public static final PlatformTransfer.SidedExposure<CapacitorBankBlockEntity, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (be, side) ->
         Exposed.ofNullable(CapacitorBankEnergyStorage.getSided(be, side), be.getNetwork());
@@ -80,7 +81,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     private final Set<SidedEnergy> validPushTargetCache = new HashSet<>();
     private boolean isValidPushTargetCacheDirty = true;
 
-    private static final ModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = LegacyMachineBlockEntity.IO_CONFIG_PROPERTY;
+    private static final EnderModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = LegacyMachineBlockEntity.IO_CONFIG_PROPERTY;
     private static final String DISPLAY_MODES = "displaymodes";
 
     private final Map<Direction, DisplayMode> displayModes = Util.make(() -> {
@@ -248,13 +249,13 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     }
 
     @Override
-    public ModelData getModelData() {
-        return ModelData.builder().with(IO_CONFIG_PROPERTY, this).build();
+    public EnderModelData getEnderModelData() {
+        return EnderModelData.builder().with(IO_CONFIG_PROPERTY, this).build();
     }
 
     @UseOnly(LogicalSide.CLIENT)
     private void clientIOConfigChanged() {
-        requestModelDataUpdate();
+        Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
     }
 

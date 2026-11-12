@@ -23,9 +23,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
-import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
-import net.neoforged.neoforge.model.data.ModelData;
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.LevelAwareBlockStateModel;
+import com.enderio.core.platform.EnderModelData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -38,7 +38,7 @@ import java.util.function.IntUnaryOperator;
  * Blockstate JSON: {@code {"variants": {"": {"type": "enderio:painted_block", "reference": "minecraft:oak_fence"}}}}.
  * Replaces the 1.21 {@code enderio:painted_block} block model loader.
  */
-public class PaintedBlockModel implements DynamicBlockStateModel {
+public class PaintedBlockModel implements LevelAwareBlockStateModel {
     public static final Identifier ID = EnderIO.rl("painted_block");
 
     /**
@@ -53,7 +53,7 @@ public class PaintedBlockModel implements DynamicBlockStateModel {
     @Override
     public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
             List<BlockStateModelPart> parts) {
-        ModelData data = level.getModelData(pos);
+        EnderModelData data = ClientServices.CLIENT.getModelData(level, pos);
         BlockState replicaState = PaintRetexturer.replicateState(reference, state);
         long seed = random.nextLong();
 
@@ -107,7 +107,7 @@ public class PaintedBlockModel implements DynamicBlockStateModel {
 
     @Override
     public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        ModelData data = level.getModelData(pos);
+        EnderModelData data = ClientServices.CLIENT.getModelData(level, pos);
         Block paint = data.get(SinglePaintedBlockEntity.PAINT);
         if (paint != null) {
             Material.Baked material = particleOf(paint);
@@ -139,7 +139,7 @@ public class PaintedBlockModel implements DynamicBlockStateModel {
 
     @Override
     public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        ModelData data = level.getModelData(pos);
+        EnderModelData data = ClientServices.CLIENT.getModelData(level, pos);
         int flags = 0;
         for (var property : List.of(SinglePaintedBlockEntity.PAINT, DoublePaintedBlockEntity.PAINT2)) {
             Block paint = data.get(property);
@@ -150,7 +150,7 @@ public class PaintedBlockModel implements DynamicBlockStateModel {
         return flags;
     }
 
-    public record Unbaked(Block reference) implements CustomUnbakedBlockStateModel {
+    public record Unbaked(Block reference) implements BlockStateModel.Unbaked {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(BuiltInRegistries.BLOCK.byNameCodec().fieldOf("reference").forGetter(Unbaked::reference))
                 .apply(instance, Unbaked::new));
@@ -162,11 +162,6 @@ public class PaintedBlockModel implements DynamicBlockStateModel {
 
         @Override
         public void resolveDependencies(Resolver resolver) {
-        }
-
-        @Override
-        public MapCodec<? extends CustomUnbakedBlockStateModel> codec() {
-            return MAP_CODEC;
         }
     }
 }

@@ -52,8 +52,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import com.enderio.core.platform.EnderModelData;
+import com.enderio.core.platform.EnderModelDataProvider;
+import com.enderio.core.platform.EnderModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -69,7 +70,7 @@ import java.util.UUID;
  * Implements Redstone Control and the Machine State system.
  */
 public abstract class MachineBlockEntity extends EIOBlockEntity
-        implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder {
+        implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder, EnderModelDataProvider {
 
     public static final BlockLookup.Provider<MachineBlockEntity, @Nullable Direction, SideConfig> SIDE_CONFIG_PROVIDER = (be,
                                                                                                                 side) -> side != null && be.isIOConfigMutable() ? new SidedIOConfigurable(be, side) : null;
@@ -88,7 +89,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         return view != null ? Exposed.items(view, backing) : null;
     }
 
-    private static final ModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = LegacyMachineBlockEntity.IO_CONFIG_PROPERTY;
+    private static final EnderModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = LegacyMachineBlockEntity.IO_CONFIG_PROPERTY;
 
     @Nullable
     private final MachineInventory inventory;
@@ -293,18 +294,18 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     @Override
-    public ModelData getModelData() {
+    public EnderModelData getEnderModelData() {
         if (!shouldRenderIOConfigOverlay()) {
-            return ModelData.EMPTY;
+            return EnderModelData.EMPTY;
         }
 
-        return ModelData.builder().with(IO_CONFIG_PROPERTY, this).build();
+        return EnderModelData.builder().with(IO_CONFIG_PROPERTY, this).build();
     }
 
     @UseOnly(LogicalSide.CLIENT)
     private void clientIOConfigChanged() {
         if (shouldRenderIOConfigOverlay()) {
-            requestModelDataUpdate();
+            Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
         }
 
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
