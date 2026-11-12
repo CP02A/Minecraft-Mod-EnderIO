@@ -86,8 +86,8 @@ public class PaintedBlockTests {
     @TestHolder(description = "Painted sand falls as a PaintedSandEntity that carries its paint (synched entity data "
         + "for clients) and lands as painted sand again.")
     public static void paintedSandFallsWithPaint(final DynamicTest test) {
-        test.registerGameTestTemplate(() -> StructureTemplateBuilder.withSize(1, 5, 1)
-            .set(0, 0, 0, Blocks.STONE.defaultBlockState()));
+        // The template builder adds a floor below relative y 1, so the sand lands at y 1.
+        test.registerGameTestTemplate(() -> StructureTemplateBuilder.withSize(1, 5, 1));
 
         test.onGameTest(EnderGameTestHelper.class, helper -> {
             var top = new BlockPos(0, 4, 0);

@@ -14,7 +14,18 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the decoupling pass 2 + Fabric fluids merges, 2026-11-12)
+## Current state (as of the decoupling pass 3, 2026-11-12)
+
+Decoupling pass 3 (`docs/fabric-port-plan.md` section 10.2): custom ingredients via `Services.INGREDIENTS` (Fabric
+reads Ender IO's types in NeoForge's `"neoforge:ingredient_type"` JSON), fire water as a `FluidBehaviour`, the
+deprecated endercore fluid bridges and three Fabric compile stubs removed, `MutableComponentAccess` in the soul API,
+painted sand paint as synched entity data, `PlatformGameplay#onFluidPlaceBlock/isIgnitedByLava/withQueriedStack`,
+recipe builder moved to datagen, and `:enderio:checkSharedSources` (in `check`, baseline = the client rewrite's
+references). enderio non-client shimReport 39 -> 19 (all model data / client API events), endercore 6 -> 3 (client
+bridges used by `EnderIOClient`). Verified: `./gradlew build`, `:enderio:runGameTestServer` 81/81,
+`:endercore-fabric:runGametest` 22/22. No client run; `runClientData` should still write 0 files.
+
+### Before pass 3 (decoupling pass 2 + Fabric fluids merges)
 
 Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
 networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`),
