@@ -1540,6 +1540,7 @@ within the 2 % reference tolerance against NeoForge's images); nine bugs were fo
 | same with `-PwithIntegrations -PscreenshotTests=jei,integrations` | passes: JEI's 10 categories with the server's counts (alloy smelting 120, enchanter 108, fire crafting 2, SAG 71, slicing 5, soul binding 22, soul engine 6, tank 21, VAT 10, weather 3), transfers into alloy smelter, VAT (+max), weather obelisk and fluid tank, the four recipe click areas, 2 ghost ingredient handlers; the 12 JEI shots differ from NeoForge's by at most 0.6 % |
 | same with `-PwithSodium` (Sodium mc26.3-0.9.3-beta.5) | passes (after one retry: a load timeout while another client was running); all models render; only `decoration_glass` (3.9 %) and `decoration` (2.9 %) differ from NeoForge: Sodium's smooth lighting shades the floor next to Ender IO's light-blocking glass darker (Indigo: 0.27 %) |
 | `:enderio-fabric:runClient -PendercoreStopAfterStart` | starts and quits; no mixin, model or texture warnings (only FCAP's "recommends modmenu") |
+| Final checkpoints | `./gradlew build --max-workers=2` and `-p buildSrc test` green; `:enderio-fabric:runGametest` 117/117 with and without `-PwithIntegrations`; `:enderio:runGameTestServer` 94/94; a verification client run matches all 79 Fabric references |
 
 #### Bugs found and fixed
 

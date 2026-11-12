@@ -29,7 +29,9 @@ filter menus opened through `Services.MENUS` (no filter screen opened on Fabric)
 provider split (client crash with Jade; **also on NeoForge**), the Trinkets charm slot name, and the client test
 harness (NeoForge's test world and player name, JEI scenario on Fabric, Fabric-only `fabric_models` and
 `integrations` scenarios, a magenta false positive of the missing-texture check). Fabric has its own screenshot
-references (`enderio-fabric/src/clientGametest/references`, 95 images).
+references (`enderio-fabric/src/clientGametest/references`, 95 images). Checkpoints: `./gradlew build` and buildSrc
+tests green, `:enderio-fabric:runGametest` 117/117 (with and without `-PwithIntegrations`), `:enderio:runGameTestServer`
+94/94.
 
 **Merged tip verified and compat launch tests** (plan section 12.4, server side, no client launched): after merging
 the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
