@@ -389,6 +389,10 @@ neoForge.ideSyncTask(generateModMetadata)
 tasks {
     test {
         jvmArgs("-javaagent:${mockitoAgent.asPath}")
+        // ClientResourceCoverageTests reads the sources (to find the *Lang classes) and the generated en_us.json.
+        systemProperty("enderio.projectDir", layout.projectDirectory.asFile.absolutePath)
+        inputs.file(layout.projectDirectory.file("src/generated/resources/assets/enderio/lang/en_us.json"))
+            .withPropertyName("enUsLang").withPathSensitivity(PathSensitivity.RELATIVE)
     }
 }
 
@@ -445,6 +449,34 @@ val checkSharedSources = tasks.register("checkSharedSources") {
 
 tasks.named("check") {
     dependsOn(checkSharedSources)
+}
+
+// endregion
+
+// region Client source check
+
+// Static checks for 26.x client pitfalls over endercore, enderio and the modded conduits (one task, they share GUI
+// code and assets): GUI colours without alpha, texture/sprite/model identifiers that do not exist (vanilla ones
+// against the Minecraft jar), blitSprite with texture paths and blit with sprite ids. See docs/testing.md.
+val checkClientSources = tasks.register<CheckClientSourcesTask>("checkClientSources") {
+    val projects = listOf(project(":endercore"), project, project(":enderio-modded-conduits"))
+    projects.forEach { p ->
+        sourceDirs.from(p.file("src/main/java"))
+        resourceDirs.from(p.file("src/main/resources"), p.file("src/generated/resources"))
+    }
+    resourceJars.from(
+        fileTree(layout.buildDirectory.dir("moddev/artifacts")) {
+            include("minecraft-patched-*.jar")
+            exclude("*-sources.jar", "*-merged.jar")
+        },
+    )
+    dependsOn(tasks.matching { it.name == "createMinecraftArtifacts" })
+    defaultNamespace.set("enderio")
+    reportFile.set(layout.buildDirectory.file("reports/checkClientSources/report.txt"))
+}
+
+tasks.named("check") {
+    dependsOn(checkClientSources)
 }
 
 // endregion
