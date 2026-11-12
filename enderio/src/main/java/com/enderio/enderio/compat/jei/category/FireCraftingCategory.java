@@ -1,6 +1,7 @@
 package com.enderio.enderio.compat.jei.category;
 
 import com.enderio.core.common.util.TooltipUtil;
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.compat.jei.JEILang;
 import com.enderio.enderio.compat.jei.JEIUtils;
@@ -185,9 +186,9 @@ public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<
 
         Vector2f topLeft = guiGraphics.pose().transformPosition(SCENE_X0, SCENE_Y0, new Vector2f());
         Vector2f bottomRight = guiGraphics.pose().transformPosition(SCENE_X1, SCENE_Y1, new Vector2f());
-        guiGraphics.submitPictureInPictureRenderState(new BlockSceneRenderState(elements, new Quaternionf(SCENE_ROTATION),
+        ClientServices.CLIENT.submitPictureInPicture(guiGraphics, new BlockSceneRenderState(elements, new Quaternionf(SCENE_ROTATION),
                 Math.round(topLeft.x), Math.round(topLeft.y), Math.round(bottomRight.x), Math.round(bottomRight.y),
-                SCENE_SCALE, guiGraphics.peekScissorStack()));
+                SCENE_SCALE, ClientServices.CLIENT.currentScissor(guiGraphics)));
     }
 
     private static void addBlock(List<BlockSceneRenderState.Element> output, BlockState state, Vector3f offset) {
@@ -201,7 +202,7 @@ public class FireCraftingCategory extends BackgroundRecipeCategory<RecipeHolder<
         output.add((poseStack, collector, camera) -> {
             poseStack.pushPose();
             poseStack.translate(offset.x(), offset.y(), offset.z());
-            collector.submitMultiLayerBlockModel(poseStack, parts, false, NO_TINTS, LightCoordsUtil.FULL_BRIGHT,
+            ClientServices.CLIENT.submitMultiLayerBlockModel(collector, poseStack, parts, false, NO_TINTS, LightCoordsUtil.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         });

@@ -1060,8 +1060,9 @@ the client packages are still left out.
    - It drops `@Override` on overrides of NeoForge extension methods (`neoForgeExtensionOverrides`). The methods stay;
      the Fabric glue calls them where needed. Report: `build/reports/rewriteSharedSources/extension-overrides.txt`.
 2. `rewriteSharedNeoForge` rewrites the shim allow-list to `com.enderio.core.shim.neoforged` and fails on any other
-   NeoForge name. It leaves out `platform.neoforge`, the third-party integrations (`compat.*` except `compat.vanilla`)
-   and every file in `client` except `FacadeUtil` (loader neutral, used by the conduit bundle's shapes).
+   NeoForge name. It leaves out `platform.neoforge`, the integrations without a Fabric 26.3 build (`compat.curios`,
+   `almostunified`, `ftb_ultimine`, `laserio`; `compat.jei` until the client packages compile, see "Integrations"
+   below) and every file in `client` except `FacadeUtil` (loader neutral, used by the conduit bundle's shapes).
 3. `rewriteSharedSources` rewrites `dev.gigaherz.graph3` to `com.enderio.enderio.shadow.graph3`. `relocateGraphLib`
    (`RelocateClassesTask`, ASM) copies GraphLib's 14 classes into that package and into the jar (rule 2).
 4. Resources: `enderio/src/main/resources` minus the access transformer and the NeoForge mixin configs, plus the
@@ -1097,7 +1098,7 @@ the client packages are still left out.
 | --- | --- | --- |
 | ~~Client packages~~ | compiled since the Fabric client pass (section 12.1) | done |
 | ~~Client stand-ins (`src/stubs`)~~ | deleted; the real classes compile (section 12.1) | done |
-| Integrations | excluded: `compat.jei`, `jade`, `cctweaked`, `curios`, `almostunified`, `ftb_ultimine`, `laserio`. Stand-ins: `CuriosCompat` (no accessory slots), `AlmostUnifiedCompat`, `ComputerCraftCompat` (no bundled redstone) | phase 10 (JEI, Jade and CC:T Fabric builds; Trinkets Updated) |
+| Integrations | built: `compat.cctweaked`, `compat.jade`, `compat.jei` (once the client packages compile); `CuriosCompat` replaced by a Trinkets Updated adapter. Excluded: `compat.curios`, `almostunified` (stand-in `AlmostUnifiedCompat`), `ftb_ultimine`, `laserio` (no 26.3 build). See "Integrations" below | JEI/Jade: a client run |
 | ~~Source patches (26 files, `sharedSourcePatches`)~~ | **0** since section 12.2: shared code calls `EnderIOServices.EXTENSIONS` (`platform.PlatformExtensions`) or the vanilla equivalent of a NeoForge default; the client patch (`ConduitBundleClientEffects`) too | done |
 | `@Override` dropped (37 files) | `getCloneItemStack` 13, `shouldCauseReequipAnimation` 5, `onItemUseFirst` 4, `onDataPacket` 4, `getLightEmission` 4, `shouldCauseBlockBreakReset` 4; 2 each: `supportsExternalFaceHiding`, `onNeighborChange`, `onBlockPlacedBy`, `getSoundType`, `getMaxStackSize`, `getFriction`; 6 others 1 each | the server-visible ones are called through `ExtensionOverride` since section 12.2; the rest are client-only (below) |
 
@@ -1137,13 +1138,61 @@ Other changes:
 - `:enderio:check` now compiles the game test and screenshot test sources (`compileGametestJava`,
   `compileScreenshotTestJava`).
 
+### Integrations (phase 10, 2026-11-12)
+
+All optional: compiled `compileOnly` against the Fabric builds (section 6), never nested (`checkJarPackages` and
+`checkNestedModJars` unchanged and green), and Ender IO loads without any of them. The build changes are one block,
+`// region Integrations` at the end of `enderio-fabric/build.gradle.kts`; the glue is in
+`com.enderio.enderio.platform.fabric.compat`. `fabric.mod.json` lists the four mods under `suggests`.
+
+| Mod | Fabric 26.3 build | How it is wired | Verified |
+| --- | --- | --- | --- |
+| CC: Tweaked | `cc-tweaked-26.3-fabric(-api)` 1.121.0 | shared `compat.cctweaked` unchanged; `EnderIO.init`'s `MOD_INTEGRATIONS` registers `EIOBundledRedstoneProvider` when `computercraft` is loaded (the stand-in is gone) | game test with CC loaded: the provider is registered, and a redstone conduit fed by a redstone block (west, red) outputs bit `1 << RED` on its insert side (east) through CC's provider lookup (`BundledRedstone.getOutput`, what a computer reads; `ComputerCraftAPI#getBundledRedstoneOutput` only asks CC's own blocks); the extract-only side gives -1, an unconnected side 0 |
+| Jade | `maven.modrinth:jade:26.3.5+fabric` | shared `compat.jade` unchanged, registered through Jade's `jade` entrypoint | compiles; game test with Jade loaded: the plugin class was loaded through the entrypoint (common registration runs on the server). Client part needs a client run |
+| JEI | `jei-26.3-fabric(-api)` 31.17.0.109 | shared `compat.jei`, registered through the `jei_mod_plugin` entrypoint. Fluids: `jeiSourcePatches` (5 of its 6 files) swap `NeoForgeTypes.FLUID_STACK` (mB) for `FabricTypes.FLUID_STACK` (droplets) through `FabricJeiFluids` (ingredient lists, `addFluidStack` amounts, `setFluidRenderer` capacities, ghost fluid drags). Recipes come from `RecipeLookup` as on NeoForge | `compat.jei` uses the client screens, so it is only compiled when the client packages are (`jeiCompiled`: no client file left out); until then the `jei_mod_plugin` line is dropped from `fabric.mod.json`. **Checked on a local merge with `fabric-client-port`**: compiles, `checkJarPackages` green, both game test runs 21/21. Needs a client run |
+| Curios → Trinkets Updated | `maven.modrinth:trinkets-updated:4.2.1+26.3` (mod id `trinkets_updated`) | `compat.curios` stays excluded; `enderio-fabric/src/main/java/.../compat/curios/CuriosCompat.java` (same signature as the shared class, so the wireless charger, travel items and electromagnet are unchanged) calls `FabricAccessorySlots`, which loads `trinkets.TrinketsAccessorySlots` only after `isModLoaded`. `data/trinkets` adds the counterpart of the Curios `charm` slot: `legs/charm`, 2 slots on players, tag `trinkets:legs/charm` = staff of travelling + electromagnet | game test with Trinkets: the slot exists with 2 slots, its validator takes both items and refuses dirt, and `CuriosCompat` returns the live electromagnet stack |
+| Almost Unified | no (latest `1.21.1-1.4.2`, Modrinth and maven.blamejared.com) | excluded, stand-in `AlmostUnifiedCompat` (as on NeoForge) | checked 2026-11-12 |
+| FTB Ultimine | no (Fabric latest `26.1.2.7`, maven.ftb.dev) | excluded | checked 2026-11-12 |
+| LaserIO | no (NeoForge only, latest `1.10.2` for 26.1.2, CurseForge) | excluded | checked 2026-11-12 |
+
+`FireCraftingCategory` (shared) calls endercore's `ClientServices` for its GUI scene (`submitPictureInPicture`,
+`currentScissor`, `submitMultiLayerBlockModel`; NeoForge: the same calls as before), so it needs no Fabric patch.
+
+Merging with `fabric-client-port`: one conflict, in this document's "Excluded, stubbed and patched" table (take the
+client branch's rows and this branch's "Integrations" row).
+
+Game tests (`IntegrationGameTests`), two runs:
+
+- `./gradlew :enderio-fabric:runGametest`: none of the mods is present. Every integration class exists in the mod but
+  was not loaded (`FabricLauncher#isClassLoaded`), after going through the guarded accessory lookup, which returns
+  empty.
+- `./gradlew :enderio-fabric:runGametest -PwithIntegrations`: JEI, Jade, CC: Tweaked and Trinkets Updated on the
+  classpath (`localRuntime`, dev runs only); the CC, Trinkets and Jade checks above. Mod-specific test code is in
+  separate classes (`ComputerCraftTestSupport`, `TrinketsTestSupport`) so the first run never loads it.
+
+What a client run (`runClient -PwithIntegrations`, after the client merge) must confirm:
+
+- JEI: the ten Ender IO categories with the server's recipe counts (as the NeoForge `jei` screenshot scenario);
+  fluid gauges and amounts in the tank, VAT, soul engine and weather obelisk categories (droplet conversion: 1000 mB
+  must show as one bucket, the gauge fill must match NeoForge); the fire crafting 3D scene; recipe transfer (alloy
+  smelter, VAT, weather obelisk, fluid tank, crafter); ghost drags of items and fluids into filters and machine ghost
+  slots; recipe click areas; subtype interpreters (soul vials, conduits).
+- Jade: soul-bound tooltip on a powered spawner/soul binder; facade-covered conduit bundles show the facade's name and
+  icon and no conduit widgets.
+- Trinkets: the `legs/charm` slots show in the inventory (icon reused from Trinkets' belt slot), take the travel staff
+  and electromagnet; the electromagnet works from the slot (`ServerPayloadHandler`), the travel staff teleports from
+  it, the wireless charger charges items in it.
+- CC: Tweaked: a computer reads `redstone.getBundledInput` from a redstone conduit (covered on the server by the game
+  test; a client run only adds the in-world check).
+
 ### Next steps (enderio on Fabric)
 
 1. ~~Wire or accept the server-side gaps; turn the source patches into platform methods~~: done (section 12.2).
 2. ~~Port the shared game tests~~: they run on Fabric from the same sources (section 12.2).
 3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
-5. Integrations (phase 10). The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.3).
+5. Integrations (phase 10): built and server-tested (see "Integrations" above); JEI and Jade need the client run.
+   The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.3).
 6. Server-side leftovers: `/spreadplayers` and shulker teleports. (The dedicated-server smoke run of `enderio-fabric`
    is done, section 12.3.)
 
@@ -1341,6 +1390,20 @@ Merged tip `7ad01ca1b` (review follow-ups + Fabric client pass), server side onl
 
 No integration fixes were needed.
 
+After merging the server-gaps branch (section 12.2) and the integrations branch (Fabric integrations, CC: Tweaked,
+Jade, JEI, Trinkets Updated) on top (`FireCraftingCategory` now calls `ClientServices` itself, its three Fabric
+`jeiSourcePatches` are gone):
+
+| Check | Result |
+| --- | --- |
+| `./gradlew build --max-workers=2`, `./gradlew -p buildSrc test` | green; unit tests enderio 783, endercore 74, endercore-fabric 77, enderio-fabric 14 |
+| `:enderio:runGameTestServer` | 93/93 |
+| `:endercore-fabric:runGametest` | 27/27 |
+| `:enderio-fabric:runGametest` | 105/105 (104 Ender IO: shared tests, Fabric-only tests incl. lookup invalidation, 4 integration tests; plus `always_pass`) |
+| `:enderio-fabric:runGametest -PwithIntegrations` (62 mods: JEI, Jade, CC: Tweaked, Trinkets Updated) | 105/105 |
+| `:endercore-fabric:runServer`, `:enderio-fabric:runServer` with `-PendercoreStopAfterStart` | start and stop; no ERROR line (the feature pack warning is gone, see section 12.2) |
+| `:enderio-fabric:runCompatServer` / `runCompatGametest` / `:enderio:runCompatServer` | 0 problems each; the compat game tests 105/105 |
+
 Compat launch tests (commands and log check: `docs/testing.md`, "Isolation checks"). The mods are in their own
 configuration and source set, never in a published jar. All from the Modrinth maven; where several loaders share a
 version number, the Modrinth version id is used.
@@ -1348,7 +1411,7 @@ version number, the Modrinth version id is used.
 | Run | Mods (besides Fabric API/NeoForge) | Result |
 | --- | --- | --- |
 | `:enderio-fabric:runCompatServer` (60 mods) | FCAP 26.3.1 (real `net.neoforged.*` classes), Create Fly 26.3-6.0.9-2, Lithium mc26.3-0.26.3, FerriteCore 9.0.0, Alternate Current mc26.3-1.9.0, Architectury 22.0.5, Balm 26.3.0.3 (+ Kuma API), Puzzles Lib 26.3.17, Collective 26.3.0-8.86, GeckoLib 5.5.7, TerraBlender 26.3.0.0.9, TR Energy 5.0.0 | starts and stops; **0 problems, 0 findings**: no mixin warnings or conflicts, no duplicate classes/packages, no registry clashes, no ERROR line |
-| `:enderio-fabric:runCompatGametest` (61 mods) | the same | **17/17** game tests pass with those mods' mixins applied (hoppers, redstone, entities, levels); 0 problems |
+| `:enderio-fabric:runCompatGametest` (61 mods) | the same | **17/17** (105/105 after the merges) game tests pass with those mods' mixins applied (hoppers, redstone, entities, levels); 0 problems |
 | `:enderio:runCompatServer` (NeoForge) | AE2 26.3.1-alpha + GuideME 26.3.7-alpha (the ME conduit is active), Powah 9.0.0-alpha + Cloth Config 26.3.159, SecurityCraft v1.10.2.1-beta4, Lithium, FerriteCore, Alternate Current, Architectury, Balm, Collective, GeckoLib, TerraBlender; plus the usual dev mods JEI, Jade, CC: Tweaked, Curios, enderio-modded-conduits | starts and stops; **0 problems**; 1 finding from another mod (TerraBlender's refmap, dev only). Fixed on the way: enderio-modded-conduits used the deprecated `logoFile` (now `bannerFile`, like enderio and endercore) |
 
 Not in the NeoForge run: Puzzles Lib 26.3.17. Its access transformer makes `BlockEntity#type` public, which NeoForge

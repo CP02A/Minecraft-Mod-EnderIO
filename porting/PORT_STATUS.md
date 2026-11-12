@@ -24,7 +24,10 @@ conduit test), `:enderio-fabric:test` 14/14; no fixes needed. Rule 8 launch test
 TerraBlender: 0 problems, 0 findings), `:enderio-fabric:runCompatGametest` (the Fabric game tests with those mods:
 17/17), `:enderio:runCompatServer` (NeoForge: AE2, Powah, SecurityCraft, Lithium, ... : 0 problems). Log check:
 `CheckLaunchLogTask`. The Fabric compat launch runs on CI (`fabric-gametests`). Puzzles Lib is left out on NeoForge
-(crashes NeoForge 26.3.0.102 by itself, see the plan).
+(crashes NeoForge 26.3.0.102 by itself, see the plan). **After also merging the server-gaps and integrations
+branches**: build green, `:enderio:runGameTestServer` 93/93, `:endercore-fabric:runGametest` 27/27,
+`:enderio-fabric:runGametest` 105/105 with and without `-PwithIntegrations`, both smoke runs and all three compat
+runs clean (compat game tests 105/105).
 
 **enderio on Fabric, server-side gaps and shared game tests** (plan section 12.2, branch
 `worktree-agent-a9524423f4da53de2`; server side only, no client launched): `sharedSourcePatches` **26 files → 0**
@@ -333,6 +336,22 @@ live stacks), so the loop is unchanged.
 | LaserIO | No (latest `1.10.2` for 26.1.2) | CurseForge (CurseMaven) |
 | Mekanism | No (latest `1.21.1-10.7.19.85`) | modmaven |
 | Refined Storage | No (latest `3.2.1` for 26.1.2) | maven.creeperhost.net |
+
+### Fabric (`enderio-fabric`, 2026-11-12)
+
+Details in `docs/fabric-port-plan.md` section 12, "Integrations". All optional and `compileOnly` (never nested);
+Ender IO loads without them, and a game test checks that no integration class is loaded when its mod is absent.
+
+| Integration | Fabric state | Verified |
+| --- | --- | --- |
+| CC: Tweaked (`cc-tweaked-26.3-fabric` 1.121.0) | shared `compat.cctweaked`, unchanged | game test with CC loaded (`runGametest -PwithIntegrations`): provider registered, redstone conduit gives the red channel bit |
+| Jade (`26.3.5+fabric`) | shared `compat.jade`, `jade` entrypoint | compiles; plugin loaded on the server. Client run pending |
+| JEI (`jei-26.3-fabric` 31.17.0.109) | shared `compat.jei`, `jei_mod_plugin` entrypoint; Fabric fluid type through `jeiSourcePatches` + `FabricJeiFluids`. Compiled once the Fabric client packages are (until then left out, entrypoint dropped) | compiles on a local merge with `fabric-client-port`. Client run pending |
+| Curios → Trinkets Updated (`4.2.1+26.3`) | Fabric `CuriosCompat` → `FabricAccessorySlots` → `TrinketsAccessorySlots`; `legs/charm` slot (2, travel staff + electromagnet) mirrors the Curios `charm` slot | game test with Trinkets loaded |
+| Almost Unified, FTB Ultimine, LaserIO | no Fabric 26.3 build (checked 2026-11-12: AU `1.21.1-1.4.2`, Ultimine Fabric `26.1.2.7`, LaserIO NeoForge only) | excluded |
+
+No shared code changed (NeoForge unaffected). The JEI fire crafting scene's NeoForge GUI calls are patched to
+`ClientServices` on Fabric only.
 
 ## Datagen
 

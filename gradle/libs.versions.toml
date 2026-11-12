@@ -25,10 +25,9 @@ fabricLoader = "0.20.1"                        # net.fabricmc:fabric-loader (mav
 fabricApi = "0.166.2+26.3"                     # net.fabricmc.fabric-api:fabric-api (maven.fabricmc.net)
 forgeConfigApiPort = "26.3.1"                  # fuzs.forgeconfigapiport:forgeconfigapiport-fabric (Fuzss modresources maven)
 teamRebornEnergy = "5.0.0"                     # teamreborn:energy (maven.fabricmc.net), nested via Loom include
-# jeiFabric = "31.17.0.109"                    # mezz.jei:jei-26.3-fabric / jei-26.3-fabric-api (maven.blamejared.com)
-# jadeFabric = "26.3.5+fabric"                 # maven.modrinth:jade
-# ccTweakedFabric = "1.121.0"                  # cc.tweaked:cc-tweaked-26.3-fabric / -fabric-api (maven.squiddev.cc)
-# trinketsUpdated = "4.2.1+26.3"               # maven.modrinth:trinkets-updated (Curios replacement on Fabric)
+# Optional integrations of enderio-fabric (compileOnly; never nested). JEI and CC: Tweaked use jeiVersion/ccTweaked.
+jadeFabric = "26.3.5+fabric"                   # maven.modrinth:jade
+trinketsUpdated = "4.2.1+26.3"                 # maven.modrinth:trinkets-updated (Curios replacement on Fabric)
 # sodiumFabric = "mc26.3-0.9.3-beta.4-fabric"  # maven.modrinth:sodium (renderer compat testing)
 # createFly = "26.3-6.0.9-2"                   # maven.modrinth:create-fly (co-load test only)
 
@@ -61,6 +60,12 @@ fabricLoader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "
 fabricApi = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabricApi" }
 forgeConfigApiPortFabric = { group = "fuzs.forgeconfigapiport", name = "forgeconfigapiport-fabric", version.ref = "forgeConfigApiPort" }
 teamRebornEnergy = { group = "teamreborn", name = "energy", version.ref = "teamRebornEnergy" }
+jeiFabricApi = { group = "mezz.jei", name = "jei-26.3-fabric-api", version.ref = "jeiVersion" }
+jeiFabric = { group = "mezz.jei", name = "jei-26.3-fabric", version.ref = "jeiVersion" }
+ccTweakedFabricApi = { group = "cc.tweaked", name = "cc-tweaked-26.3-fabric-api", version.ref = "ccTweaked" }
+ccTweakedFabric = { group = "cc.tweaked", name = "cc-tweaked-26.3-fabric", version.ref = "ccTweaked" }
+jadeFabric = { group = "maven.modrinth", name = "jade", version.ref = "jadeFabric" }
+trinketsUpdated = { group = "maven.modrinth", name = "trinkets-updated", version.ref = "trinketsUpdated" }
 
 junitJupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version = "5.7.1"}
 junitPlatformLauncher = { group = "org.junit.platform", name = "junit-platform-launcher" }
