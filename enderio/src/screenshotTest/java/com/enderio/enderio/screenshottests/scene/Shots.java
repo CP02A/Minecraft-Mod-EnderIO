@@ -2,6 +2,8 @@ package com.enderio.enderio.screenshottests.scene;
 
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.screenshottests.api.ClientTestContext;
+import com.enderio.enderio.screenshottests.check.ArgbImage;
+import com.enderio.enderio.screenshottests.harness.ScreenshotRecorder;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -17,6 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -214,5 +217,16 @@ public final class Shots {
     public static void cameraType(ClientTestContext context, CameraType type) {
         context.runOnClient(mc -> mc.options.setCameraType(type));
         context.waitTicks(2);
+    }
+
+    /**
+     * Captures the current frame for pixel assertions in a scenario (not written or compared; use
+     * {@link ClientTestContext#takeScreenshot} for that). Waits by ticks, so it works with drivers whose game loop is
+     * paused while the test thread runs (Fabric).
+     */
+    public static ArgbImage capture(ClientTestContext context) {
+        CompletableFuture<ArgbImage> capture = context.computeOnClient(ScreenshotRecorder::capture);
+        context.waitFor(mc -> capture.isDone(), ClientTestContext.DEFAULT_TIMEOUT_TICKS, "frame capture");
+        return capture.join();
     }
 }
