@@ -93,8 +93,8 @@ abstract class TranslateNeoForgeDataTask : DefaultTask() {
  *   `neoforge:not` -> `fabric:not`, `neoforge:and`/`or` -> `fabric:and`/`or`, `neoforge:mod_loaded` ->
  *   `fabric:all_mods_loaded`, `neoforge:tag_empty` -> `fabric:not` of `fabric:tags_populated` (registry defaults to
  *   `minecraft:item`, as on NeoForge).
- * - `"neoforge:ingredient_type": id` (custom ingredients) becomes `"fabric:type": id`; the ids are Ender IO's own,
- *   registered as Fabric custom ingredient serializers.
+ * - `"neoforge:ingredient_type"` (custom ingredients) is kept: endercore-fabric reads the registered Ender IO types
+ *   in NeoForge's format (`IngredientCodecMixin`).
  * - Any other `neoforge:` key or value is an error.
  */
 object NeoForgeDataTranslator {
@@ -116,7 +116,8 @@ object NeoForgeDataTranslator {
                     result["fabric:load_conditions"] = if (conditions.size == 1) conditions[0]
                     else mapOf("condition" to "fabric:and", "values" to conditions)
                 }
-                key == "neoforge:ingredient_type" -> result["fabric:type"] = value
+                // Read in NeoForge's format by endercore-fabric (IngredientCodecMixin) for Ender IO's own types.
+                key == "neoforge:ingredient_type" -> result[key] = value
                 key.startsWith("neoforge:") -> throw IllegalArgumentException("untranslated key $key")
                 else -> result[key] = translate(value)
             }

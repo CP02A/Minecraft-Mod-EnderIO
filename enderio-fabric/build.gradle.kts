@@ -40,8 +40,6 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("enderio")
 
 // region Shared sources
 
-// enderio's own compile stubs for NeoForge types (see enderioCompileStubs).
-val ENDERIO_STUB_PREFIX = "com.enderio.enderio.shim.neoforged"
 
 // Packages left out for now (plan section 12). The client packages follow the client rewrite (phase 9), the
 // integrations get Fabric builds in phase 10. compat.vanilla (spawn eggs) is not an integration and stays.
@@ -73,11 +71,6 @@ val excludedSharedFiles = listOf(
     "com/enderio/enderio/mixin/BlockBreakingFacadeMixin.java",
     // Client-only integration (glider models); EnderIOSelfIntegration only creates it on the physical client.
     "com/enderio/enderio/foundation/integrations/EnderIOSelfClientIntegration.java",
-    // Datagen-only recipe builder in main (uses NeoForge's ICondition); datagen runs on NeoForge.
-    "com/enderio/enderio/foundation/soul/ShapedEntityStorageRecipeBuilder.java",
-    // Extends NeoForge's BaseFlowingFluid and fires EventHooks.fireFluidPlaceBlockEvent (fluid decoupling in
-    // progress: FluidBehaviour). Fire water is a plain Ender IO fluid on Fabric for now (patch in EIOFluids below).
-    "com/enderio/enderio/content/misc_blocks/FireWaterFluid.java",
 )
 
 // Source patches applied to the copy before the rewrite: the smallest Fabric-only changes for NeoForge API *calls*
@@ -89,22 +82,6 @@ val excludedSharedFiles = listOf(
 fun lit(text: String) = Regex.escape(text)
 val FX = "com.enderio.enderio.platform.fabric.FabricExtensions"
 val sharedSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
-    // Fluids: FireWaterFluid extends NeoForge's BaseFlowingFluid (fluid decoupling in progress).
-    "com/enderio/enderio/init/EIOFluids.java" to listOf(
-        lit("import com.enderio.enderio.content.misc_blocks.FireWaterFluid;") to "",
-        lit(".customFluid(FireWaterFluid.Source::new, FireWaterFluid.Flowing::new)") to
-            "// enderio-fabric patch: customFluid(FireWaterFluid) left out (BaseFlowingFluid)",
-    ),
-    // ItemStack is not a MutableDataComponentHolder on Fabric (NeoForge injects the interface).
-    "com/enderio/enderio/foundation/soul/SoulCapabilityProviders.java" to listOf(
-        "new (ComponentSoulBindable|ReadOnlyComponentSoulBindable|SingleComponentSoulHandler)\\(stack," to
-            "new \$1($ENDERIO_STUB_PREFIX.neoforge.common.MutableDataComponentHolder.of(stack),",
-    ),
-    // NeoForge's QUERIED_STACK loot parameter does not exist on Fabric (vanilla rejects unknown parameters).
-    "com/enderio/enderio/foundation/util/FuelHelper.java" to listOf(
-        lit("import net.neoforged.neoforge.common.loot.NeoForgeLootContextParams;") to "",
-        lit(".withOptionalParameter(NeoForgeLootContextParams.QUERIED_STACK, stack)") to "",
-    ),
     // Custom feature flags are NeoForge only (META-INF/feature_flags.json): the content is always enabled on Fabric.
     "com/enderio/enderio/init/EIOFeatureFlags.java" to listOf(
         "FeatureFlags\\.REGISTRY\\s*\\.getFlag\\(Identifier\\.fromNamespaceAndPath\\(EnderIO\\.MOD_ID, \"(\\w+)\"\\)\\)" to
@@ -284,52 +261,27 @@ val patchSharedSources = tasks.register<Sync>("patchSharedSources") {
     }
 }
 
-// NeoForge types the enderio decoupling has not removed yet (plan 10.1, "Remaining non-client references"). The
-// Fabric build maps them to compile stubs in src/stubs/java (com.enderio.enderio.shim.neoforged). They are temporary:
-// delete an entry and its stub once the shared code stops using it. They are not part of the shim allow-list.
-val enderioCompileStubs = listOf(
-    // Custom ingredients (decoupling in progress): not registered on Fabric yet.
-    "net.neoforged.neoforge.common.crafting.ICustomIngredient",
-    "net.neoforged.neoforge.common.crafting.IngredientType",
-    "net.neoforged.neoforge.registries.NeoForgeRegistries",
-    // Soul binding API (NeoForge injects it into ItemStack).
-    "net.neoforged.neoforge.common.MutableDataComponentHolder",
-    // Single hooks: PaintedSandEntity's spawn data (not sent on Fabric yet).
-    "net.neoforged.neoforge.entity.IEntityWithComplexSpawn",
-)
-
 val graphLibPackage = "dev.gigaherz.graph3"
 val graphLibRelocated = "com.enderio.enderio.shadow.graph3"
 
-// Step 1: allow-listed NeoForge names -> com.enderio.core.shim.neoforged (endercore-fabric). The enderio stub names
-// pass through to step 2; anything else fails, so shared code cannot silently grow new loader dependencies.
+// Step 1: allow-listed NeoForge names -> com.enderio.core.shim.neoforged (endercore-fabric). Anything else fails, so
+// shared code cannot silently grow new loader dependencies.
 val rewriteSharedNeoForge = tasks.register<RewriteShimImportsTask>("rewriteSharedNeoForge") {
     description = "Copies enderio's shared sources and rewrites allow-listed NeoForge references to the shim."
     sourceDirs.from(patchSharedSources.map { it.destinationDir })
     toPrefix.set(ShimAllowList.SHIM_PREFIX)
     shimmed.set(ShimAllowList.SHIMMED + ShimAllowList.FABRIC_COMPILE_STUBS)
-    passthrough.set(ShimAllowList.PASSTHROUGH + enderioCompileStubs)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
     excludedPackages.set(excludedSharedPackages)
     excludedFiles.set(excludedSharedFiles + excludedClientFiles)
     outputDir.set(layout.buildDirectory.dir("tmp/rewriteSharedNeoForge"))
     reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/neoforge.txt"))
 }
 
-// Step 2: the not yet decoupled NeoForge names -> enderio's compile stubs.
-val rewriteSharedStubs = tasks.register<RewriteShimImportsTask>("rewriteSharedStubs") {
-    description = "Rewrites the NeoForge references the decoupling has not removed yet to enderio's compile stubs."
-    sourceDirs.from(rewriteSharedNeoForge.flatMap { it.outputDir })
-    toPrefix.set(ENDERIO_STUB_PREFIX)
-    shimmed.set(enderioCompileStubs)
-    passthrough.set(ShimAllowList.PASSTHROUGH)
-    outputDir.set(layout.buildDirectory.dir("tmp/rewriteSharedStubs"))
-    reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/stubs.txt"))
-}
-
-// Step 3: GraphLib -> the relocated copy bundled in this jar (isolation rule 2).
+// Step 2: GraphLib -> the relocated copy bundled in this jar (isolation rule 2).
 val rewriteSharedSources = tasks.register<RewriteShimImportsTask>("rewriteSharedSources") {
     description = "Rewrites GraphLib references to the relocated package."
-    sourceDirs.from(rewriteSharedStubs.flatMap { it.outputDir })
+    sourceDirs.from(rewriteSharedNeoForge.flatMap { it.outputDir })
     fromPrefix.set(graphLibPackage)
     toPrefix.set(graphLibRelocated)
     shimmed.set(listOf(graphLibPackage))
@@ -518,7 +470,8 @@ val checkJarResources = tasks.register("checkJarResources") {
                 if (forbiddenDirs.any { entry.name.startsWith(it) }) {
                     problems += entry.name
                 } else if (entry.name.startsWith("data/") && entry.name.endsWith(".json")
-                    && zip.getInputStream(entry).use { it.readBytes().decodeToString() }.contains("\"neoforge:")) {
+                    && zip.getInputStream(entry).use { it.readBytes().decodeToString() }
+                        .replace("\"neoforge:ingredient_type\"", "").contains("\"neoforge:")) {
                     problems += "${entry.name} (NeoForge key)"
                 }
             }

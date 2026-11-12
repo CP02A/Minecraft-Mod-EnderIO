@@ -37,10 +37,9 @@ class NeoForgeDataTranslatorTest {
     }
 
     @Test
-    fun `custom ingredients use fabric type`() {
+    fun `custom ingredient types are kept`() {
         val json = parse("""{"key": {"C": {"neoforge:ingredient_type": "enderio:conduit", "conduit_type": "enderio:item"}}}""")
-        assertEquals(parse("""{"key": {"C": {"fabric:type": "enderio:conduit", "conduit_type": "enderio:item"}}}"""),
-            NeoForgeDataTranslator.translate(json))
+        assertEquals(json, NeoForgeDataTranslator.translate(json))
     }
 
     @Test

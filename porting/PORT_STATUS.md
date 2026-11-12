@@ -16,6 +16,12 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**enderio on Fabric, server side** (plan section 12, branch `worktree-agent-ab0918567fec430ac`): `enderio-fabric`
+builds from the unmoved shared sources and runs on a Fabric game test server: `:enderio-fabric:runGametest` 16/16,
+`:enderio-fabric:check` green. After merging pass 3 and the client pass: `./gradlew build` green (enderio 778 and
+endercore-fabric 75 unit tests), `:enderio:runGameTestServer` **83/83**. `:enderio:check` now also compiles the game
+test and screenshot test sources. Six tiny shared fixes (vanilla APIs, same behaviour) are listed in section 12.
+
 **shimReport is 0** (plan section 10.4): `:enderio:shimReport` 0 (client and non-client, 931 files),
 `:endercore:shimReport` 0. The last six enderio references (`IClientFluidTypeExtensions`) were unused imports; the
 bar decorators only implement endercore's `ItemDecorator`; `FluidModelRegistration`'s `RegisterFluidModelsEvent`
@@ -79,7 +85,7 @@ the risk list is in plan section 10.2.
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Runs** (server game test with AE2). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Bundled into `enderio` (Jar-in-Jar) again. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 22 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay, custom ingredients) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Every `PlatformClient` method is implemented on Fabric and no shared endercore file is excluded any more (section 11.1; 75 unit tests incl. all client mixins applied headlessly). Client game test with screenshot checks (incl. a level-aware model-data block and a HUD layer) written, not run yet. See `docs/fabric-port-plan.md` sections 11 and 11.1. enderio: shared sources have 0 unshimmed references; `enderio-fabric` in progress. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 22 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay, custom ingredients) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Every `PlatformClient` method is implemented on Fabric and no shared endercore file is excluded any more (section 11.1; 75 unit tests incl. all client mixins applied headlessly). Client game test with screenshot checks (incl. a level-aware model-data block and a HUD layer) written, not run yet. See `docs/fabric-port-plan.md` sections 11 and 11.1. **`enderio-fabric`** (plan section 12): the shared enderio sources compile on Fabric (client packages and integrations still excluded; 26 files with listed source patches), the isolation checks pass (941 classes in `com.enderio.enderio`, GraphLib relocated, 0 injected member problems, no NeoForge data) and **16/16 server game tests** pass: machines, capacitor banks, item/energy conduits, Transfer API and TR Energy both ways on real machines, registry namespaces, painted friction/sound, loot. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 
