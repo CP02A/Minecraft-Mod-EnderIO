@@ -250,7 +250,9 @@ public class DeferredRegister<T> {
 
         public DeferredItem<BlockItem> registerSimpleBlockItem(String name, Supplier<? extends Block> block,
             Supplier<Item.Properties> properties) {
-            return registerItem(name, props -> new BlockItem(block.get(), props), properties);
+            // As NeoForge: the item uses the block's description id.
+            return registerItem(name, props -> new BlockItem(block.get(), props),
+                () -> properties.get().useBlockDescriptionPrefix());
         }
 
         public DeferredItem<BlockItem> registerSimpleBlockItem(String name, Supplier<? extends Block> block,
