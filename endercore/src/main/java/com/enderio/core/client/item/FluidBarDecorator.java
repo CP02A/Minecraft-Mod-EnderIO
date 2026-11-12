@@ -13,7 +13,7 @@ import com.enderio.core.client.fluid.FluidClientUtil;
 public class FluidBarDecorator implements ItemDecorator {
     public static final FluidBarDecorator INSTANCE = new FluidBarDecorator();
 
-    public static final int BAR_COLOR = 0xB168E4;
+    public static final int BAR_COLOR = 0xFFB168E4;
 
     @Override
     public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {

@@ -11,8 +11,9 @@ import java.util.List;
 
 public abstract class AbstractClientSlotListTooltip implements ClientTooltipComponent {
 
-    private static final Identifier BACKGROUND_SPRITE = Identifier.withDefaultNamespace("container/bundle/background");
-    private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/bundle/slot");
+    // The 1.21.1 bundle sprites (container/bundle/background and container/bundle/slot) are gone since the bundle
+    // tooltip redesign; 26.x bundle tooltips have no background and use this nine-sliced slot.
+    private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/bundle/slot_background");
 
     private static final int SLOT_SIZE_X = 18;
     private static final int SLOT_SIZE_Y = 20;
@@ -65,7 +66,6 @@ public abstract class AbstractClientSlotListTooltip implements ClientTooltipComp
         
         int i = this.gridSizeX();
         int j = this.gridSizeY();
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, x, y, this.backgroundWidth(), this.backgroundHeight());
 
         int k = 0;
         for(int l = 0; l < j; ++l) {

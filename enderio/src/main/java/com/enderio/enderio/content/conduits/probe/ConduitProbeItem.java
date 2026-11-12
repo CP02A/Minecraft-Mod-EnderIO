@@ -192,7 +192,8 @@ public class ConduitProbeItem extends Item {
     }
 
     private String conduitKeyToDisplayName(Identifier conduitKey) {
-        String translationKey = "item." + conduitKey.getNamespace() + ".conduit." + conduitKey.getPath();
+        // Conduit names are "conduit.<namespace>.<path>" (the conduit description); "item.<ns>.conduit.<path>" never existed.
+        String translationKey = conduitKey.toLanguageKey("conduit");
         return Component.translatable(translationKey).getString();
     }
 

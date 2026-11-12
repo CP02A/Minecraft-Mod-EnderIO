@@ -3,7 +3,6 @@ package com.enderio.enderio.client.content.machines.gui.widget;
 import net.minecraft.util.ARGB;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.widgets.EIOWidget;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import com.enderio.enderio.client.foundation.widgets.FluidGuiRendering;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

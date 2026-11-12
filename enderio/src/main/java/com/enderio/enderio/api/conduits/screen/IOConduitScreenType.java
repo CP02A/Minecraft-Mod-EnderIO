@@ -85,7 +85,7 @@ public abstract class IOConduitScreenType<U extends IOConnectionConfig> extends 
         // TODO: This should be a sprite.
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, startX + (WIDTH / 2), startY, 255, 0, 1, 97, 256, 256);
 
-        guiGraphics.text(font, leftTitle, startX + leftTitleX, startY + leftTitleY, 4210752, false);
-        guiGraphics.text(font, rightTitle, startX + rightTitleX, startY + rightTitleY, 4210752, false);
+        guiGraphics.text(font, leftTitle, startX + leftTitleX, startY + leftTitleY, 0xFF404040, false);
+        guiGraphics.text(font, rightTitle, startX + rightTitleX, startY + rightTitleY, 0xFF404040, false);
     }
 }
