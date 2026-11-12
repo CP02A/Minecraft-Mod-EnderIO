@@ -1,19 +1,20 @@
 package com.enderio.enderio.compat.jade;
 
 import com.enderio.core.common.util.TooltipUtil;
-import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
-import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+/**
+ * Client half: shows the bound soul sent by {@link SoulBoundDataProvider}. Jade 26.x refuses data providers that are
+ * also component providers (client crash on start), so the two halves are separate and share the uid.
+ */
+public enum SoulBoundComponentProvider implements IBlockComponentProvider {
     INSTANCE;
 
     @Override
@@ -23,11 +24,11 @@ public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServ
         IPluginConfig config
     ) {
         var data = accessor.getServerData();
-        if (!data.contains("enderio_soulbound")) {
+        if (!data.contains(SoulBoundDataProvider.KEY)) {
             return;
         }
 
-        Identifier entityTypeId = data.getString("enderio_soulbound").map(Identifier::tryParse).orElse(null);
+        Identifier entityTypeId = data.getString(SoulBoundDataProvider.KEY).map(Identifier::tryParse).orElse(null);
         if (entityTypeId == null) {
             return;
         }
@@ -43,13 +44,5 @@ public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServ
     @Override
     public Identifier getUid() {
         return EIOJadePlugin.SOUL_BOUND_COMPONENT;
-    }
-
-    @Override
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_BLOCK.find(blockAccessor.getLevel(), blockAccessor.getPosition(), null);
-        if (soulBindable != null && soulBindable.hasSoul()) {
-            compoundTag.putString("enderio_soulbound", soulBindable.getBoundSoul().entityTypeId().toString());
-        }
     }
 }
