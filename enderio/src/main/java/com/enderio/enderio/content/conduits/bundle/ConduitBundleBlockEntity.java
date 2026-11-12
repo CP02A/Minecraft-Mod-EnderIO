@@ -134,6 +134,11 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     // Deferred connection check
     private UpdateState checkConnection = UpdateState.NONE;
 
+    /** Whether {@link #onLoad} ran: data loaded after that is loaded into a live bundle. */
+    private boolean hasLoaded;
+    /** Conduits added by data loaded into a live bundle, connected on the next server tick. */
+    private final Set<Holder<Conduit<?, ?>>> conduitsToConnect = new java.util.LinkedHashSet<>();
+
     // NBT Keys
     private static final String FACADE_PROVIDER_KEY = "FacadeProvider";
     private static final String CONDUITS_KEY = "Conduits";
@@ -192,6 +197,10 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         super.serverTick();
 
         if (level != null) {
+            if (!conduitsToConnect.isEmpty()) {
+                connectLoadedConduits();
+            }
+
             checkConnection = checkConnection.next();
             if (checkConnection.isInitialized()) {
                 updateConnections(level, getBlockPos(), null, false);
@@ -208,9 +217,33 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
     }
 
+    /**
+     * Conduits added by data loaded after {@link #onLoad}: what onLoad does for them (on-created event,
+     * connections).
+     */
+    private void connectLoadedConduits() {
+        var pending = List.copyOf(conduitsToConnect);
+        conduitsToConnect.clear();
+        for (var conduit : pending) {
+            if (!hasConduitStrict(conduit) || !conduitNodes.containsKey(conduit)) {
+                continue;
+            }
+
+            conduit.value().onCreated(conduitNodes.get(conduit), level, getBlockPos(), null);
+            for (Direction side : Direction.values()) {
+                tryConnectTo(conduit, side, false);
+            }
+        }
+
+        bundleChanged();
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
+        hasLoaded = true;
+        // onLoad connects every recovered node itself.
+        conduitsToConnect.clear();
 
         updateShape();
         updateNeighborRedstone();
@@ -1281,6 +1314,37 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
     }
 
+    /**
+     * Removes the nodes of conduits that are no longer in the bundle after loading data into it, as
+     * {@link #removeConduit} would (without drops).
+     */
+    @UseOnly(LogicalSide.SERVER)
+    private void removeStaleNodes(ServerLevel serverLevel) {
+        for (var conduit : List.copyOf(conduitNodes.keySet())) {
+            if (conduits.contains(conduit)) {
+                continue;
+            }
+
+            var node = conduitNodes.remove(conduit);
+            conduit.value().onRemoved(node, serverLevel, getBlockPos());
+            node.detach();
+            if (node.isValid()) {
+                node.getNetwork().remove(node, n -> ConduitNetworkSavedData.onNetworkCreated(serverLevel, n));
+            }
+
+            lazyNodes.remove(conduit);
+            conduitsToConnect.remove(conduit);
+            neighbouringCapabilityCaches.remove(conduit);
+            removeNeighborConnections(conduit);
+
+            if (conduit.value().type() == EIOConduitTypes.REDSTONE.get()) {
+                for (Direction side : Direction.values()) {
+                    redstoneConduitChanged(side);
+                }
+            }
+        }
+    }
+
     @UseOnly(LogicalSide.SERVER)
     private void loadFromSavedData() {
         if (!(level instanceof ServerLevel serverLevel)) {
@@ -1588,13 +1652,26 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             }
         }
 
-        // Data loaded into a bundle that is already in a server level (structure templates, schematics, other mods
-        // placing block entities with NBT): setLevel ran before the conduits were known, so create the nodes now.
-        // They become recovered nodes (lazyNodes), which onLoad (run by NeoForge on the next tick) connects.
-        if (level != null && !level.isClientSide()) {
+        // Data loaded into a bundle that is already in a server level (structure templates, schematics, /data merge,
+        // other mods placing block entities with NBT): setLevel ran before the conduits were known, so create the
+        // nodes now. They become recovered nodes (lazyNodes), which onLoad connects if it has not run yet; if it has
+        // (a live bundle, or Fabric, which runs onLoad when the block entity is set), connect them on the next tick.
+        // Conduits the data no longer has leave their networks.
+        if (level instanceof ServerLevel serverLevel) {
+            removeStaleNodes(serverLevel);
+
+            Set<Holder<Conduit<?, ?>>> before = Set.copyOf(conduitNodes.keySet());
             isLoading = true;
             loadFromSavedData();
             isLoading = false;
+
+            if (hasLoaded) {
+                for (var conduit : conduits) {
+                    if (!before.contains(conduit)) {
+                        conduitsToConnect.add(conduit);
+                    }
+                }
+            }
         }
 
         ensureModelsAreCorrect();
