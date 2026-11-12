@@ -40,13 +40,6 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("endercore")
 // Shared files the Fabric build leaves out for now. Each needs a reason (plan section 11); remove an entry once the
 // file compiles on Fabric.
 val excludedSharedFiles = listOf(
-    // Deprecated facade over NeoForgeTransferAdapters (NeoForge ResourceHandler/EnergyHandler types). Use Services.TRANSFER.
-    "com/enderio/core/common/transfer/TransferAdapters.java",
-    // Fluid builder API built on NeoForge FluidType/BaseFlowingFluid (plan phase 3c: FluidProperties + platform factory).
-    "com/enderio/core/common/registries/FluidDeferredRegister.java",
-    "com/enderio/core/common/registries/FluidDeferredHolders.java",
-    // Client fluid models for FluidDeferredRegister (and its RegisterFluidModelsEvent overload).
-    "com/enderio/core/client/fluid/FluidModelRegistration.java",
     // Client code using members NeoForge adds to vanilla client classes; the NeoForge client is being rewritten in
     // these files, so they wait for the Fabric client phase (plan phase 9) instead of being changed now:
     // FluidModel#fluidTintSource (NeoForge's FluidModel), and the classes rendering fluids through it.
@@ -100,6 +93,15 @@ sourceSets {
         compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
         runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
     }
+
+    // Fabric client game tests (fabric-client-gametest-api-v1): boot the client with the gametest content, render a
+    // world, screenshot it. Reuses Ender IO's screenshot checks (plain Java, no Minecraft classes).
+    create("clientGametest") {
+        java.srcDir(rootProject.layout.projectDirectory.dir("enderio/src/screenshotCheck/java"))
+        val gametest = sourceSets.getByName("gametest")
+        compileClasspath += gametest.compileClasspath + gametest.output
+        runtimeClasspath += gametest.runtimeClasspath + gametest.output
+    }
 }
 
 tasks.processResources {
@@ -123,6 +125,16 @@ tasks.processResources {
 
 // endregion
 
+tasks.test {
+    useJUnitPlatform()
+    // Shared fixtures: the same JSON is checked against NeoForge's codecs in :endercore's tests.
+    systemProperty("endercore.test.fluidIngredientFixtures",
+        sharedProjectDir.file("src/test/resources/fluid_ingredient_compat.json").asFile.absolutePath)
+    // Real datagen output (generated on NeoForge) that the Fabric shim must read.
+    systemProperty("endercore.test.enderioRecipes",
+        rootProject.layout.projectDirectory.dir("enderio/src/generated/resources/data/enderio/recipe").asFile.absolutePath)
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     implementation(libs.fabricLoader)
@@ -136,6 +148,11 @@ dependencies {
     compileOnly(libs.jetbrainsAnnotations)
     // Shared code uses javax.annotation (package-info nullness defaults), which Fabric's classpath lacks.
     compileOnly("com.google.code.findbugs:jsr305:3.0.2")
+
+    // Unit tests run inside Fabric Loader (fabric-loader-junit), so Minecraft classes and the shim are available.
+    testImplementation(libs.junitJupiter)
+    testRuntimeOnly(libs.junitPlatformLauncher)
+    testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
 }
 
 loom {
@@ -145,6 +162,9 @@ loom {
         }
         create("endercore_gametest") {
             sourceSet(sourceSets.getByName("gametest"))
+        }
+        create("endercore_client_gametest") {
+            sourceSet(sourceSets.getByName("clientGametest"))
         }
     }
 
@@ -175,6 +195,15 @@ loom {
             vmArg("-Dfabric-api.gametest")
             vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}")
             runDir("runs/gametest")
+        }
+        // Boots a client with the client gametest source set (and the gametest content), runs the client game tests
+        // and exits; fails if a test fails. Needs a GPU. Screenshots: runs/clientGametest/screenshots.
+        create("clientGametest") {
+            client()
+            source(sourceSets.getByName("clientGametest"))
+            configName = "Fabric Client Game Test"
+            vmArg("-Dfabric.client.gametest")
+            runDir("runs/clientGametest")
         }
     }
 }

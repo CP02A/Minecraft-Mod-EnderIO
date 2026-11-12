@@ -27,6 +27,7 @@ public final class EnderCoreFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         EnderCoreFabric.afterAllMainEntryPoints();
         FabricClientNetworking.init();
+        FabricClientDataMaps.init();
 
         // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension); update tags and packets: client mixins.
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {

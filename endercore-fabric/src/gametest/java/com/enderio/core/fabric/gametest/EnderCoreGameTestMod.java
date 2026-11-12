@@ -1,10 +1,15 @@
 package com.enderio.core.fabric.gametest;
 
+import com.enderio.core.common.fluid.FluidBehaviour;
 import com.enderio.core.common.registries.BlockEntityTypeDeferredRegister;
+import com.enderio.core.common.registries.FluidDeferredHolders;
+import com.enderio.core.common.registries.FluidDeferredRegister;
 import com.enderio.core.common.transfer.EnergyStorage;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import com.enderio.core.common.transfer.StateSnapshotter;
+import com.enderio.core.platform.DataMapSpec;
+import com.enderio.core.platform.EnderDataMap;
 import com.enderio.core.platform.Exposed;
 import com.enderio.core.platform.Services;
 import com.enderio.core.shim.neoforged.neoforge.fluids.FluidStack;
@@ -16,9 +21,12 @@ import com.enderio.core.shim.neoforged.neoforge.registries.DeferredRegister;
 import com.mojang.serialization.Codec;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -42,6 +50,10 @@ import java.util.List;
  *     <li>{@link #TR_BUFFER}: a block entity exposing a plain Team Reborn Energy storage, for the reverse direction.</li>
  *     <li>{@link #BATTERY}/{@link #CANISTER}: items with energy / a fluid tank in data components
  *     ({@code exposeItemEnergy}, {@code exposeItemFluids}).</li>
+ *     <li>{@link #TEST_FLUID}: a fluid with block, bucket and a random-tick {@code FluidBehaviour}, registered through
+ *     {@code FluidDeferredRegister} (phase 3c).</li>
+ *     <li>{@link #TEST_VALUES}: a data map read from NeoForge-format JSON; {@link #SYNCED_REGISTRY} and
+ *     {@link #LOCAL_REGISTRY}: custom registries.</li>
  * </ul>
  */
 public final class EnderCoreGameTestMod implements ModInitializer {
@@ -66,6 +78,20 @@ public final class EnderCoreGameTestMod implements ModInitializer {
     public static final DeferredItem<Item> CANISTER = ITEMS.registerSimpleItem("canister", properties -> properties.stacksTo(1));
     public static final DeferredItem<Item> WATER_CANISTER = ITEMS.registerSimpleItem("water_canister", properties -> properties.stacksTo(1));
 
+    public static final FluidDeferredRegister FLUIDS = FluidDeferredRegister.create(MOD_ID);
+
+    public static final FluidDeferredHolders TEST_FLUID = FLUIDS.builder("test_fluid")
+        .fluidProperties(p -> p.lightLevel(7).density(1200).viscosity(3000).temperature(500))
+        .behaviour(new FluidBehaviour() {
+            @Override
+            public boolean isRandomlyTicking() {
+                return true;
+            }
+        })
+        .tintColor(0xFF40C0FF)
+        .defaultBucket()
+        .register();
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>> MACHINE = BLOCK_ENTITIES
         .builder("machine", MachineBlockEntity::new, MACHINE_BLOCK::get)
         .exposeItems((be, side) -> Exposed.items(be.items))
@@ -75,6 +101,29 @@ public final class EnderCoreGameTestMod implements ModInitializer {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrBufferBlockEntity>> TR_BUFFER =
         BLOCK_ENTITIES.register("tr_buffer", TrBufferBlockEntity::new, TR_BUFFER_BLOCK::get);
+
+    /**
+     * Data map in NeoForge's format: {@code data/endercore_gametest/data_maps/item/test_values.json}.
+     */
+    public static final EnderDataMap<Item, Integer> TEST_VALUES = Services.DATA_MAPS.register(
+        DataMapSpec.of(Identifier.fromNamespaceAndPath(MOD_ID, "test_values"), Registries.ITEM, Codec.INT)
+            .synced(Codec.INT, false)
+            .withRemover());
+
+    /** Custom registries created through {@code Services.REGISTRIES}, filled through the shim DeferredRegister. */
+    public static final ResourceKey<Registry<TestEntry>> SYNCED_REGISTRY_KEY =
+        ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(MOD_ID, "synced_entries"));
+    public static final ResourceKey<Registry<TestEntry>> LOCAL_REGISTRY_KEY =
+        ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(MOD_ID, "local_entries"));
+    public static final Registry<TestEntry> SYNCED_REGISTRY = Services.REGISTRIES.createRegistry(SYNCED_REGISTRY_KEY, true);
+    public static final Registry<TestEntry> LOCAL_REGISTRY = Services.REGISTRIES.createRegistry(LOCAL_REGISTRY_KEY, false);
+    private static final DeferredRegister<TestEntry> ENTRIES = DeferredRegister.create(SYNCED_REGISTRY_KEY, MOD_ID);
+    public static final DeferredHolder<TestEntry, TestEntry> FIRST_ENTRY = ENTRIES.register("first", () -> new TestEntry(1));
+    private static final DeferredRegister<TestEntry> LOCAL_ENTRIES = DeferredRegister.create(LOCAL_REGISTRY_KEY, MOD_ID);
+    public static final DeferredHolder<TestEntry, TestEntry> LOCAL_ENTRY = LOCAL_ENTRIES.register("local", () -> new TestEntry(2));
+
+    public record TestEntry(int value) {
+    }
 
     static {
         // Registered before the items exist: exercises the deferred registration on Fabric.
@@ -90,6 +139,10 @@ public final class EnderCoreGameTestMod implements ModInitializer {
         BLOCKS.register();
         ITEMS.register();
         BLOCK_ENTITIES.register();
+        ENTRIES.register();
+        LOCAL_ENTRIES.register();
+        // Loader-neutral: the platform's own registers (none on Fabric), then fluids, blocks, items.
+        FLUIDS.registers().forEach(DeferredRegister::register);
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.storage, TR_BUFFER.get());
     }
 

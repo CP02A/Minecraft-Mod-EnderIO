@@ -1588,6 +1588,15 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             }
         }
 
+        // Data loaded into a bundle that is already in a server level (structure templates, schematics, other mods
+        // placing block entities with NBT): setLevel ran before the conduits were known, so create the nodes now.
+        // They become recovered nodes (lazyNodes), which onLoad (run by NeoForge on the next tick) connects.
+        if (level != null && !level.isClientSide()) {
+            isLoading = true;
+            loadFromSavedData();
+            isLoading = false;
+        }
+
         ensureModelsAreCorrect();
     }
 

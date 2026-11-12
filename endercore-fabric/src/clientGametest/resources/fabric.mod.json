@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "endercore_client_gametest",
+  "version": "1.0.0",
+  "name": "EnderCore Client Game Tests",
+  "description": "Client game tests of the endercore Fabric port, only loaded by the runClientGametest run.",
+  "license": "Unlicense",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.enderio.core.fabric.clientgametest.EnderCoreClientGameTestMod"
+    ],
+    "fabric-client-gametest": [
+      "com.enderio.core.fabric.clientgametest.WorldScreenshotClientGameTest"
+    ]
+  },
+  "depends": {
+    "endercore": "*",
+    "endercore_gametest": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

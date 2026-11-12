@@ -14,23 +14,28 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the decoupling pass 1 + endercore-fabric merge, 2026-11-12)
+## Current state (as of the decoupling pass 2 + Fabric fluids merges, 2026-11-12)
 
 Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
-networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`) and
-`endercore-fabric` (section 11), then the Fabric implementations of the three service methods pass 1 added.
+networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`),
+`endercore-fabric` (section 11), enderio decoupling pass 2 (section 10.1: conduit capability API over `BlockLookup`,
+`TransferAdapters` removed, `Services.DATA_MAPS`/`GAMEPLAY`/`REGISTRIES`, loot modifiers, farm task event,
+NeoForge-only `PaintedBlockExtensionMixin`) and the Fabric fluids branch (endercore `common.fluid` +
+`Services.FLUIDS`, `Tags` and `fluids.crafting` shims, menu feature flags, network version check, a client game test
+not run yet). The Fabric implementations of every service method both passes added are done
+(`FabricPlatformDataMaps`, `FabricPlatformGameplay`, `FabricPlatformRegistries`; plan section 11).
 
-Verified after the merge (server side only; the machine was needed elsewhere, so **no client was launched**):
+Verified after the merges (server side only; the machine was needed elsewhere, so **no client was launched**):
 `./gradlew build` (incl. `check`, isolation checks, `endercore-fabric`) passes; `-p buildSrc test` 14/14. Unit tests:
-endercore 54/54, enderio 775/775. Game tests (`:enderio:runGameTestServer`): 78/78. Fabric
-(`:endercore-fabric:runGametest`): 9/9 endercore tests. `:endercore-fabric:runServer -PendercoreStopAfterStart`: loads
-48 mods incl. endercore, then stops at the EULA check (fresh run dir in this checkout; `runs/server/eula.txt` has to be
-accepted by the user once, then rerun).
+endercore 72/72, enderio 776/776, endercore-fabric 52/52. Game tests (`:enderio:runGameTestServer`): 79/79. Fabric
+(`:endercore-fabric:runGametest`): 20/20 endercore tests (incl. 5 new data map/registry/gameplay tests).
 
 **Needs a client run once the machine is free** (last verified at ea048c300, before these merges): screenshot tests
 (41 incl. JEI; pass 1 touched `TooltipHandler`, `ConduitScreen`, the client payload/menu registration, client event
 subscribers moved to `platform.neoforge.NeoForgeEnderIOClientEvents`, and the conduit config packet now also has a
-client handler), `runClientData` (should still write 0 files), and `:endercore-fabric:runClient -PendercoreStopAfterStart`.
+client handler; pass 2 changed the data map lookups in `TooltipHandler` and the JEI sag mill/VAT categories),
+`runClientData` (should still write 0 files; pass 2 moved chest loot injections to `init.EIOChestLoot`),
+`:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest` (never run).
 
 | Module | State |
 | --- | --- |
@@ -39,7 +44,7 @@ client handler), `runClientData` (should still write 0 files), and `:endercore-f
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test, before the merge) and passes 9 transfer bridge game tests; built from the unmoved shared sources. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 20 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 
@@ -404,9 +409,48 @@ are **no longer registered**.
 
 ## World migration (1.21.1 worlds -> 26.3)
 
-Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified so far: endercore unit tests
-(`LegacyDataFixerTests`, run with an ephemeral server) pass; the game tests in `gametests/migration/WorldMigrationTests`
-pass (7/7 in `runGameTestServer`, integration branch). Not yet tried with a real 1.21.1 world.
+Goal: worlds from Ender IO on 1.21.1 keep their Ender IO data. Verified: endercore unit tests (`LegacyDataFixerTests`),
+the handcrafted-SNBT game tests in `gametests/migration/WorldMigrationTests`, and **a real 1.21.1 world**
+(`gametests/migration/RealWorldMigrationTests`, both pass in the full `runGameTestServer` suite).
+
+**Real-world fixture.** Produced on the `1.21.1` branch (temporary worktree, nothing committed there) by a throwaway game
+test run with that branch's `runGameTestServer` (no EULA): it built a scene at (1000, 100, 1000), let it tick, and the
+server saved the world. Kept in `src/gametest/resources/enderio_tests/legacy_1_21_1/world/`: the saved data files at
+their 1.21.1 paths (`data/`, `DIM-1/data/`, `DIM1/data/enderio_*.dat`) and the scene's two chunks cut unchanged out of
+`region/r.1.1.mca` (`region/chunk_62_62.nbt`, `chunk_63_62.nbt`, DataVersion 3955). The same scene saved as a
+structure template: `data/enderio_test/structure/legacy_1_21_1_scene.nbt`. Scene: alloy smelter (named iron, named
+enchanted book, `chain`, named/enchanted/damaged sword, capacitor, 12 345 FE, IO config, redstone `never_active`), SAG
+mill, creative power (legacy bare-string redstone attachment), 3 conduit bundles (item+fluid+energy, oak facade,
+redstone-gated extract connections, extract/insert item filters, one with a named enchanted book), chests and fluid
+tanks at the ends, a 2x2 basic capacitor bank multiblock (1.5 M FE, `active_without_signal`, IO push north) and a
+single advanced bank (300 k FE), travel anchors "Home" (icon `chain`), "Base" (hidden), painted anchor, painted
+fence/stairs (paint `chain`)/double slab, chest with a filled soul vial (wolf "Rex", 5 HP), empty vials, a deny-list
+filter with component compare and a sword.
+
+`legacyWorldLoads` replays opening the old world: copies the saved data files to a temp world dir, runs
+`LegacySavedDataMigration.migrate`, reads the moved files with vanilla's `SavedDataStorage`, hands the scene's travel
+targets and capacitor bank networks to the running level, writes the 1.21.1 chunk NBT into the level's `ChunkMap`
+storage and force-loads the chunks (vanilla chunk DataFixer + block entity loading). Checked and **migrated correctly**:
+inventories (names were JSON strings, enchantments had `levels`, `chain` -> `iron_chain`, damage), machine energy, IO
+config, redstone control (machine field, legacy attachment, capacitor bank network), capacitor bank multiblock and
+energy, travel targets (names, icon rename, visibility) in saved data and through the anchor block entities, paint
+(incl. renamed block), conduit bundles/facade/connection configs/filters, conduit networks re-formed and moving items
+(filtered: diamonds only), water and energy end to end, soul vial entity data (re-created as a wolf named "Rex"),
+chest filter entries, version stamp on re-save. `legacyStructureLoads` places the structure template through vanilla's
+structure loader (structure DataFixer) and checks the same block entity data.
+
+Bugs found with the real world:
+- `CapacitorBankNetwork.init` added each node position a second time for networks loaded from saved data (the
+  constructor already lists them): a 4-block bank reported 8 positions after every world load (also on 1.21.1). Fixed.
+
+Found, not migration bugs, left as is:
+- Conduit bundles placed from a structure template get no network nodes (`ConduitBundleBlockEntity` builds them in
+  `setLevel`, before the template data is loaded into the block entity); same on 1.21.1.
+- Capacitor banks never push upwards and energy conduits do not pull, so a bank directly below a conduit cannot feed
+  it (same on 1.21.1).
+- Loading the legacy bare-string `enderio:redstone_control` attachment makes NeoForge log "Failed to deserialize data
+  attachment" (ERROR with stack trace) before our raw-tag migration reads it. Cosmetic; only `CreativePowerBlockEntity`
+  (dev tool) is a legacy machine.
 
 | Format change in the port | Handling |
 | --- | --- |
@@ -426,9 +470,12 @@ Accepted as lost or not handled:
 - Conduits/items of the unported Mekanism/RS modded-conduits modules; the legacy (pre-7.1) conduit bundle format still fails as a whole
   if it contains an unknown conduit.
 - Modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not scanned for legacy files.
+- A filter ghost stack that still parses as 26.x data keeps 1.21.1-style values (see first item); stacks that fail to
+  parse (e.g. any enchanted item) are upgraded whole, names included (checked in the real-world test).
 
-Remaining: load a real 1.21.1 world with machines, conduits, travel anchors,
-capacitor banks, painted blocks and a filled soul vial.
+Not covered by the real-world test: the nether/end (only empty saved data files there), entities in the entities
+folder, Mekanism/RS conduits, the full-world path through `level.dat`/`DimensionStorageFileFix` (the game test server
+always starts a fresh world, so the chunks and data files are injected into the running level instead).
 
 ## Next steps, in order
 

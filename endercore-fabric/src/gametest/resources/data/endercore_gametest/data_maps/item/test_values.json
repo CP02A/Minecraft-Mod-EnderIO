@@ -1,0 +1,14 @@
+{
+  "values": {
+    "minecraft:stone": 5,
+    "#minecraft:logs": 2,
+    "minecraft:dirt": {
+      "value": 7,
+      "replace": true
+    },
+    "minecraft:not_an_item": 9
+  },
+  "remove": {
+    "minecraft:oak_log": {}
+  }
+}

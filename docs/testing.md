@@ -33,6 +33,9 @@ Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
   travel anchor targets, soul vial capture/release.
 - `transfer`: the bridge between Ender IO's transfer interfaces and the loader's transfer API, both directions (see below).
 - `regressions`: one class per fixed GitHub issue.
+- `migration`: 1.21.1 data upgrading to 26.x. `WorldMigrationTests` uses handcrafted SNBT; `RealWorldMigrationTests`
+  loads saved data files and chunks from a world saved by Ender IO on 1.21.1
+  (`src/gametest/resources/enderio_tests/legacy_1_21_1/world`, how it was made: PORT_STATUS "World migration").
 
 Test-only data (recipes, tags) lives in `enderio/src/gametest/resources/data/enderio_test`.
 

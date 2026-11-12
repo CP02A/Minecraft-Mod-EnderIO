@@ -22,8 +22,7 @@ import java.util.function.Supplier;
  * right away (Fabric allows this during mod initialization). Client receivers are registered by the client entry
  * point ({@code FabricClientNetworking}), so a dedicated server never loads client classes.
  * <p>
- * Fabric has no per-mod protocol version check: {@link PayloadRegistrations#version()} is not enforced. A client
- * without Ender IO simply cannot receive Ender IO payloads (Fabric only sends payloads the other side registered).
+ * {@link PayloadRegistrations#version()} is enforced by {@link NetworkVersionCheck} during the configuration phase.
  */
 public final class FabricPlatformNetworking implements PlatformNetworking {
     /** Client-bound entries, registered by the client entry point (immediately once it has run). */
@@ -32,6 +31,7 @@ public final class FabricPlatformNetworking implements PlatformNetworking {
 
     @Override
     public void register(PayloadRegistrations payloads) {
+        NetworkVersionCheck.add(payloads);
         for (PayloadRegistrations.Entry<?> entry : payloads.entries()) {
             register(entry);
         }

@@ -5,6 +5,7 @@ import com.enderio.core.platform.neoforge.NeoForgePlatformAttachments;
 import com.enderio.core.platform.neoforge.NeoForgePlatformBlockEntities;
 import com.enderio.core.platform.neoforge.NeoForgePlatformConfig;
 import com.enderio.core.platform.neoforge.NeoForgePlatformEvents;
+import com.enderio.core.platform.neoforge.NeoForgePlatformFluids;
 import com.enderio.core.platform.neoforge.NeoForgePlatformInfo;
 import com.enderio.core.platform.neoforge.NeoForgePlatformLookups;
 import com.enderio.core.platform.neoforge.NeoForgePlatformMenus;
@@ -56,6 +57,7 @@ public class ServicesTests {
         assertTrue(Services.CONFIG instanceof NeoForgePlatformConfig);
         assertTrue(Services.LOOKUPS instanceof NeoForgePlatformLookups);
         assertTrue(Services.BLOCK_ENTITIES instanceof NeoForgePlatformBlockEntities);
+        assertTrue(Services.FLUIDS instanceof NeoForgePlatformFluids);
     }
 
     /**
