@@ -1098,35 +1098,32 @@ the client packages are still left out.
 | ~~Client packages~~ | compiled since the Fabric client pass (section 12.1) | done |
 | ~~Client stand-ins (`src/stubs`)~~ | deleted; the real classes compile (section 12.1) | done |
 | Integrations | excluded: `compat.jei`, `jade`, `cctweaked`, `curios`, `almostunified`, `ftb_ultimine`, `laserio`. Stand-ins: `CuriosCompat` (no accessory slots), `AlmostUnifiedCompat`, `ComputerCraftCompat` (no bundled redstone) | phase 10 (JEI, Jade and CC:T Fabric builds; Trinkets Updated) |
-| Source patches (26 files, `sharedSourcePatches`) | creative tab builder (Fabric's); custom feature flags (→ `FeatureFlags.VANILLA`, so enderface and niard are always on); conduit bundle (vanilla `getCloneItemStack`, particle options, sound/friction/light through `FabricExtensions`); painted sound and place sound; painted block entity `handleUpdateTag` default; cold fire `canCatchFire` (Fabric flammable registry); fluid tank light and name (`FluidVariantAttributes`); `onNeighborChange`/`getLightEmission` super calls; `onItemUseFirst`/`shouldCauseReequipAnimation` super defaults; `getEnchantmentLevel`; `getXpRepairRatio`; `Ingredient#isCustom`; `TooltipFlag#hasShiftDown`; `Entity#getPersistentData` (attachment `enderio:persistent_data`); ~~`Slot#setBackground`~~ (shared code overrides vanilla `getNoItemIcon` since section 12.1; 24 files left) | phase 3 follow-up: move each call behind a platform method or vanilla API, then delete the patch |
-| `@Override` dropped (37 files) | `getCloneItemStack` 13, `shouldCauseReequipAnimation` 5, `onItemUseFirst` 4, `onDataPacket` 4, `getLightEmission` 4, `shouldCauseBlockBreakReset` 4; 2 each: `supportsExternalFaceHiding`, `onNeighborChange`, `onBlockPlacedBy`, `getSoundType`, `getMaxStackSize`, `getFriction`; 6 others 1 each | each needs a Fabric caller or an accepted gap (below) |
+| ~~Source patches (26 files, `sharedSourcePatches`)~~ | **0** since section 12.2: shared code calls `EnderIOServices.EXTENSIONS` (`platform.PlatformExtensions`) or the vanilla equivalent of a NeoForge default; the client patch (`ConduitBundleClientEffects`) too | done |
+| `@Override` dropped (37 files) | `getCloneItemStack` 13, `shouldCauseReequipAnimation` 5, `onItemUseFirst` 4, `onDataPacket` 4, `getLightEmission` 4, `shouldCauseBlockBreakReset` 4; 2 each: `supportsExternalFaceHiding`, `onNeighborChange`, `onBlockPlacedBy`, `getSoundType`, `getMaxStackSize`, `getFriction`; 6 others 1 each | the server-visible ones are called through `ExtensionOverride` since section 12.2; the rest are client-only (below) |
 
-Gameplay gaps on Fabric (known, not wired yet):
+Gameplay gaps on Fabric: **the server-side ones are closed (section 12.2)**. Left:
 
-- Pick block on conduit bundles and painted blocks (NeoForge's player-aware `getCloneItemStack`).
-- Breaking one conduit out of a bundle (`onDestroyedByPlayer`): the whole bundle breaks.
-- Position-dependent light (facades, fluid tank).
-- `onNeighborChange` (comparator-style neighbour updates in legacy machines).
-- `getMaxStackSize`, `getPistonPushReaction`, `canDropFromExplosion`, `shouldCauseBlockBreakReset`, landing and
-  running particles.
-- Vanilla teleports (ender pearl, chorus fruit, `/tp`) do not reach the inhibitor obelisk.
-- Feature packs fail to register in dev: Fabric API uses the mod's first root path, which is the classes directory.
-  Expected to work from the jar; not verified.
-- Experiment flags are always on.
+- Experiment flags are always on (Fabric has no custom feature flags); the three feature packs are not registered
+  (they only carry `features.enabled`).
+- Client phase (no server-visible effect, checked in NeoForge's patched sources: only `ClientHooks` calls them):
+  `shouldCauseReequipAnimation`, `shouldCauseBlockBreakReset`; also landing/running particles (`addLandingEffects`,
+  `addRunningEffects`), `supportsExternalFaceHiding`, client-side break prediction of one conduit
+  (`MultiPlayerGameMode`), and the light level the client renders for facades/tanks (`LightCoordsUtil`).
+- Teleports NeoForge reports that do not fire the hook yet: `/spreadplayers` and shulkers. A cancelled ender pearl
+  still rolls its endermite and plays the landing sound.
 
 ### Game tests (`src/gametest`, mod `enderio_fabric_gametest`)
 
-`EnderTestHelper` is a loader-neutral version of `EnderGameTestHelper`/`ConduitGameTestHelper`: same methods and
-coordinate convention, handlers from `Services.TRANSFER`. The shared NeoForge game tests can move to it later.
+Since section 12.2 the **shared game tests run on Fabric** (86 of them); the Fabric-only classes:
 
 | Class | Tests |
 | --- | --- |
-| `MachineGameTests` (ported `AlloySmelterTests`) | dark steel alloying with the energy check; vanilla smelting through `RecipeMapMixin` |
-| `CapacitorBankGameTests` (ported) | single bank; two-bank multiblock sharing; removing a bank keeps the energy |
-| `ConduitGameTests` (ported) | item conduit between two vanilla chests (redstone control never/always); energy conduit between two banks |
 | `TransferInteropGameTests` (rule 6) | TR Energy charges and drains a capacitor bank (commit, rollback); a bank in push mode fills a plain TR storage; the Transfer API feeds an alloy smelter and extracts its output; the Transfer API fills and drains a fluid tank (droplets ↔ mB) |
 | `RegistryNamespaceGameTests` (rule 3) | every static and dynamic registry entry whose value is an Ender IO class is under `enderio`/`endercore`, and so are Ender IO's registries |
-| `FabricGlueGameTests` | a painted block takes the paint's friction and sound (this test found the missing `onBlockPlacedBy` call); chest loot injection targets and table; the teleport hook passes when there is no obelisk |
+| `FabricGlueGameTests` | a painted block takes the paint's friction and sound; chest loot injection targets and table; the teleport hook passes when there is no obelisk; breaking a facade keeps the conduit (`ServerPlayerGameModeMixin`); a lava tank lights its surroundings (`BlockLightEngineMixin`); pick block keeps the paint; random teleports and `/tp` fire the hook with their cause |
+| `LookupInvalidationGameTests` | an IO config change without a block update still reaches a conduit through its lookup cache |
+
+`EnderTestHelper` stays for the Fabric-only tests.
 
 Other changes:
 
@@ -1142,17 +1139,14 @@ Other changes:
 
 ### Next steps (enderio on Fabric)
 
-1. Wire or accept the gaps above. Turn the source patches into platform methods (shared side), one by one.
-2. Port the rest of the shared game tests onto `EnderTestHelper`. Ideally the NeoForge tests use it too, so one body
-   runs on both loaders.
+1. ~~Wire or accept the server-side gaps; turn the source patches into platform methods~~: done (section 12.2).
+2. ~~Port the shared game tests~~: they run on Fabric from the same sources (section 12.2).
 3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
 5. Integrations (phase 10), then a compat launch with FCAP and Create Fly (rule 8).
-
-Revised estimate: for enderio's server side, phases 5–8 are mostly done (bootstrap, services, bridges, event hooks).
-The rest of phase 8 (gaps, patches, porting the game tests) is about **1.5–2 sessions**. Adding the client (4–5
-sessions; the endercore part is done), integrations (2) and compat/CI (1), **the Fabric port has about 8–10
-agent-sessions left** (was 19–23).
+6. Server-side leftovers: `/spreadplayers` and shulker teleports; dedicated-server smoke run of `enderio-fabric`
+   (`runServer -PendercoreStopAfterStart` works for it too, endercore is nested) once the run directory's EULA is
+   accepted by the user.
 
 ### 12.1 Fabric client pass (2026-11-12): enderio's client code on Fabric, headless only
 
@@ -1256,3 +1250,80 @@ What the first run must confirm, beyond section 11.1's list:
 - the Enderface and IO config block scenes (ghost alpha through `FabricBlockModelSubmit`);
 - the glider layer and rotation, travel anchors and range particles, capacitor bank displays, empty-slot icons;
 - no mixin errors in the log.
+
+### 12.2 Server-side gaps closed, shared game tests on Fabric (2026-11-12)
+
+Result: **`sharedSourcePatches` is empty (26 files → 0)**, the known server-side gameplay gaps are wired, and **the shared
+NeoForge game tests run on Fabric**: `:enderio-fabric:runGametest` **101/101** (86 shared + 15 Fabric-only); `:enderio:runGameTestServer` 93/93. No client was
+launched.
+
+#### `EnderIOServices.EXTENSIONS` (`com.enderio.enderio.platform.PlatformExtensions`)
+
+enderio's own platform service (loaded with `Services.load`; `META-INF/services` per loader, the NeoForge file is
+excluded from the Fabric jar). It holds the NeoForge extension calls shared code made: sound type, friction and light
+with level and position, player-aware pick block, `canCatchFire`, the position-aware `BlockParticleOption`,
+`getEnchantmentLevel`, `getXpRepairRatio`, `Ingredient#isCustom`, `TooltipFlag#hasShiftDown`, `getPersistentData`,
+fluid light level and name, custom feature flags and the creative tab builder.
+
+- NeoForge (`platform.neoforge.NeoForgePlatformExtensions`): exactly the call shared code made before.
+- Fabric (`platform.fabric.FabricExtensions`): NeoForge's defaults, plus Ender IO's own overrides of the extension
+  methods through `ExtensionOverride` (a `ClassValue`-cached reflective lookup of the method in `com.enderio` classes;
+  the methods stay in the shared classes, without `@Override` on Fabric). Painted blocks follow the paint as on
+  NeoForge (`PaintedBlockExtensionMixin` there).
+- `super` calls to NeoForge defaults became their vanilla bodies (`state.getCloneItemStack(...)`, `getFriction()`,
+  `state.getSoundType()`, `state.getLightEmission()`, `InteractionResult.PASS`, `oldStack != newStack`,
+  `loadWithComponents`, NeoForge's `onDestroyedByPlayer` default inlined); the empty `super.onNeighborChange` calls
+  are gone. `ReinforcedObsidianBlock` overrides vanilla `dropFromExplosion`, fluid tank items are `stacksTo(1)`:
+  same result on NeoForge, now also on Fabric.
+
+#### How each gap is closed on Fabric
+
+| Gap | Fabric hook |
+| --- | --- |
+| Pick block (conduit bundles, painted blocks, painted travel anchor) | `PlayerPickItemEvents.BLOCK` → the block's player-aware `getCloneItemStack` |
+| Breaking one conduit / the facade, not the bundle | `ServerPlayerGameModeMixin` wraps `removeBlock` in `destroyBlock` with the block's `onDestroyedByPlayer` (`willHarvest` computed first, as NeoForge); `PlayerBlockBreakEvents.CANCELED` → `ConduitBundleBlock.handleCancelledBlockBreak` |
+| Position-dependent light (facades, fluid tanks, legacy machines, emitting fused quartz) | `BlockLightEngineMixin` (`getEmission`, light source propagation; reads the chunk, since `Level#getBlockEntity` is null on the light thread), `ChunkAccessLightMixin` (such blocks count as light sources) |
+| `onNeighborChange` | `LevelNeighborChangeMixin` at the head of `Level#updateNeighbourForOutputSignal` (all six neighbours, as NeoForge) |
+| Painted item place sound | `BlockItemMixin` wraps `getPlaceSound(BlockState)` |
+| Vanilla teleports → inhibitor obelisk | endercore-fabric: `FabricPlatformEvents.ENTITY_TELEPORT` callbacks get a `TeleportCause`; `ThrownEnderpearlTeleportMixin` (player pearls), `LivingEntityTeleportMixin` (`randomTeleport`: chorus fruit, endermen, foxes), `TeleportCommandMixin` (`@WrapMethod` on `performTeleport`). The inhibitor ignores `COMMAND`, as on NeoForge |
+| Feature packs in dev | not a dev-only issue: the packs contain only `pack.mcmeta` with `features.enabled`; Fabric API's `ModNioPackResources#create` returns null for packs without namespaces, from the jar too. Fabric has no custom feature flags, so they are no longer registered there |
+| `shouldCauseReequipAnimation`, `shouldCauseBlockBreakReset` | client phase: NeoForge only calls them from `ClientHooks` |
+| Piston push of conduit bundles | no gap: vanilla does not push blocks with block entities |
+
+Found by the shared tests: **endercore-fabric called `EnderBlockEntity#onLoad` inside the chunk load**; a machine
+reading neighbour redstone there loaded the next chunk from within the load and hung the server. onLoad now runs at
+the start of the level's next tick, like NeoForge's `Level#addFreshBlockEntities`.
+
+#### Shared game tests on Fabric
+
+`enderio-fabric/build.gradle.kts`, region "Shared game tests":
+
+1. `copySharedGametests` copies `enderio/src/gametest/java` and rewrites `net.neoforged.testframework` to
+   `com.enderio.enderio.fabric.gametest.testframework` (a small Fabric version: `DynamicTest`, `@ForEachTest`,
+   `@TestHolder`, `@GameTest`, `@RegisterStructureTemplate`, `StructureTemplateBuilder`, `ExtendedGameTestHelper`).
+   Two test-only rewrites for `ConduitBreakTests`: NeoForge's `FakePlayer` → Fabric API's, `onDestroyedByPlayer` →
+   `FabricExtensions.destroyedByPlayer`.
+2. `rewriteSharedGametests` maps allow-listed NeoForge names to the shim (and fails on others).
+3. `generateSharedGametestBridges` (`GenerateSharedGametestBridgesTask`, buildSrc) writes one Fabric test class per
+   shared class (`fabric.gametest.shared`): Fabric `@GameTest` with the shared `timeoutTicks`/`setupTicks`/`required`
+   and a structure id; the classes become `fabric-gametest` entrypoints (`fabric.mod.json` is expanded).
+4. Runtime: `SharedGameTests` invokes each `DynamicTest` method once with a recorder (structure + body), builds the
+   helper the body asks for from the vanilla helper's `GameTestInfo`, and serves the structures through
+   `StructureTemplateManagerMixin` (test mod only). `@GameTest(template = "ns:path")` names a structure file directly.
+5. `gametests.EnderIOTests` (Fabric stand-in) registers `enderio_tests:test_number`; the shared test resources are
+   copied (minus `neoforge.mods.toml`).
+
+The shared helpers are loader-neutral now (`Services.TRANSFER`, `Services.GAMEPLAY.createFakePlayer`); `GlassTests`
+reads light through `EnderIOServices.EXTENSIONS`, `RealWorldMigrationTests` uses vanilla's `SavedDataStorage`
+constructor. NeoForge behaviour unchanged.
+
+| Group (`@ForEachTest`) | Fabric | Not on Fabric |
+| --- | --- | --- |
+| machines (alloy smelter 2, capacitor bank 4, SAG mill 3, slicer 1, soul binder 1, Stirling generator 3) | 14 | |
+| conduit (basic 2, break 9, bundle load 2, energy 7, fluid/item 8) | 28 | |
+| content (fire crafting 5, glass 1, ingredients 1, paint 2, soul vial 1, storage 1, travel 1) | 12 | |
+| migration (`WorldMigrationTests` 7, `RealWorldMigrationTests` 2) | 9 | |
+| regression (issues) | 15 | |
+| network.validation | 8 | |
+| transfer (`TransferBridgeTests`) | | 6: tests of NeoForge's transfer API adapters; Fabric's bridges are covered by `TransferInteropGameTests` |
+| AE2 (`enderio-modded-conduits`) | | excluded (no Fabric build) |

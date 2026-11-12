@@ -16,6 +16,25 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**enderio on Fabric, server-side gaps and shared game tests** (plan section 12.2, branch
+`worktree-agent-a9524423f4da53de2`; server side only, no client launched): `sharedSourcePatches` **26 files → 0**
+(and the client patch → 0): shared code calls NeoForge's extension methods through the new enderio service
+`EnderIOServices.EXTENSIONS` (`platform.PlatformExtensions`; NeoForge: the same call) or the vanilla body of the
+NeoForge default. On Fabric, `FabricExtensions` calls Ender IO's own overrides through `ExtensionOverride`, wired to
+pick block (`PlayerPickItemEvents`), breaking one conduit/the facade (`ServerPlayerGameModeMixin`), position-dependent
+light (`BlockLightEngineMixin`, `ChunkAccessLightMixin`), `onNeighborChange` (`LevelNeighborChangeMixin`) and the
+painted place sound. endercore-fabric: vanilla teleports (ender pearls, chorus fruit/endermen, `/tp`) fire
+`ENTITY_TELEPORT` with a cause, so they reach the inhibitor obelisk; **fix: `EnderBlockEntity#onLoad` ran inside the
+chunk load and could hang the server** (now next level tick, as NeoForge). Feature packs are not registered on Fabric
+(flag-only packs; Fabric API refuses packs without data, from the jar too). **The shared game tests run on Fabric from
+the same sources** (copy + testframework rewrite + generated Fabric test classes): `:enderio-fabric:runGametest`
+**101/101** (86 shared + 15 Fabric-only; left out: `TransferBridgeTests`, NeoForge transfer API). Verified after
+merging `port/26.3` (7ad01ca1b): `:endercore:check :enderio:check :endercore-fabric:check :enderio-fabric:check` green
+(unit tests endercore 74, enderio 783, endercore-fabric 77, enderio-fabric 14; isolation checks 0 problems),
+`:enderio:runGameTestServer` **93/93**. Not run: the dedicated-server smoke tests (`runServer
+-PendercoreStopAfterStart` for endercore-fabric and enderio-fabric) — the worktree's `runs/server/eula.txt` needs
+`eula=true` from the user first.
+
 **enderio on Fabric, client side** (plan section 12.1, branch `fabric-client-port`; **headless only, no client
 launched**): enderio's whole client code compiles in `enderio-fabric` (client packages, shared client mixins,
 `EnderIOSelfClientIntegration`; the four client stand-ins are deleted). NeoForge client extension calls go through 9
