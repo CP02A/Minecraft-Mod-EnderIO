@@ -24,10 +24,10 @@ conduit test), `:enderio-fabric:test` 14/14; no fixes needed. Rule 8 launch test
 TerraBlender: 0 problems, 0 findings), `:enderio-fabric:runCompatGametest` (the Fabric game tests with those mods:
 17/17), `:enderio:runCompatServer` (NeoForge: AE2, Powah, SecurityCraft, Lithium, ... : 0 problems). Log check:
 `CheckLaunchLogTask`. The Fabric compat launch runs on CI (`fabric-gametests`). Puzzles Lib is left out on NeoForge
-(crashes NeoForge 26.3.0.102 by itself, see the plan). **After also merging the server-gaps and integrations
-branches**: build green, `:enderio:runGameTestServer` 93/93, `:endercore-fabric:runGametest` 27/27,
-`:enderio-fabric:runGametest` 105/105 with and without `-PwithIntegrations`, both smoke runs and all three compat
-runs clean (compat game tests 105/105).
+(crashes NeoForge 26.3.0.102 by itself, see the plan). **After also merging the server-gaps, server-leftovers
+and integrations branches**: build and buildSrc tests green, `:enderio:runGameTestServer` 93/93,
+`:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 116/116 with and without `-PwithIntegrations`,
+both dedicated-server smoke runs and all three compat runs clean (compat game tests 116/116).
 
 **enderio on Fabric, teleport parity, feature flags, landing effects** (plan section 12.3, branch
 `worktree-agent-ae9068a3bc1be8be2`, on top of the 12.2 branch; server side only, no client launched):

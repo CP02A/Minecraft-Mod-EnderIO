@@ -1490,7 +1490,7 @@ Merged tip `7ad01ca1b` (review follow-ups + Fabric client pass), server side onl
 
 No integration fixes were needed.
 
-After merging the server-gaps branch (section 12.2) and the integrations branch (Fabric integrations, CC: Tweaked,
+After merging the server-gaps branch (section 12.2), the server-leftovers branch (section 12.3) and the integrations branch (Fabric integrations, CC: Tweaked,
 Jade, JEI, Trinkets Updated) on top (`FireCraftingCategory` now calls `ClientServices` itself, its three Fabric
 `jeiSourcePatches` are gone):
 
@@ -1499,10 +1499,10 @@ Jade, JEI, Trinkets Updated) on top (`FireCraftingCategory` now calls `ClientSer
 | `./gradlew build --max-workers=2`, `./gradlew -p buildSrc test` | green; unit tests enderio 783, endercore 74, endercore-fabric 77, enderio-fabric 14 |
 | `:enderio:runGameTestServer` | 93/93 |
 | `:endercore-fabric:runGametest` | 27/27 |
-| `:enderio-fabric:runGametest` | 105/105 (104 Ender IO: shared tests, Fabric-only tests incl. lookup invalidation, 4 integration tests; plus `always_pass`) |
-| `:enderio-fabric:runGametest -PwithIntegrations` (62 mods: JEI, Jade, CC: Tweaked, Trinkets Updated) | 105/105 |
-| `:endercore-fabric:runServer`, `:enderio-fabric:runServer` with `-PendercoreStopAfterStart` | start and stop; no ERROR line (the feature pack warning is gone, see section 12.2) |
-| `:enderio-fabric:runCompatServer` / `runCompatGametest` / `:enderio:runCompatServer` | 0 problems each; the compat game tests 105/105 |
+| `:enderio-fabric:runGametest` | 116/116 (115 Ender IO: shared tests, Fabric-only tests incl. lookup invalidation, teleport and feature flag tests, 4 integration tests; plus `always_pass`) |
+| `:enderio-fabric:runGametest -PwithIntegrations` (62 mods: JEI, Jade, CC: Tweaked, Trinkets Updated) | 116/116 |
+| `:endercore-fabric:runServer`, `:enderio-fabric:runServer` with `-PendercoreStopAfterStart` | start and stop; no ERROR line, no warning from Ender IO (feature packs register again, section 12.3); this covers the shared fix for the conduit bundle's server-side landing/running effects on a real dedicated server |
+| `:enderio-fabric:runCompatServer` / `runCompatGametest` / `:enderio:runCompatServer` | 0 problems each; the compat game tests 116/116 |
 
 Compat launch tests (commands and log check: `docs/testing.md`, "Isolation checks"). The mods are in their own
 configuration and source set, never in a published jar. All from the Modrinth maven; where several loaders share a
@@ -1511,7 +1511,7 @@ version number, the Modrinth version id is used.
 | Run | Mods (besides Fabric API/NeoForge) | Result |
 | --- | --- | --- |
 | `:enderio-fabric:runCompatServer` (60 mods) | FCAP 26.3.1 (real `net.neoforged.*` classes), Create Fly 26.3-6.0.9-2, Lithium mc26.3-0.26.3, FerriteCore 9.0.0, Alternate Current mc26.3-1.9.0, Architectury 22.0.5, Balm 26.3.0.3 (+ Kuma API), Puzzles Lib 26.3.17, Collective 26.3.0-8.86, GeckoLib 5.5.7, TerraBlender 26.3.0.0.9, TR Energy 5.0.0 | starts and stops; **0 problems, 0 findings**: no mixin warnings or conflicts, no duplicate classes/packages, no registry clashes, no ERROR line |
-| `:enderio-fabric:runCompatGametest` (61 mods) | the same | **17/17** (105/105 after the merges) game tests pass with those mods' mixins applied (hoppers, redstone, entities, levels); 0 problems |
+| `:enderio-fabric:runCompatGametest` (61 mods) | the same | **17/17** (116/116 after the merges) game tests pass with those mods' mixins applied (hoppers, redstone, entities, levels); 0 problems |
 | `:enderio:runCompatServer` (NeoForge) | AE2 26.3.1-alpha + GuideME 26.3.7-alpha (the ME conduit is active), Powah 9.0.0-alpha + Cloth Config 26.3.159, SecurityCraft v1.10.2.1-beta4, Lithium, FerriteCore, Alternate Current, Architectury, Balm, Collective, GeckoLib, TerraBlender; plus the usual dev mods JEI, Jade, CC: Tweaked, Curios, enderio-modded-conduits | starts and stops; **0 problems**; 1 finding from another mod (TerraBlender's refmap, dev only). Fixed on the way: enderio-modded-conduits used the deprecated `logoFile` (now `bannerFile`, like enderio and endercore) |
 
 Not in the NeoForge run: Puzzles Lib 26.3.17. Its access transformer makes `BlockEntity#type` public, which NeoForge
