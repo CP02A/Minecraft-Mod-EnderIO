@@ -14,23 +14,28 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the decoupling pass 1 + endercore-fabric merge, 2026-11-12)
+## Current state (as of the decoupling pass 2 + Fabric fluids merges, 2026-11-12)
 
 Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
-networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`) and
-`endercore-fabric` (section 11), then the Fabric implementations of the three service methods pass 1 added.
+networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`),
+`endercore-fabric` (section 11), enderio decoupling pass 2 (section 10.1: conduit capability API over `BlockLookup`,
+`TransferAdapters` removed, `Services.DATA_MAPS`/`GAMEPLAY`/`REGISTRIES`, loot modifiers, farm task event,
+NeoForge-only `PaintedBlockExtensionMixin`) and the Fabric fluids branch (endercore `common.fluid` +
+`Services.FLUIDS`, `Tags` and `fluids.crafting` shims, menu feature flags, network version check, a client game test
+not run yet). The Fabric implementations of every service method both passes added are done
+(`FabricPlatformDataMaps`, `FabricPlatformGameplay`, `FabricPlatformRegistries`; plan section 11).
 
-Verified after the merge (server side only; the machine was needed elsewhere, so **no client was launched**):
+Verified after the merges (server side only; the machine was needed elsewhere, so **no client was launched**):
 `./gradlew build` (incl. `check`, isolation checks, `endercore-fabric`) passes; `-p buildSrc test` 14/14. Unit tests:
-endercore 54/54, enderio 775/775. Game tests (`:enderio:runGameTestServer`): 78/78. Fabric
-(`:endercore-fabric:runGametest`): 9/9 endercore tests. `:endercore-fabric:runServer -PendercoreStopAfterStart`: loads
-48 mods incl. endercore, then stops at the EULA check (fresh run dir in this checkout; `runs/server/eula.txt` has to be
-accepted by the user once, then rerun).
+endercore 72/72, enderio 776/776, endercore-fabric 52/52. Game tests (`:enderio:runGameTestServer`): 79/79. Fabric
+(`:endercore-fabric:runGametest`): 20/20 endercore tests (incl. 5 new data map/registry/gameplay tests).
 
 **Needs a client run once the machine is free** (last verified at ea048c300, before these merges): screenshot tests
 (41 incl. JEI; pass 1 touched `TooltipHandler`, `ConduitScreen`, the client payload/menu registration, client event
 subscribers moved to `platform.neoforge.NeoForgeEnderIOClientEvents`, and the conduit config packet now also has a
-client handler), `runClientData` (should still write 0 files), and `:endercore-fabric:runClient -PendercoreStopAfterStart`.
+client handler; pass 2 changed the data map lookups in `TooltipHandler` and the JEI sag mill/VAT categories),
+`runClientData` (should still write 0 files; pass 2 moved chest loot injections to `init.EIOChestLoot`),
+`:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest` (never run).
 
 | Module | State |
 | --- | --- |
@@ -39,7 +44,7 @@ client handler), `runClientData` (should still write 0 files), and `:endercore-f
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 15 server game tests (transfer bridges, fluids, menus/network versions) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 20 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 
