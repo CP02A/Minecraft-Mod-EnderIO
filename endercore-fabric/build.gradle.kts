@@ -120,6 +120,16 @@ tasks.processResources {
 
 // endregion
 
+tasks.test {
+    useJUnitPlatform()
+    // Shared fixtures: the same JSON is checked against NeoForge's codecs in :endercore's tests.
+    systemProperty("endercore.test.fluidIngredientFixtures",
+        sharedProjectDir.file("src/test/resources/fluid_ingredient_compat.json").asFile.absolutePath)
+    // Real datagen output (generated on NeoForge) that the Fabric shim must read.
+    systemProperty("endercore.test.enderioRecipes",
+        rootProject.layout.projectDirectory.dir("enderio/src/generated/resources/data/enderio/recipe").asFile.absolutePath)
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     implementation(libs.fabricLoader)
@@ -131,6 +141,11 @@ dependencies {
     include(libs.teamRebornEnergy)
 
     compileOnly(libs.jetbrainsAnnotations)
+
+    // Unit tests run inside Fabric Loader (fabric-loader-junit), so Minecraft classes and the shim are available.
+    testImplementation(libs.junitJupiter)
+    testRuntimeOnly(libs.junitPlatformLauncher)
+    testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
     // Shared code uses javax.annotation (package-info nullness defaults), which Fabric's classpath lacks.
     compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 }
