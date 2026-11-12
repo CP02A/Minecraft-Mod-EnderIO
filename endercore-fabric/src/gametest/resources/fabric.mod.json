@@ -16,7 +16,8 @@
       "com.enderio.core.fabric.gametest.PlatformServiceGameTests",
       "com.enderio.core.fabric.gametest.DataMapRegistryGameTests",
       "com.enderio.core.fabric.gametest.IngredientGameTests",
-      "com.enderio.core.fabric.gametest.RecipeSyncGameTests"
+      "com.enderio.core.fabric.gametest.RecipeSyncGameTests",
+      "com.enderio.core.fabric.gametest.LookupInvalidationGameTests"
     ]
   },
   "depends": {

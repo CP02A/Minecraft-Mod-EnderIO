@@ -16,7 +16,8 @@
       "com.enderio.enderio.fabric.gametest.ConduitGameTests",
       "com.enderio.enderio.fabric.gametest.TransferInteropGameTests",
       "com.enderio.enderio.fabric.gametest.RegistryNamespaceGameTests",
-      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests"
+      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests",
+      "com.enderio.enderio.fabric.gametest.LookupInvalidationGameTests"
     ]
   },
   "depends": {

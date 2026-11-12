@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /**
  * A {@link BlockLookup} backed by a Fabric {@link BlockApiLookup} (interned by Fabric by id, API and context class).
- * Fabric's caches revalidate themselves, so the invalidation listener of {@link #createCache} is never called.
+ * Invalidation listeners of {@link #createCache} are notified through {@link FabricLookupInvalidation}.
  */
 public final class FabricBlockLookup<T, C> implements BlockLookup<T, C> {
     private final BlockApiLookup<T, C> lookup;
@@ -62,9 +62,16 @@ public final class FabricBlockLookup<T, C> implements BlockLookup<T, C> {
     }
 
     @Override
+    public BlockLookupCache<T> createCache(ServerLevel level, BlockPos pos, C context) {
+        // No listener: nothing to register.
+        return new FabricBlockLookupCache<>(BlockApiCache.create(lookup, level, pos), context, cached -> cached);
+    }
+
+    @Override
     public BlockLookupCache<T> createCache(ServerLevel level, BlockPos pos, C context, BooleanSupplier isValid,
         Runnable invalidationListener) {
-        return new FabricBlockLookupCache<>(BlockApiCache.create(lookup, level, pos), context, cached -> cached);
+        return FabricBlockLookupCache.withListener(BlockApiCache.create(lookup, level, pos), context, cached -> cached,
+            isValid, invalidationListener);
     }
 
     @Override

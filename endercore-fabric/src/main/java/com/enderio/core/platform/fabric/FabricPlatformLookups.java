@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +34,10 @@ public final class FabricPlatformLookups implements PlatformLookups {
 
     @Override
     public void invalidate(Level level, BlockPos pos) {
-        // Fabric's BlockApiCache revalidates on its own.
+        // Fabric's BlockApiCache keeps its provider up to date on its own; what is missing is telling the caches'
+        // listeners (code that derived state from a lookup result).
+        if (level instanceof ServerLevel serverLevel) {
+            FabricLookupInvalidation.invalidate(serverLevel, pos);
+        }
     }
 }

@@ -34,6 +34,7 @@ public final class EnderCoreFabric implements ModInitializer {
         NetworkVersionCheck.init();
         FabricPlatformDataMaps.init();
         EnderCore.init();
+        FabricLookupInvalidation.init();
 
         // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension#onLoad / #onChunkUnloaded).
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
