@@ -78,10 +78,12 @@ public class RedstoneFilterItem extends Item {
     }
 
     private void openMenu(ServerPlayer player) {
+        // The menus read the filter from the main hand item.
+        Component title = player.getMainHandItem().getHoverName();
         player.openMenu(new MenuProvider() {
             @Override
             public Component getDisplayName() {
-                return Component.literal("");
+                return title;
             }
 
             @Override

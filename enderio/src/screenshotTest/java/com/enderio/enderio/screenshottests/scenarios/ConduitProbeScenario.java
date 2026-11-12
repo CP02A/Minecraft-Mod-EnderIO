@@ -18,8 +18,9 @@ import java.util.List;
 
 /**
  * The conduit probe: its two item models (probe and copy/paste state) in the hand, the chat message after copying a
- * connection's configuration (sneak + use on a conduit connection; lists conduit names, which used a lang key that
- * never existed before this was covered) and its tooltip with the copied conduits.
+ * connection's configuration (sneak + use on a conduit connection; one line with the conduit names, which used a lang
+ * key that never existed before this was covered, each with its settings as hover text) and its tooltip with the
+ * copied conduits.
  */
 public final class ConduitProbeScenario implements ScreenshotScenario {
 

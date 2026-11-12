@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
  * The patterns are the warnings Minecraft 26.3 logs while baking models and stitching atlases. A log entry only counts
  * if it also mentions one of the watched namespaces (by default {@code enderio}), so problems of other mods or of
  * vanilla in a dev environment do not fail Ender IO's tests. Multi-line entries ("Missing textures in model x:" followed
- * by indented sprite names) are joined before matching.
+ * by indented sprite names) are joined before matching. A class name in one of the namespaces' packages
+ * ({@code com.enderio....}) also counts, for JEI's recipe transfer errors, which name the menu class.
  */
 public final class LogScanner {
 
@@ -37,7 +38,11 @@ public final class LogScanner {
         "Couldn't parse item model",
         "Failed to open item model",
         "Requested a model that was not discovered",
-        "Rejecting block model"
+        "Rejecting block model",
+        // JEI's recipe transfer validation (BasicRecipeTransferHandler): a transfer handler whose slots JEI cannot use.
+        // These name the menu class (com.enderio...), not a resource id.
+        "Recipe Transfer helper .* does not work for container",
+        "Recipe View .* does not work for container"
     ).stream().map(p -> Pattern.compile(p, Pattern.CASE_INSENSITIVE)).toList();
 
     private static final Pattern ENTRY_START = Pattern.compile("^\\[[^\\]]*\\d\\d:\\d\\d:\\d\\d");
@@ -58,7 +63,8 @@ public final class LogScanner {
     public boolean isProblem(String message) {
         String lower = message.toLowerCase(Locale.ROOT);
         boolean watched = namespaces.isEmpty() || namespaces.contains("*")
-            || namespaces.stream().anyMatch(ns -> lower.contains(ns + ":") || lower.contains(ns + "/"));
+            || namespaces.stream().anyMatch(ns -> lower.contains(ns + ":") || lower.contains(ns + "/")
+                || lower.contains("com." + ns + "."));
         return watched && patterns.stream().anyMatch(p -> p.matcher(message).find());
     }
 

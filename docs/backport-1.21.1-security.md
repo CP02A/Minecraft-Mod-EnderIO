@@ -36,6 +36,15 @@ These are all fixed in 212f4bc01:
 | Breaking an empty conduit bundle (no conduits, no facade) throws in `ConduitBundleBlock#onDestroyedByPlayer` (`getConduits().getFirst()`) | 373e2aaa2 | Only reachable with bugged bundles on 1.21.1 |
 | The `enderio:farming_station` feature flag and pack exist, but the block was never tied to them | e95a7efdb | Removing them on 1.21.1 needs the same `level.dat` handling (`RetiredFeatureFlags`): vanilla resets all flags of a world with an unknown flag |
 | `MachinePayloadHandler.handleTransferItems` skips empty recipe slots, so the VAT, weather obelisk and fluid tank transfer buttons never fill empty slots | f39cb8675 | Functional, not security |
+| Drain screen: the range value is drawn outside the screen (`leftPos`/`topPos` added twice, once inside the label drawing) | 5b1098799 | |
+| The conduit probe's mode texts are swapped in the lang provider: the tooltip reads "Mode Probe" in copy/paste mode | 5b1098799 | Fix the three probe values in `EIOLanguageProvider`, then run datagen |
+| The client's alloy smelter is always in FURNACE mode: the update tag doesn't carry the mode, `loadAdditional` reads a missing key as ordinal 0, and the menu's mode slot doesn't update the block entity. Its input slots then refuse mixed alloy inputs on the client, so JEI logs "Recipe Transfer helper ... does not work for container AlloySmelterMenu ... not able to move items out of Crafting Slot number 1" for every recipe and its "+" button shows an internal error once the slots hold items | ac2b1e94c | Server side unaffected |
+| Redstone filter screens (OR/AND/..., timer, count) have no title (the menu provider's name is `""`) and an empty back-button frame in their background | 5b8aa1f4d | |
+| The levitation staff tooltip shows the energy but not the fluid (vapor of levity) | 5b8aa1f4d | |
+| The conduit probe's copy message lists every setting of every conduit (20+ lines), more than the chat shows, so its first lines scroll away at once | 5b8aa1f4d | Now one line; the settings are hover texts |
+
+Not in 1.21.1: the glass items' collision/lighting icons covering the stack count (fixed in 5b1098799). 1.21.1 draws
+the icons at z 199, under the count at z 200; 26.x draws later GUI elements above overlapping text.
 
 ## Found, not fixed anywhere
 

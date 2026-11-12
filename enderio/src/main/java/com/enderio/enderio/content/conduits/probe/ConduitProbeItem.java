@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -85,7 +87,7 @@ public class ConduitProbeItem extends Item {
     private static final Set<String> SKIP_FIELDS = Set.of("DEFAULT", "CODEC", "STREAM_CODEC", "TYPE");
 
     private void handleCopy(ConduitBundleBlockEntity conduitBlock, Direction face, ItemStack itemStack, Player player) {
-        ProbeConfigData configData = new ProbeConfigData(new HashMap<>());
+        ProbeConfigData configData = new ProbeConfigData(new LinkedHashMap<>());
 
         var conduits = conduitBlock.getConduits();
         conduits.forEach(conduit -> {
@@ -109,15 +111,25 @@ public class ConduitProbeItem extends Item {
         itemStack.set(EIODataComponents.PROBE_CONFIG, configData);
 
         if (!configData.conduitData().isEmpty()) {
+            // One line like the paste message: "Copied data: Item Conduit, Energy Conduit". Each conduit's settings are
+            // in a hover text; written out, one line per setting, they made a message of 20+ lines, more than the chat
+            // shows, so the "Copied data" line and the first conduits scrolled away at once.
             MutableComponent message = Component.empty();
             configData.conduitData().forEach((conduitKey, connectionConfig) -> {
                 String conduitName = conduitKeyToDisplayName(conduitKey);
-                message.append(Component.literal("\n" + conduitName + ":\n").withStyle(ChatFormatting.UNDERLINE));
-
+                MutableComponent details = Component.literal(conduitName).withStyle(ChatFormatting.UNDERLINE);
                 for (Field field : connectionConfig.getClass().getDeclaredFields()) {
                     if (SKIP_FIELDS.contains(field.getName())) continue;
-                    message.append(createFieldTextComponent(field, connectionConfig));
+                    details.append(Component.literal("\n").withStyle(style -> style.withUnderlined(false)));
+                    details.append(createFieldTextComponent(field, connectionConfig));
                 }
+
+                if (!message.getSiblings().isEmpty()) {
+                    message.append(", ");
+                }
+
+                message.append(Component.literal(conduitName)
+                    .withStyle(style -> style.withUnderlined(true).withHoverEvent(new HoverEvent.ShowText(details))));
             });
             player.sendSystemMessage(TooltipUtil.withArgs(ConduitLang.CONDUIT_PROBE_MESSAGE_COPIED, message));
         }
@@ -207,8 +219,7 @@ public class ConduitProbeItem extends Item {
         } catch (IllegalAccessException e) {
             sb.append(": <unable to access>");
         }
-        sb.append("\n");
-        return Component.literal(sb.toString()).withStyle(ChatFormatting.GRAY);
+        return Component.literal(sb.toString()).withStyle(style -> style.withUnderlined(false).withColor(ChatFormatting.GRAY));
     }
 
     public enum State {
