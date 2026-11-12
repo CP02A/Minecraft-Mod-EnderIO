@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateMo
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Wraps a shared, vanilla {@link BlockStateModel.Unbaked} codec as a Fabric model loading API
  * {@link CustomUnbakedBlockStateModel} codec, so shared models implement no loader interface (the Fabric counterpart
- * of the NeoForge {@code BlockStateModelAdapter}).
+ * of the NeoForge {@code BlockStateModelAdapter}). Baked {@code LevelAwareBlockStateModel}s are wrapped in
+ * {@link FabricLevelAwareBlockStateModel}, which renders them with the level.
  */
 final class BlockStateModelAdapter<T extends BlockStateModel.Unbaked> {
     private final MapCodec<Model> codec;
@@ -44,12 +46,32 @@ final class BlockStateModelAdapter<T extends BlockStateModel.Unbaked> {
 
         @Override
         public BlockStateModel bake(ModelBaker baker) {
-            return delegate.bake(baker);
+            return FabricLevelAwareBlockStateModel.wrap(delegate.bake(baker));
         }
 
         @Override
         public BlockStateModel.UnbakedRoot asRoot() {
-            return delegate.asRoot();
+            BlockStateModel.UnbakedRoot root = delegate.asRoot();
+            if (root instanceof BlockStateModel.SimpleCachedUnbakedRoot) {
+                // The vanilla default (bakes delegate.bake once); bake through this adapter instead.
+                return new BlockStateModel.SimpleCachedUnbakedRoot(this);
+            }
+            return new BlockStateModel.UnbakedRoot() {
+                @Override
+                public BlockStateModel bake(BlockState state, ModelBaker baker) {
+                    return FabricLevelAwareBlockStateModel.wrap(root.bake(state, baker));
+                }
+
+                @Override
+                public Object visualEqualityGroup(BlockState state) {
+                    return root.visualEqualityGroup(state);
+                }
+
+                @Override
+                public void resolveDependencies(ResolvableModel.Resolver resolver) {
+                    root.resolveDependencies(resolver);
+                }
+            };
         }
 
         @Override

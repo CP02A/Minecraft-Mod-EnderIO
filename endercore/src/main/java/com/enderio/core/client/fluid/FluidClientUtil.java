@@ -1,5 +1,6 @@
 package com.enderio.core.client.fluid;
 
+import com.enderio.core.platform.client.ClientServices;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -8,7 +9,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
- * Client-side fluid appearance: sprites and tint, read from the fluid's baked {@link FluidModel}.
+ * Client-side fluid appearance: sprites and tint, read from the fluid's baked {@link FluidModel} (the tint through
+ * {@code ClientServices.CLIENT.fluidTint}, as the loaders store it differently).
  * Replaces the removed {@code IClientFluidTypeExtensions} texture and tint getters.
  */
 public final class FluidClientUtil {
@@ -35,16 +37,16 @@ public final class FluidClientUtil {
             return 0xFFFFFFFF;
         }
 
-        var tintSource = model(stack.getFluid()).fluidTintSource();
-        return tintSource != null ? withAlpha(tintSource.colorAsStack(stack)) : 0xFFFFFFFF;
+        var tint = ClientServices.CLIENT.fluidTint(stack);
+        return tint.isPresent() ? withAlpha(tint.getAsInt()) : 0xFFFFFFFF;
     }
 
     /**
      * @return the ARGB tint of the fluid, or opaque white if it is untinted.
      */
     public static int tint(Fluid fluid) {
-        var tintSource = model(fluid).fluidTintSource();
-        return tintSource != null ? withAlpha(tintSource.color(fluid.defaultFluidState())) : 0xFFFFFFFF;
+        var tint = ClientServices.CLIENT.fluidTint(fluid);
+        return tint.isPresent() ? withAlpha(tint.getAsInt()) : 0xFFFFFFFF;
     }
 
     private static int withAlpha(int color) {

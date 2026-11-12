@@ -5,6 +5,18 @@ import com.enderio.core.platform.EnderModelData;
 import com.enderio.core.platform.client.HudLayer;
 import com.enderio.core.platform.client.StandaloneModel;
 import com.mojang.math.Transformation;
+import com.enderio.core.shim.neoforged.neoforge.fluids.FluidStack;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleGroupRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import com.enderio.core.platform.fabric.mixin.client.SkullBlockRendererAccessor;
+import java.util.OptionalInt;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -71,6 +83,7 @@ import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -88,8 +101,12 @@ import java.util.function.Supplier;
 
 /**
  * Client registrations on Fabric API: renderer registries, {@link KeyMappingHelper}, vanilla {@link MenuScreens},
- * the model loading API ({@link CustomUnbakedBlockStateModel}, via {@link BlockStateModelAdapter}), vanilla item model
- * and special renderer id mappers, {@link FluidRenderingRegistry} and {@link ExtractItemDecorationsCallback}.
+ * the model loading API ({@link CustomUnbakedBlockStateModel}, via {@link BlockStateModelAdapter}; level-aware models
+ * through {@link FabricLevelAwareBlockStateModel}; standalone models as extra models), vanilla item model and special
+ * renderer id mappers, {@link FluidRenderingRegistry}, {@link ExtractItemDecorationsCallback}, block entity render
+ * data for model data ({@link FabricModelData}), plain vanilla quads ({@link FabricQuads}), the rendering registries
+ * and events (tooltip components, tints, render layers, particles, model layers, PiP, HUD, level render events), and
+ * endercore client mixins where Fabric API has no hook ({@link FabricClientHooks}, {@link ScreenLayers}).
  * Registrations that need a registered object wait for it ({@link FabricRegistration}).
  * <p>
  * Client setup tasks run from {@code EnderCoreFabricClient}, after every mod's client entry point.
@@ -148,6 +165,8 @@ public final class FabricPlatformClient implements PlatformClient {
     @Override
     public void registerBlockStateModelType(Identifier id, MapCodec<? extends BlockStateModel.Unbaked> codec) {
         CustomUnbakedBlockStateModel.register(id, BlockStateModelAdapter.adapt(codec));
+        // Shared blockstate files use NeoForge's "type" key for it.
+        BlockStateTypeKeys.register(id);
     }
 
     @Override
@@ -186,140 +205,204 @@ public final class FabricPlatformClient implements PlatformClient {
             .add(decorator));
     }
 
-    // region Not implemented on Fabric yet (plan section 10.2: added for the enderio client decoupling, NeoForge only)
-
-    private static UnsupportedOperationException notYet(String what) {
-        return new UnsupportedOperationException(what + " is not implemented on Fabric yet (fabric-port-plan 10.2)");
-    }
-
     @Override
     public void registerKeyMappingCategory(KeyMapping.Category category) {
-        throw notYet("registerKeyMappingCategory");
+        // Vanilla's category list (NeoForge: RegisterKeyMappingsEvent#registerCategory). Categories are records, so
+        // registering the id makes the given instance known too.
+        try {
+            KeyMapping.Category.register(category.id());
+        } catch (IllegalArgumentException alreadyRegistered) {
+            // Registered before; nothing to do.
+        }
     }
+
+    // region Models and model data
 
     @Override
     public EnderModelData getModelData(BlockAndTintGetter level, BlockPos pos) {
-        throw notYet("getModelData");
+        return FabricModelData.get(level, pos);
     }
 
     @Override
     public StandaloneModel<BlockStateModelPart> standaloneBlockModelPart(Identifier modelId) {
-        throw notYet("standaloneBlockModelPart");
+        return FabricStandaloneModels.blockModelPart(modelId);
     }
 
     @Override
     public StandaloneModel<QuadCollection> standaloneQuadCollection(Identifier modelId) {
-        throw notYet("standaloneQuadCollection");
+        return FabricStandaloneModels.quadCollection(modelId);
     }
 
     @Override
     public void onRegisterStandaloneModels(Consumer<StandaloneModel.Registrar> callback) {
-        throw notYet("onRegisterStandaloneModels");
+        FabricStandaloneModels.onRegister(callback);
     }
+
+    // endregion
+
+    // region Quads
 
     @Override
     public BakedQuad copyQuad(BakedQuad quad, long packedUV0, long packedUV1, long packedUV2, long packedUV3,
         Direction direction, BakedQuad.MaterialInfo materialInfo) {
-        throw notYet("copyQuad");
+        return FabricQuads.copy(quad, packedUV0, packedUV1, packedUV2, packedUV3, direction, materialInfo);
     }
 
     @Override
     public BakedQuad transformQuad(BakedQuad quad, Transformation transformation) {
-        throw notYet("transformQuad");
+        return FabricQuads.transform(quad, transformation);
     }
 
     @Override
     public BakedQuad colorQuad(BakedQuad quad, int argb) {
-        throw notYet("colorQuad");
+        return FabricQuads.color(quad, argb);
     }
 
     @Override
     public BakedQuad createQuad(Vector3fc position0, Vector3fc position1, Vector3fc position2, Vector3fc position3,
         long packedUV0, long packedUV1, long packedUV2, long packedUV3, Direction direction,
         BakedQuad.MaterialInfo materialInfo, Vector3fc normal) {
-        throw notYet("createQuad");
+        // Vanilla quads have no stored normal (it is derived from the positions).
+        return FabricQuads.create(position0, position1, position2, position3, packedUV0, packedUV1, packedUV2,
+            packedUV3, direction, materialInfo);
     }
+
+    // endregion
+
+    // region Rendering registrations
 
     @Override
     public <T extends TooltipComponent> void registerTooltipComponent(Class<T> type,
         Function<? super T, ? extends ClientTooltipComponent> factory) {
-        throw notYet("registerTooltipComponent");
+        ClientTooltipComponentCallback.EVENT.register(data -> type.isInstance(data) ? factory.apply(type.cast(data)) : null);
     }
 
     @Override
     public void registerBlockTintSources(List<BlockTintSource> tintSources,
         Collection<? extends Supplier<? extends Block>> blocks) {
-        throw notYet("registerBlockTintSources");
+        List<Supplier<? extends Block>> blockList = List.copyOf(blocks);
+        FabricRegistration.whenRegistered(blockList, () -> BlockColorRegistry.register(tintSources,
+            blockList.stream().map(Supplier::get).toArray(Block[]::new)));
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public void registerPlayerRenderLayer(
         Function<? super AvatarRenderer<AbstractClientPlayer>, ? extends RenderLayer<AvatarRenderState, PlayerModel>> factory) {
-        throw notYet("registerPlayerRenderLayer");
+        // Players only (every skin model type has its own renderer); mannequins are a different entity type.
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+            if (entityType == EntityTypes.PLAYER && renderer instanceof AvatarRenderer<?> avatarRenderer) {
+                helper.register(factory.apply((AvatarRenderer<AbstractClientPlayer>) avatarRenderer));
+            }
+        });
     }
 
     @Override
     public void registerAvatarRenderStateModifier(BiConsumer<? super Avatar, ? super AvatarRenderState> modifier) {
-        throw notYet("registerAvatarRenderStateModifier");
+        FabricClientHooks.AVATAR_RENDER_STATE.add(modifier);
     }
 
     @Override
     public <T extends ParticleOptions> void registerParticleProvider(Supplier<? extends ParticleType<T>> type,
         Function<SpriteSet, ? extends ParticleProvider<T>> factory) {
-        throw notYet("registerParticleProvider");
+        FabricRegistration.whenRegistered(type, () -> ParticleProviderRegistry.getInstance()
+            .register(type.get(), (ParticleProviderRegistry.PendingParticleProvider<T>) factory::apply));
     }
 
     @Override
     public void registerParticleGroup(ParticleRenderType renderType, Function<ParticleEngine, ParticleGroup<?>> factory) {
-        throw notYet("registerParticleGroup");
+        ParticleGroupRegistry.register(renderType, factory);
     }
 
     @Override
     public <T extends PictureInPictureRenderState> void registerPictureInPictureRenderer(Class<T> stateClass,
         Supplier<PictureInPictureRenderer<T>> factory) {
-        throw notYet("registerPictureInPictureRenderer");
+        // Fabric keys the renderer by its getRenderStateClass(), which is the class NeoForge's map is keyed by.
+        PictureInPictureRendererRegistry.register(context -> factory.get());
     }
 
     @Override
     public void registerModelLayer(ModelLayerLocation location, Supplier<LayerDefinition> definition) {
-        throw notYet("registerModelLayer");
+        ModelLayerRegistry.registerModelLayer(location, definition::get);
     }
 
     @Override
     public void registerSkullModel(SkullBlock.Type type, ModelLayerLocation location,
         Function<ModelPart, SkullModelBase> factory, @Nullable Identifier texture) {
-        throw notYet("registerSkullModel");
+        FabricClientHooks.SKULL_MODELS.put(type, new FabricClientHooks.SkullModelFactory(location, factory));
+        if (texture != null) {
+            SkullBlockRendererAccessor.endercore$skinByType().put(type, texture);
+        }
     }
 
     @Override
     public void registerHudLayer(HudLayer.Vanilla above, Identifier id, HudLayer layer) {
-        throw notYet("registerHudLayer");
+        Identifier vanillaId = switch (above) {
+        case CROSSHAIR -> VanillaHudElements.CROSSHAIR;
+        };
+        // "Above" = drawn after (NeoForge registerAbove).
+        HudElementRegistry.attachElementAfter(vanillaId, id, layer::render);
     }
 
     @Override
     public <T> void registerLevelRenderer(Identifier id, LevelRenderExtractor<T> extractor,
         LevelRenderSubmitter<T> submitter) {
-        throw notYet("registerLevelRenderer");
+        FabricLevelRendering.registerLevelRenderer(id, extractor, submitter);
     }
 
     @Override
     public void registerBlockOutlineRenderer(BlockOutlineExtractor extractor) {
-        throw notYet("registerBlockOutlineRenderer");
+        FabricLevelRendering.registerBlockOutlineRenderer(extractor);
     }
+
+    // endregion
+
+    // region Input and tooltips
 
     @Override
     public void onMouseScroll(MouseScrollHandler handler) {
-        throw notYet("onMouseScroll");
+        FabricClientHooks.MOUSE_SCROLL.add(handler);
     }
 
     @Override
     public void onMovementInputUpdate(BiConsumer<Player, ClientInput> callback) {
-        throw notYet("onMovementInputUpdate");
+        FabricClientHooks.MOVEMENT_INPUT.add(callback);
     }
 
     @Override
     public void onItemTooltip(ItemTooltipCallback callback) {
-        throw notYet("onItemTooltip");
+        // NeoForge's ItemTooltipEvent carries the client player (null in menus without a world).
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) ->
+            callback.onTooltip(stack, context, Minecraft.getInstance().player, lines));
+    }
+
+    // endregion
+
+    // region Screens and fluid appearance
+
+    @Override
+    public void pushScreenLayer(Screen screen) {
+        ScreenLayers.of(Minecraft.getInstance().gui).endercore$pushScreenLayer(screen);
+    }
+
+    @Override
+    public void popScreenLayer() {
+        ScreenLayers.of(Minecraft.getInstance().gui).endercore$popScreenLayer();
+    }
+
+    @Override
+    public OptionalInt fluidTint(Fluid fluid) {
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+        BlockTintSource tintSource = model.tintSource();
+        return tintSource != null
+            ? OptionalInt.of(tintSource.color(fluid.defaultFluidState().createLegacyBlock()))
+            : OptionalInt.empty();
+    }
+
+    @Override
+    public OptionalInt fluidTint(FluidStack stack) {
+        // Vanilla tint sources do not see stack components; the fluid decides.
+        return fluidTint(stack.getFluid());
     }
 
     // endregion

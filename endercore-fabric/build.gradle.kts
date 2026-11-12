@@ -38,19 +38,8 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("endercore")
 // region Shared sources
 
 // Shared files the Fabric build leaves out for now. Each needs a reason (plan section 11); remove an entry once the
-// file compiles on Fabric.
-val excludedSharedFiles = listOf(
-    // Client code using members NeoForge adds to vanilla client classes; the NeoForge client is being rewritten in
-    // these files, so they wait for the Fabric client phase (plan phase 9) instead of being changed now:
-    // FluidModel#fluidTintSource (NeoForge's FluidModel), and the classes rendering fluids through it.
-    "com/enderio/core/client/fluid/FluidClientUtil.java",
-    "com/enderio/core/client/FluidRendererUtil.java",
-    "com/enderio/core/client/item/FluidBarDecorator.java",
-    // AbstractContainerScreen#renderSlotContents hook and Screen#getMinecraft.
-    "com/enderio/core/client/gui/screen/EnderContainerScreen.java",
-    // Gui#pushScreenLayer/popScreenLayer.
-    "com/enderio/core/client/gui/widgets/BaseEnumPickerWidget.java",
-)
+// file compiles on Fabric. (None left: the client files became loader-neutral in the Fabric client pass.)
+val excludedSharedFiles = listOf<String>()
 
 // Step 1: allow-listed NeoForge names -> com.enderio.core.shim.neoforged (plus the compile stubs). Fails on any other
 // NeoForge reference, so shared code cannot silently grow new loader dependencies.
@@ -108,6 +97,8 @@ tasks.processResources {
     // Shared assets/data. META-INF/services lists the NeoForge implementations; Fabric has its own.
     from(sharedProjectDir.dir("src/main/resources")) {
         exclude("META-INF/services/**")
+        // endercore's NeoForge-only mixins (com.enderio.core.platform.neoforge.mixin, not compiled here).
+        exclude("endercore.neoforge.mixins.json")
     }
 
     val properties = mapOf(

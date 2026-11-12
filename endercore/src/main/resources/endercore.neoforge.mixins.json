@@ -1,0 +1,12 @@
+{
+    "required" : true,
+    "package" : "com.enderio.core.platform.neoforge.mixin",
+    "compatibilityLevel" : "JAVA_21",
+    "client" : [
+        "client.AbstractContainerScreenMixin"
+    ],
+    "injectors" : {
+        "defaultRequire" : 1
+    },
+    "minVersion" : "0.8"
+}

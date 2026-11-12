@@ -12,6 +12,10 @@ description="Supporting library for Ender IO and its Modules"
 displayURL="https://enderio.com/"
 bannerFile="logo.png"
 
+# NeoForge-only mixins (platform.neoforge).
+[[mixins]]
+config="endercore.neoforge.mixins.json"
+
 [[dependencies.endercore]]
 modId="minecraft"
 type="required"
