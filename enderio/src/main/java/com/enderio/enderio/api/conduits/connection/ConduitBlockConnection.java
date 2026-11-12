@@ -5,7 +5,10 @@ import com.enderio.enderio.api.conduits.connection.config.ConnectionConfigType;
 import com.enderio.enderio.api.conduits.network.node.ConduitNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -28,25 +31,49 @@ public record ConduitBlockConnection(ConduitNode node, Direction connectionSide)
     }
 
     /**
-     * Get the desired capability from the connected block.
+     * Get the desired API object from the connected block.
      *
-     * @param capability the desired capability.
-     * @return the capability or null if it is not available.
+     * @param lookup the lookup for the desired API type.
+     * @return the API object or null if it is not available.
      */
     @Nullable
-    public <T, C> T getCapability(BlockCapability<T, C> capability, @Nullable C context) {
-        return node.getCapability(capability, connectionSide, context);
+    public <T, C> T getCapability(BlockLookup<T, C> lookup, @Nullable C context) {
+        return node.getCapability(lookup, connectionSide, context);
     }
 
     /**
-     * Get the desired capability from the connected block.
+     * Get the desired API object from the connected block, accessed from the side facing the conduit.
      *
-     * @param capability the desired capability.
-     * @return the capability or null if it is not available.
+     * @param lookup the lookup for the desired API type.
+     * @return the API object or null if it is not available.
      */
     @Nullable
-    public <T> T getSidedCapability(BlockCapability<T, Direction> capability) {
-        return getCapability(capability, connectionSide.getOpposite());
+    public <T> T getSidedCapability(BlockLookup<T, @Nullable Direction> lookup) {
+        return getCapability(lookup, connectionSide.getOpposite());
+    }
+
+    /**
+     * @return the connected block's item handler, accessed from the side facing the conduit.
+     */
+    @Nullable
+    public IItemHandler getItems() {
+        return node.getItems(connectionSide);
+    }
+
+    /**
+     * @return the connected block's fluid handler, accessed from the side facing the conduit.
+     */
+    @Nullable
+    public IFluidHandler getFluids() {
+        return node.getFluids(connectionSide);
+    }
+
+    /**
+     * @return the connected block's energy storage, accessed from the side facing the conduit.
+     */
+    @Nullable
+    public IEnergyStorage getEnergy() {
+        return node.getEnergy(connectionSide);
     }
 
     /**

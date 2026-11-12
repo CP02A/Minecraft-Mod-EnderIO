@@ -65,10 +65,12 @@ final class NeoForgeCapabilities {
             .forEach(e -> registerConduitCapability(event, e));
     }
 
+    // Lookups exposed by conduit types; registered here because the conduit type registry is only populated now.
+    // Conduit energy goes through Services.TRANSFER (EIOBlockEntities.CONDUIT).
     private static <TCap, TContext> void registerConduitCapability(RegisterCapabilitiesEvent event,
-        BlockCapability<TCap, TContext> capability) {
-        event.registerBlockEntity(capability, EIOBlockEntities.CONDUIT.get(),
-            ConduitBundleBlockEntity.createCapabilityProvider(capability));
+        BlockLookup<TCap, TContext> lookup) {
+        event.registerBlockEntity(capability(lookup), EIOBlockEntities.CONDUIT.get(),
+            ConduitBundleBlockEntity.createLookupProvider(lookup)::get);
     }
 
     // endregion

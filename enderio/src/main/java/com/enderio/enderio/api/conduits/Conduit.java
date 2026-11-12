@@ -29,7 +29,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.platform.BlockLookup;
+import com.enderio.core.platform.Exposed;
 import org.apache.commons.lang3.NotImplementedException;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -73,38 +75,34 @@ public interface Conduit<TConduit extends Conduit<TConduit, TConnectionConfig>, 
     boolean hasMenu();
 
     /**
-     * Proxy a capability to the conduit bundle block.
-     * @deprecated Use {@link #proxyCapability(Level, ConnectionReader, ConduitNode, BlockCapability, Object)} instead.
+     * Proxy an API object to the conduit bundle block. The bundle only exposes lookups that some conduit type declares
+     * with {@link ConduitType.Builder#exposeCapability(BlockLookup)}; it then asks each of its conduits in turn.
      * @param level the level.
-     * @param node the node that is being queried for proxying.
-     * @param capability the capability being requested.
-     * @param context the context for the capability.
-     * @return the capability or null if it is not exposed.
+     * @param connectionReader the connection accessor for the node.
+     * @param node the node that is being queried for proxying. Will always be null on the client, may be null on server.
+     * @param lookup the lookup being queried.
+     * @param context the context for the lookup.
+     * @return the API object or null if it is not exposed.
      */
-    @Deprecated(since = "8.2.8")
     @Nullable
-    default <TCapability, TContext> TCapability proxyCapability(Level level, ConduitNode node,
-            BlockCapability<TCapability, TContext> capability, @Nullable TContext context) {
+    default <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
+        BlockLookup<TCapability, TContext> lookup, @Nullable TContext context) {
         return null;
     }
 
     /**
-     * Proxy a capability to the conduit bundle block.
+     * Proxy an energy storage to the conduit bundle block (declare it with {@link ConduitType.Builder#exposeEnergy()}).
+     * The bundle asks each of its conduits in turn; the platform adapts the result to the loader's energy API.
      * @param level the level.
      * @param connectionReader the connection accessor for the node.
      * @param node the node that is being queried for proxying. Will always be null on the client, may be null on server.
-     * @param capability the capability being requested.
-     * @param context the context for the capability.
-     * @return the capability or null if it is not exposed.
+     * @param side the side being accessed, or null for no particular side.
+     * @return the storage with the state behind it, or null if no energy is exposed.
      */
+    @ApiStatus.AvailableSince("8.3.0")
     @Nullable
-    default <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
-        BlockCapability<TCapability, TContext> capability, @Nullable TContext context) {
-        // Old contract was non-null node - uphold this.
-        if (node != null) {
-            return proxyCapability(level, node, capability, context);
-        }
-
+    default Exposed<IEnergyStorage> proxyEnergy(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
+        @Nullable Direction side) {
         return null;
     }
 

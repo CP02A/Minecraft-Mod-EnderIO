@@ -201,7 +201,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             conduit.updateConnections(level, pos, null, true);
 
             // Invalidate caps in case of redstone update or something else.
-            level.invalidateCapabilities(pos);
+            Services.LOOKUPS.invalidate(level, pos);
         }
 
         super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);

@@ -1,7 +1,7 @@
 package com.enderio.enderio.gametests.transfer;
 
 import com.enderio.core.common.transfer.IFluidHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorTier;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
@@ -23,7 +23,7 @@ import net.neoforged.testframework.gametest.StructureTemplateBuilder;
 
 /**
  * Tests for the bridge between Ender IO's simulate/execute transfer interfaces and the loader's transfer API
- * ({@link TransferAdapters}), in both directions.
+ * ({@link NeoForgeTransferAdapters}), in both directions.
  * <ul>
  *     <li><b>Loader → Ender IO:</b> another mod talks to an Ender IO block through the loader capability; transactions
  *     must commit and roll back correctly.</li>
@@ -136,7 +136,7 @@ public class TransferBridgeTests {
 
         test.onGameTest(EnderGameTestHelper.class, helper -> helper.startSequence()
             .thenExecute(() -> {
-                var view = TransferAdapters.wrapItems(helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(POS), null));
+                var view = NeoForgeTransferAdapters.wrapItems(helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(POS), null));
                 helper.assertNotNull(view, "wrapped chest handler");
 
                 var remainder = view.insertItem(0, new ItemStack(Items.DIAMOND, 3), true);
@@ -164,7 +164,7 @@ public class TransferBridgeTests {
 
         test.onGameTest(EnderGameTestHelper.class, helper -> helper.startSequence()
             .thenExecute(() -> {
-                var view = TransferAdapters.wrapFluids(helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(POS), null));
+                var view = NeoForgeTransferAdapters.wrapFluids(helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(POS), null));
                 helper.assertNotNull(view, "wrapped cauldron handler");
 
                 int simulated = view.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.SIMULATE);
@@ -186,7 +186,7 @@ public class TransferBridgeTests {
         test.onGameTest(EnderGameTestHelper.class, helper -> helper.startSequence()
             .thenExecute(() -> {
                 var handler = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(POS), null);
-                var view = TransferAdapters.wrapEnergy(handler);
+                var view = NeoForgeTransferAdapters.wrapEnergy(handler);
                 helper.assertNotNull(view, "wrapped energy handler");
 
                 int simulated = view.receiveEnergy(1000, true);

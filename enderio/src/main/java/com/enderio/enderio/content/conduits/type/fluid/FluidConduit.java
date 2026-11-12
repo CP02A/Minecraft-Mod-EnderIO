@@ -1,7 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
 import net.minecraft.core.component.DataComponentGetter;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -35,7 +34,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -91,7 +89,7 @@ public record FluidConduit(Identifier texture, Component description, int transf
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IFluidHandler capability = TransferAdapters.wrapFluids(capabilityAccessor.getSidedCapability(Capabilities.Fluid.BLOCK, direction));
+        IFluidHandler capability = capabilityAccessor.getFluids(direction);
         return capability != null;
     }
 

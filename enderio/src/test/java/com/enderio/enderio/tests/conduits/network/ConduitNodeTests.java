@@ -1,6 +1,6 @@
 package com.enderio.enderio.tests.conduits.network;
 
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.network.node.NodeData;
 import com.enderio.enderio.api.conduits.network.node.NodeDataType;
@@ -11,7 +11,6 @@ import com.enderio.enderio.init.EIOConduits;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.testframework.junit.EphemeralTestServerProvider;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -167,8 +166,10 @@ public class ConduitNodeTests {
 
         var conduitNode = new ConduitNodeImpl(itemConduit, BlockPos.ZERO);
 
-        Assertions.assertThrows(IllegalStateException.class, () -> TransferAdapters.wrapEnergy(conduitNode.getSidedCapability(Capabilities.Energy.BLOCK, Direction.UP)));
-        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getCapability(Capabilities.Item.BLOCK, Direction.UP, null));
+        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getEnergy(Direction.UP));
+        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getFluids(Direction.UP));
+        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getItems(Direction.UP));
+        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getCapability(EnderIOCapabilities.SIDE_CONFIG, Direction.UP, null));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.hasRedstoneSignal(null));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.isConnectedToBlock(Direction.UP));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.isConnectedTo(Direction.UP));

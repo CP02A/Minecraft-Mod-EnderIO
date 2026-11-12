@@ -1,12 +1,10 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.conduits.connection.ConduitBlockConnection;
 import com.enderio.enderio.api.conduits.network.node.ConduitNode;
 import com.enderio.enderio.init.EIOConduitTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,7 +35,7 @@ public record EnergyConduitStorage(Direction side, ConduitNode node) implements 
                 continue;
             }
 
-            var energyStorage = TransferAdapters.wrapEnergy(insert.end().getSidedCapability(Capabilities.Energy.BLOCK));
+            var energyStorage = insert.end().getEnergy();
             if (energyStorage == null || !energyStorage.canReceive()) {
                 continue;
             }

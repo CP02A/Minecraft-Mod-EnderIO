@@ -77,8 +77,10 @@ public class EIOBlockEntities {
             return ImmutableMap.copyOf(map);
         });
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConduitBundleBlockEntity>> CONDUIT = BLOCK_ENTITY_TYPES.register("conduit",
-        ConduitBundleBlockEntity::new, EIOBlocks.CONDUIT_BUNDLE::get);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConduitBundleBlockEntity>> CONDUIT = BLOCK_ENTITY_TYPES
+        .builder("conduit", ConduitBundleBlockEntity::new, EIOBlocks.CONDUIT_BUNDLE::get)
+        .exposeEnergy(ConduitBundleBlockEntity.ENERGY_EXPOSURE)
+        .build();
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CreativePowerBlockEntity>> CREATIVE_POWER = BLOCK_ENTITY_TYPES
         .builder("creative_power", CreativePowerBlockEntity::new, EIOBlocks.CREATIVE_POWER::get)

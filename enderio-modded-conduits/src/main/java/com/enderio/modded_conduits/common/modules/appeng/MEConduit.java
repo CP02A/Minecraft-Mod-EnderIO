@@ -1,6 +1,6 @@
 package com.enderio.modded_conduits.common.modules.appeng;
 
-import appeng.api.AECapabilities;
+import com.enderio.core.platform.BlockLookup;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGridNode;
@@ -29,7 +29,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -74,7 +73,7 @@ public record MEConduit(Identifier texture, Component description, AEColor color
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
         // Check for a host cap ourselves. This makes sure we start listening for capability invalidation.
-        var host = capabilityAccessor.getCapability(AECapabilities.IN_WORLD_GRID_NODE_HOST, direction, null);
+        var host = capabilityAccessor.getCapability(AE2ConduitsModule.IN_WORLD_GRID_NODE_HOST, direction, null);
         if (host == null) {
             return false;
         }
@@ -158,8 +157,8 @@ public record MEConduit(Identifier texture, Component description, AEColor color
     @SuppressWarnings("unchecked")
     @Override
     public @Nullable <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
-        BlockCapability<TCapability, TContext> capability, @Nullable TContext tContext) {
-        if (node != null && capability == AECapabilities.IN_WORLD_GRID_NODE_HOST) {
+        BlockLookup<TCapability, TContext> lookup, @Nullable TContext tContext) {
+        if (node != null && AE2ConduitsModule.IN_WORLD_GRID_NODE_HOST.equals(lookup)) {
             return (TCapability) node.getOrCreateNodeData(MEConduitNodeData.TYPE);
         }
 

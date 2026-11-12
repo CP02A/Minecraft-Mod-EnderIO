@@ -1,5 +1,7 @@
 package com.enderio.modded_conduits.common.modules.mekanism;
 
+import com.enderio.core.platform.Services;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.core.common.registries.ItemDeferredRegister;
 import com.enderio.core.common.registries.MenuDeferredRegister;
 import com.enderio.enderio.EnderIO;
@@ -147,6 +149,12 @@ public class MekanismModule implements ConduitCommonModule {
                 IChemicalHandler.class);
         public static final BlockCapability<IHeatHandler, Direction> HEAT = BlockCapability.createSided(
                 Identifier.fromNamespaceAndPath(MekanismAPI.MEKANISM_MODID, "heat_handler"), IHeatHandler.class);
+
+        // The same capabilities as lookups, for the conduit API.
+        public static final BlockLookup<IChemicalHandler, Direction> CHEMICAL_LOOKUP = Services.LOOKUPS
+                .sidedBlock(CHEMICAL.name(), IChemicalHandler.class);
+        public static final BlockLookup<IHeatHandler, Direction> HEAT_LOOKUP = Services.LOOKUPS
+                .sidedBlock(HEAT.name(), IHeatHandler.class);
 
         public static class Item {
             public static final ItemCapability<IChemicalHandler, Void> CHEMICAL = ItemCapability.createVoid(

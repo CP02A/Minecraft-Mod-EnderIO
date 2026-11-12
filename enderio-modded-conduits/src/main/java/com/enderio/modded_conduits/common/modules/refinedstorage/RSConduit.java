@@ -1,5 +1,7 @@
 package com.enderio.modded_conduits.common.modules.refinedstorage;
 
+import com.enderio.enderio.platform.neoforge.NeoForgeConduitCapabilities;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitCapabilityAccessor;
 import com.enderio.enderio.api.conduits.ConduitType;
@@ -17,7 +19,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,7 +48,7 @@ public record RSConduit(Identifier texture, Component description)
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        var cap = capabilityAccessor.getSidedCapability(
+        var cap = NeoForgeConduitCapabilities.getSidedCapability(capabilityAccessor,
             RefinedStorageNeoForgeApiImpl.INSTANCE.getNetworkNodeContainerProviderCapability(), direction);
         if (cap != null) {
             for (var connection : cap.getContainers()) {
@@ -80,9 +81,9 @@ public record RSConduit(Identifier texture, Component description)
 
     @Override
     public @Nullable <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
-        BlockCapability<TCapability, TContext> capability, @Nullable TContext tContext) {
+        BlockLookup<TCapability, TContext> lookup, @Nullable TContext tContext) {
 
-        if (node != null && capability == RefinedStorageNeoForgeApiImpl.INSTANCE.getNetworkNodeContainerProviderCapability()) {
+        if (node != null && NeoForgeConduitCapabilities.lookup(RefinedStorageNeoForgeApiImpl.INSTANCE.getNetworkNodeContainerProviderCapability()).equals(lookup)) {
             var data = node.getOrCreateNodeData(RSConduitNodeData.TYPE);
             if (data.isAccessible()) {
                 // noinspection unchecked

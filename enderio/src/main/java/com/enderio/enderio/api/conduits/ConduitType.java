@@ -18,7 +18,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import com.enderio.core.platform.BlockLookup;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -31,7 +31,8 @@ import java.util.function.Function;
  * Declares a type of Conduit.
  * @param codec the codec for reading an instance of this conduit type.
  * @param connectionConfigType the type of connection configuration for this conduit type.
- * @param exposedCapabilities the capabilities that are exposed through the bundle.
+ * @param exposedCapabilities the lookups (Ender IO or third-party API types) that are exposed through the bundle.
+ * @param exposesEnergy whether the bundle exposes energy through {@link Conduit#proxyEnergy} for this type.
  * @param doesRequireNetworkCaches whether this conduit requires use of {@link com.enderio.enderio.api.conduits.network.ConduitNetwork}'s caching features
  * @param ticker optional ticker for this conduit type.
  * @param connectionComparator
@@ -42,7 +43,8 @@ import java.util.function.Function;
 public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
     MapCodec<T> codec,
     ConnectionConfigType<U> connectionConfigType,
-    Set<BlockCapability<?, ?>> exposedCapabilities,
+    Set<BlockLookup<?, ?>> exposedCapabilities,
+    boolean exposesEnergy,
     boolean doesRequireNetworkCaches,
     @Nullable
     ConduitTickerBase<T> ticker,
@@ -74,7 +76,7 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
     }
 
     public ConduitType(MapCodec<T> codec, ConnectionConfigType<U> connectionConfigType) {
-        this(codec, connectionConfigType, Set.of(), false, null, null, null, DefaultConnectionPathComparator.INSTANCE);
+        this(codec, connectionConfigType, Set.of(), false, false, null, null, null, DefaultConnectionPathComparator.INSTANCE);
     }
 
     @SuppressWarnings("unchecked")
@@ -97,7 +99,8 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
     public static class Builder<T extends Conduit<T, U>, U extends ConnectionConfig> {
         private final MapCodec<T> codec;
         private final ConnectionConfigType<U> connectionConfigType;
-        private final Set<BlockCapability<?, ?>> exposedCapabilities;
+        private final Set<BlockLookup<?, ?>> exposedCapabilities;
+        private boolean exposesEnergy;
         private boolean doesRequireNetworkCaches;
         @Nullable
         private ConduitTickerBase<T> ticker;
@@ -113,8 +116,21 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
             this.exposedCapabilities = new HashSet<>();
         }
 
-        public <V> Builder<T, U> exposeCapability(BlockCapability<V, ?> capability) {
+        /**
+         * Exposes an API type through the conduit bundle, served by {@link Conduit#proxyCapability}. Third-party
+         * NeoForge capabilities are reachable as a lookup with the same id, type and context
+         * ({@code Services.LOOKUPS.block(capability.name(), Type.class)}).
+         */
+        public <V> Builder<T, U> exposeCapability(BlockLookup<V, ?> capability) {
             exposedCapabilities.add(capability);
+            return this;
+        }
+
+        /**
+         * Exposes energy through the conduit bundle, served by {@link Conduit#proxyEnergy}.
+         */
+        public Builder<T, U> exposeEnergy() {
+            this.exposesEnergy = true;
             return this;
         }
 
@@ -144,7 +160,7 @@ public record ConduitType<T extends Conduit<T, U>, U extends ConnectionConfig>(
         }
 
         public ConduitType<T, U> build() {
-            return new ConduitType<>(codec, connectionConfigType, exposedCapabilities, doesRequireNetworkCaches, ticker, tickRateGetter, connectionComparator,
+            return new ConduitType<>(codec, connectionConfigType, exposedCapabilities, exposesEnergy, doesRequireNetworkCaches, ticker, tickRateGetter, connectionComparator,
                 conduitConnectionPath);
         }
     }

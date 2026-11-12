@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block.entity;
 
+import com.enderio.core.platform.Services;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.platform.PlatformTransfer;
 import com.enderio.core.platform.Exposed;
@@ -287,7 +288,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         setIOConfig(ioConfig.withMode(localSide, mode));
 
         // Invalidate caps
-        level.invalidateCapabilities(worldPosition);
+        Services.LOOKUPS.invalidate(level, worldPosition);
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
     }
 

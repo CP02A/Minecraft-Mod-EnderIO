@@ -1,7 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
 import com.enderio.core.common.transfer.TransferHelpers;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.connection.ConduitBlockConnection;
@@ -13,7 +12,6 @@ import com.google.common.collect.Maps;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.enderio.core.common.transfer.IFluidHandler;
 
@@ -40,7 +38,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
                     continue;
                 }
 
-                IFluidHandler extractHandler = TransferAdapters.wrapFluids(extractConnection.getSidedCapability(Capabilities.Fluid.BLOCK));
+                IFluidHandler extractHandler = extractConnection.getFluids();
                 if (extractHandler == null) {
                     continue;
                 }
@@ -65,7 +63,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
     private int doFluidTransfer(FluidStack fluid, int maxTransfer, ConduitBlockConnection extractConnection,
         List<ConduitConnectionPath> insertPaths, Map<ConduitConnectionPath, Integer> insertedPerPath) {
         var extractHandler = Objects
-            .requireNonNull(TransferAdapters.wrapFluids(extractConnection.getSidedCapability(Capabilities.Fluid.BLOCK)));
+            .requireNonNull(extractConnection.getFluids());
 
         // Attempt to drain fluid from the target.
         FluidStack extractedFluid = extractHandler.drain(fluid.copyWithAmount(maxTransfer),
@@ -96,7 +94,7 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
                 continue;
             }
 
-            IFluidHandler insertHandler = TransferAdapters.wrapFluids(insertConnection.getSidedCapability(Capabilities.Fluid.BLOCK));
+            IFluidHandler insertHandler = insertConnection.getFluids();
             if (insertHandler == null) {
                 continue;
             }

@@ -1,7 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
 import com.enderio.core.common.transfer.TransferHelpers;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitType;
@@ -17,7 +16,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IItemHandler;
 import org.slf4j.Logger;
 
@@ -56,7 +54,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
             }
 
             // Get extract handler from the connection.
-            IItemHandler extractHandler = TransferAdapters.wrapItems(extractConnection.getSidedCapability(Capabilities.Item.BLOCK));
+            IItemHandler extractHandler = extractConnection.getItems();
             if (extractHandler == null) {
                 continue;
             }
@@ -114,7 +112,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         continue;
                     }
 
-                    var insertHandler = TransferAdapters.wrapItems(insertConnection.getSidedCapability(Capabilities.Item.BLOCK));
+                    var insertHandler = insertConnection.getItems();
                     if (insertHandler == null) {
                         continue;
                     }
@@ -139,7 +137,7 @@ public class ItemConduitTicker extends ConduitTickerBase<ItemConduit> {
                         .getStackInSlot(ItemConduit.INSERT_FILTER_SLOT), null);
 
                     if (insertFilter != null) {
-                        itemToInsert = insertFilter.test(itemToInsert, new ItemFilterContext(TransferAdapters.wrapItems(insertConnection.getSidedCapability(Capabilities.Item.BLOCK)),
+                        itemToInsert = insertFilter.test(itemToInsert, new ItemFilterContext(insertConnection.getItems(),
                             ItemFilterDirection.INSERT));
                         if (itemToInsert.isEmpty()) {
                             continue;

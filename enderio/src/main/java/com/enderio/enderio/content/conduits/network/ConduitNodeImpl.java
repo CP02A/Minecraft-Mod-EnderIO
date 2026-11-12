@@ -1,5 +1,9 @@
 package com.enderio.enderio.content.conduits.network;
 
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.core.common.graph.INetworkNode;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.connection.ConnectionStatus;
@@ -16,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -234,10 +237,31 @@ public final class ConduitNodeImpl implements INetworkNode<ConduitNetworkImpl, C
     // region World Interaction
 
     @Override
-    public @Nullable <T, C> T getCapability(BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context) {
+    public @Nullable <T, C> T getCapability(BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context) {
         ensureValid();
         // noinspection DataFlowIssue
-        return conduitBundle.getCapability(conduit, capability, neighborSide, context);
+        return conduitBundle.getCapability(conduit, lookup, neighborSide, context);
+    }
+
+    @Override
+    public @Nullable IItemHandler getItems(Direction neighborSide) {
+        ensureValid();
+        // noinspection DataFlowIssue
+        return conduitBundle.getItems(conduit, neighborSide);
+    }
+
+    @Override
+    public @Nullable IFluidHandler getFluids(Direction neighborSide) {
+        ensureValid();
+        // noinspection DataFlowIssue
+        return conduitBundle.getFluids(conduit, neighborSide);
+    }
+
+    @Override
+    public @Nullable IEnergyStorage getEnergy(Direction neighborSide) {
+        ensureValid();
+        // noinspection DataFlowIssue
+        return conduitBundle.getEnergy(conduit, neighborSide);
     }
 
     @Override

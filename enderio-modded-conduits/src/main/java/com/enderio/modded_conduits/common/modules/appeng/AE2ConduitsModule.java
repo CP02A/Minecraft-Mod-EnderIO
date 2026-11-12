@@ -1,12 +1,15 @@
 package com.enderio.modded_conduits.common.modules.appeng;
 
+import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import com.enderio.core.platform.Services;
+import com.enderio.core.platform.BlockLookup;
+import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.AECapabilities;
 import appeng.api.ids.AEItemIds;
 import appeng.api.util.AEColor;
 import com.enderio.enderio.EnderIO;
-import com.enderio.core.platform.neoforge.NeoForgeItemLookup;
 import com.enderio.enderio.api.EnderIOCapabilities;
-import com.enderio.enderio.api.conduits.facade.ConduitFacadeProvider;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitApi;
@@ -32,7 +35,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -44,6 +46,13 @@ public class AE2ConduitsModule implements ConduitCommonModule {
     public static final AE2ConduitsModule INSTANCE = new AE2ConduitsModule();
 
     private static final ModLoadedCondition CONDITION = new ModLoadedCondition("ae2");
+
+    /**
+     * AE2's {@code AECapabilities.IN_WORLD_GRID_NODE_HOST} as a lookup (same id, type and context, so on NeoForge it is
+     * the same capability).
+     */
+    public static final BlockLookup<IInWorldGridNodeHost, @Nullable Void> IN_WORLD_GRID_NODE_HOST = Services.LOOKUPS
+        .block(AECapabilities.IN_WORLD_GRID_NODE_HOST.name(), IInWorldGridNodeHost.class);
 
     public static final DeferredRegister<ConduitType<?, ?>> CONDUIT_TYPES = DeferredRegister
             .create(EnderIORegistries.CONDUIT_TYPE, EnderIO.MOD_ID);
@@ -60,7 +69,7 @@ public class AE2ConduitsModule implements ConduitCommonModule {
     public static final DeferredHolder<ConduitType<?, ?>, ConduitType<MEConduit, MEConduitConnectionConfig>> AE2_CONDUIT = CONDUIT_TYPES.register(
             "me",
             () -> ConduitType.builder(MEConduit.CODEC, MEConduitConnectionConfig.TYPE)
-                    .exposeCapability(AECapabilities.IN_WORLD_GRID_NODE_HOST)
+                    .exposeCapability(IN_WORLD_GRID_NODE_HOST)
                     .build());
 
     public static Supplier<ConnectionConfigType<MEConduitConnectionConfig>> CONNECTION_CONFIG = CONDUIT_CONNECTION_CONFIG_TYPES
@@ -97,14 +106,9 @@ public class AE2ConduitsModule implements ConduitCommonModule {
         CONDUIT_DATA_TYPES.register(modEventBus);
         CONDUIT_NODE_DATA_TYPES.register(modEventBus);
 
-        modEventBus.addListener(this::registerFacadeCapability);
-    }
-
-    private void registerFacadeCapability(RegisterCapabilitiesEvent event) {
-        Item facadeItem = BuiltInRegistries.ITEM.getValue(AEItemIds.FACADE);
-        // NeoForge-only module: register on the capability behind the platform lookup.
-        event.registerItem(((NeoForgeItemLookup<ConduitFacadeProvider, Void>) EnderIOCapabilities.CONDUIT_FACADE_PROVIDER).capability(),
-            AE2ConduitFacadeProvider.PROVIDER, facadeItem);
+        // The facade item is resolved when the lookups are registered (AE2's items are registered by then).
+        EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.registerItems(AE2ConduitFacadeProvider.PROVIDER,
+            List.of(() -> BuiltInRegistries.ITEM.getValue(AEItemIds.FACADE)));
     }
 
     @Override

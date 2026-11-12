@@ -27,14 +27,14 @@ public class HeatTicker extends ConduitTickerBase<HeatConduit> {
                 continue;
             }
 
-            IHeatHandler extractHandler = extractConnection.getSidedCapability(MekanismModule.Capabilities.HEAT);
+            IHeatHandler extractHandler = extractConnection.getSidedCapability(MekanismModule.Capabilities.HEAT_LOOKUP);
             if (extractHandler == null) {
                 continue;
             }
 
             for (var insertPath : insertPaths) {
                 var insertConnection = insertPath.end();
-                IHeatHandler insertHandler = insertConnection.getSidedCapability(MekanismModule.Capabilities.HEAT);
+                IHeatHandler insertHandler = insertConnection.getSidedCapability(MekanismModule.Capabilities.HEAT_LOOKUP);
                 if (insertHandler == null || insertHandler == extractHandler) {
                     continue;
                 }
