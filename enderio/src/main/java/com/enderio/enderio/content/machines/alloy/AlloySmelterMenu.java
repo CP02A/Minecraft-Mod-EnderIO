@@ -34,7 +34,10 @@ public class AlloySmelterMenu extends PoweredMachineMenu<AlloySmelterBlockEntity
         addSlots();
 
         progressSlot = addSyncSlot(FloatSyncSlot.standalone());
-        modeSlot = addUpdatableSyncSlot(EnumSyncSlot.standalone(AlloySmelterMode.class));
+        // Backed by the client block entity: its input slot validation depends on the mode.
+        AlloySmelterBlockEntity blockEntity = getBlockEntity();
+        modeSlot = addUpdatableSyncSlot(
+                EnumSyncSlot.simple(AlloySmelterMode.class, blockEntity::getMode, blockEntity::setMode));
     }
 
     private void addSlots() {

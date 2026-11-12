@@ -352,12 +352,26 @@ public class AlloySmelterBlockEntity extends PoweredMachineBlockEntity {
         craftingTaskHost.load(lookupProvider, tag);
 
         // TODO: EnderIO 8 - swap to serializing the enum name.
-        try {
-            mode = AlloySmelterMode.values()[tag.getIntOr(MachineNBTKeys.MACHINE_MODE, 0)];
-        } catch (IndexOutOfBoundsException ex) { // In case something happens in the future.
-            LOGGER.error("Invalid alloy smelter mode loaded from NBT. Ignoring.");
-        }
+        // Only when present: a missing key used to reset the mode to FURNACE (ordinal 0), which is what the client
+        // got from every update tag before the mode was synced, so its slots refused mixed alloy inputs.
+        tag.getInt(MachineNBTKeys.MACHINE_MODE).ifPresent(ordinal -> {
+            if (ordinal >= 0 && ordinal < AlloySmelterMode.values().length) {
+                mode = AlloySmelterMode.values()[ordinal];
+            } else { // In case something happens in the future.
+                LOGGER.error("Invalid alloy smelter mode loaded from NBT. Ignoring.");
+            }
+        });
         super.loadAdditional(tag, lookupProvider);
+    }
+
+    /**
+     * The client needs the mode: the input slots' item validation ({@link #acceptSlotInput}) depends on it, and the
+     * client checks it too (slot clicks, JEI's recipe transfer validation).
+     */
+    @Override
+    protected void saveAdditionalSynced(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditionalSynced(tag, registries);
+        tag.putInt(MachineNBTKeys.MACHINE_MODE, this.mode.ordinal());
     }
 
     @Override

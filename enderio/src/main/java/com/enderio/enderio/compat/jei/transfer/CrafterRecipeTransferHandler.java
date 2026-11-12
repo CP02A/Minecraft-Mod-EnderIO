@@ -4,14 +4,16 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.content.storage.crafter.CrafterMenu;
 import com.enderio.enderio.foundation.network.packets.ServerboundUpdateCrafterTemplatePacket;
 import com.enderio.enderio.init.EIOMenus;
-import com.mojang.logging.LogUtils;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +23,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +30,7 @@ import java.util.Optional;
 
 public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<CrafterMenu, RecipeHolder<CraftingRecipe>> {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Component CRAFTER_UNSUPPORTED = Component.translatable("jei.tooltip.error.recipe.transfer.missing");
 
     private final IRecipeTransferHandlerHelper handlerHelper;
 
@@ -89,9 +90,16 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
                 }
             }
         } else {
-            LOGGER.warn("JEI Failure: tried to use a non shaped or shapeless recipe with crafter: "
-                    + recipe.getClass().getName());
-            return handlerHelper.createInternalError();
+            // Any other crafting recipe (transmute, special recipes): use what JEI shows in its 3x3 grid. JEI asks every
+            // recipe of the crafting category while its recipe screen is open over the crafter, so this must not log.
+            List<IRecipeSlotView> inputs = recipeSlots.getSlotViews(RecipeIngredientRole.INPUT);
+            if (inputs.size() != 9) {
+                return handlerHelper.createUserErrorWithTooltip(CRAFTER_UNSUPPORTED);
+            }
+
+            for (IRecipeSlotView input : inputs) {
+                placedStacks.add(getIngredientItem(player, input.getItemStacks().toList()));
+            }
         }
 
         if (doTransfer) {
@@ -99,6 +107,18 @@ public class CrafterRecipeTransferHandler implements IRecipeTransferHandler<Craf
         }
 
         return null;
+    }
+
+    private ItemStack getIngredientItem(Player player, List<ItemStack> shown) {
+        for (var item : player.getInventory().getNonEquipmentItems()) {
+            for (ItemStack candidate : shown) {
+                if (ItemStack.isSameItemSameComponents(item, candidate)) {
+                    return item.copyWithCount(1);
+                }
+            }
+        }
+
+        return shown.isEmpty() ? ItemStack.EMPTY : shown.getFirst().copyWithCount(1);
     }
 
     private ItemStack getIngredientItem(Player player, Ingredient ingredient) {
