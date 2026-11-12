@@ -49,6 +49,7 @@ final class FabricIntegrationsScenario implements ScreenshotScenario {
         }
         if (FabricLoader.getInstance().isModLoaded("trinkets_updated")) {
             names.add("fabric_trinkets_inventory");
+            names.add("fabric_trinkets_charm_hover");
         }
         return names;
     }
@@ -72,7 +73,8 @@ final class FabricIntegrationsScenario implements ScreenshotScenario {
             ItemStack facade = new ItemStack(EIOItems.CONDUIT_FACADE.get());
             facade.set(EIODataComponents.BLOCK_PAINT, BlockPaintData.of(Blocks.STONE_BRICKS));
             scene.useItemOn(0, 0, 0, facade, Direction.SOUTH);
-            scene.conduits(0, 0, 4, EIOConduits.ITEM, EIOConduits.ENERGY);
+            // One conduit: it sits in the block's centre, where the crosshair is.
+            scene.conduits(0, 0, 4, EIOConduits.ITEM);
         });
 
         Scene scene = context.computeOnServer(Scene::of);
@@ -91,11 +93,11 @@ final class FabricIntegrationsScenario implements ScreenshotScenario {
         context.runOnServer(server -> {
             var scene = Scene.of(server);
             scene.reset();
-            var inventory = scene.player().getInventory();
-            inventory.clearContent();
-            inventory.setItem(9, new ItemStack(EIOItems.TRAVEL_STAFF.get()));
-            inventory.setItem(10, new ItemStack(EIOItems.ELECTROMAGNET.get()));
+            scene.player().getInventory().clearContent();
         });
+        int charmSlots = context.computeOnServer(server -> TrinketsSupport.fillCharmSlots(Scene.of(server).player()));
+        context.check("trinkets-charm-slots", charmSlots == 2, "legs/charm has " + charmSlots + " slots (expected 2), "
+            + "filled with the electromagnet and the travel staff");
 
         Scene scene = context.computeOnServer(Scene::of);
         Shots.camera(context, scene.center(0, 1.6, 4), scene.center(0, 0, 0), "survival");
@@ -104,6 +106,16 @@ final class FabricIntegrationsScenario implements ScreenshotScenario {
         Shots.hoverSlot(context, LEGS_ARMOR_SLOT);
         context.waitTicks(5);
         context.takeScreenshot("fabric_trinkets_inventory");
+        // Then over the group's charm slot (one slot to the right of the hovered armor slot).
+        int[] charm = context.computeOnClient(mc -> {
+            var screen = (InventoryScreen) mc.gui.screen();
+            int[] origin = Shots.containerOrigin(screen);
+            var slot = screen.getMenu().getSlot(LEGS_ARMOR_SLOT);
+            return new int[] {origin[0] + slot.x + 18 + 8, origin[1] + slot.y + 8};
+        });
+        Shots.mouse(context, charm[0], charm[1]);
+        context.waitTicks(5);
+        context.takeScreenshot("fabric_trinkets_charm_hover");
         Shots.closeScreen(context);
         Shots.camera(context, scene.center(0, 1.6, 4), scene.center(0, 0, 0), "creative");
     }

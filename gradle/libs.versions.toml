@@ -28,7 +28,7 @@ teamRebornEnergy = "5.0.0"                     # teamreborn:energy (maven.fabric
 # Optional integrations of enderio-fabric (compileOnly; never nested). JEI and CC: Tweaked use jeiVersion/ccTweaked.
 jadeFabric = "26.3.5+fabric"                   # maven.modrinth:jade
 trinketsUpdated = "4.2.1+26.3"                 # maven.modrinth:trinkets-updated (Curios replacement on Fabric)
-# sodiumFabric = "mc26.3-0.9.3-beta.4-fabric"  # maven.modrinth:sodium (renderer compat testing)
+sodiumFabric = "mc26.3-0.9.3-beta.5-fabric"    # maven.modrinth:sodium (client renderer compat check, -PwithSodium)
 # createFly = "26.3-6.0.9-2"                   # maven.modrinth:create-fly (co-load test only)
 
 [libraries]
@@ -66,6 +66,7 @@ ccTweakedFabricApi = { group = "cc.tweaked", name = "cc-tweaked-26.3-fabric-api"
 ccTweakedFabric = { group = "cc.tweaked", name = "cc-tweaked-26.3-fabric", version.ref = "ccTweaked" }
 jadeFabric = { group = "maven.modrinth", name = "jade", version.ref = "jadeFabric" }
 trinketsUpdated = { group = "maven.modrinth", name = "trinkets-updated", version.ref = "trinketsUpdated" }
+sodiumFabric = { group = "maven.modrinth", name = "sodium", version.ref = "sodiumFabric" }
 
 junitJupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version = "5.7.1"}
 junitPlatformLauncher = { group = "org.junit.platform", name = "junit-platform-launcher" }

@@ -306,6 +306,10 @@ loom {
             client()
             configName = "Fabric Client"
             runDir("runs/client")
+            // Dev only: quit once the client has started (launch smoke test, as endercore-fabric's runClient).
+            if (providers.gradleProperty("endercoreStopAfterStart").isPresent) {
+                vmArg("-Dendercore.fabric.stopAfterStart=true")
+            }
         }
         named("server") {
             server()
@@ -699,6 +703,12 @@ dependencies {
         localRuntime(libs.jadeFabric)
         localRuntime(libs.ccTweakedFabric)
         localRuntime(libs.trinketsUpdated)
+    }
+
+    // Client renderer compat check (isolation rule 8, client side): Ender IO's models and Fabric renderer API use
+    // under Sodium's renderer, e.g. `runClientGametest -PwithSodium`. Dev runs only.
+    if (providers.gradleProperty("withSodium").isPresent) {
+        localRuntime(libs.sodiumFabric)
     }
 }
 
