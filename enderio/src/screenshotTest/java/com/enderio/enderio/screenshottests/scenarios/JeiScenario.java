@@ -1,7 +1,10 @@
 package com.enderio.enderio.screenshottests.scenarios;
 
 import com.enderio.enderio.EnderIO;
+import com.enderio.enderio.content.enchanter.EnchanterBlockEntity;
+import com.enderio.enderio.foundation.MachineRecipe;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
+import com.enderio.enderio.foundation.inventory.MachineInventory;
 import com.enderio.enderio.foundation.souldata.EngineSoul;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOFluids;
@@ -21,11 +24,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +49,9 @@ import java.util.Objects;
  *     <li>recipe transfer ("+" button) into the alloy smelter (JEI's basic handler), the VAT, the weather obelisk and the
  *     fluid tank (Ender IO's own handlers, which go through {@code MachinePayloadHandler#handleTransferItems}),
  *     checked on the server;</li>
+ *     <li>every Ender IO transfer handler asked about every recipe of its category while the machine's input slots are
+ *     filled (what JEI does for the recipes its recipe screen shows); JEI's basic handler fails with an internal error
+ *     and logs an ERROR when it cannot use the slots (the log scanner fails the run on those too);</li>
  *     <li>JEI's recipe click areas on those machine screens (clicked through the normal mouse input path) and its ghost
  *     ingredient handlers for machine screens.</li>
  * </ul>
@@ -192,6 +204,9 @@ public final class JeiScenario implements ScreenshotScenario {
         expectMachine(context, "jei-transfer-alloy_smelter", ALLOY_SMELTER_X,
             Map.of(Items.IRON_INGOT, 1, Items.COAL, 2, Items.OBSIDIAN, 1));
         context.takeScreenshot("jei_transfer_alloy_smelter");
+        // The input slots are filled now: JEI asks the handler about every recipe its recipe screen shows, and its basic
+        // handler checks that it can take the items back out of them (Slot#allowModification).
+        checkAllTransfers(context, "alloy_smelting");
         int ghostHandlers = context.computeOnClient(JeiDriver::ghostIngredientHandlers);
         context.check("jei-ghost-handlers", ghostHandlers >= 2,
             ghostHandlers + " JEI ghost ingredient handlers for the alloy smelter screen (filter + machine ghost slots expected)");
@@ -204,11 +219,13 @@ public final class JeiScenario implements ScreenshotScenario {
         transfer(context, "vat_fermenting", "fermenting/fluid_fire_water_still", true);
         expectMachine(context, "jei-transfer-vat-max", VAT_X, Map.of(Items.BLAZE_POWDER, 4, Items.REDSTONE, 4));
         context.takeScreenshot("jei_transfer_vat");
+        checkAllTransfers(context, "vat_fermenting");
         clickArea(context, "vat", 75, 33);
 
         open(context, scene, OBELISK_X);
         transfer(context, "weather_change", "rain", false);
         expectMachine(context, "jei-transfer-weather_obelisk", OBELISK_X, Map.of(Items.FIREWORK_ROCKET, 1));
+        checkAllTransfers(context, "weather_change");
         clickArea(context, "weather_obelisk", 80, 27);
 
         // Fluid tank: the tank may process the item right away, so accept the input or its result.
@@ -221,7 +238,103 @@ public final class JeiScenario implements ScreenshotScenario {
         boolean concrete = tankContents.getOrDefault(Items.CONCRETE_POWDER.black(), 0) + tankContents.getOrDefault(Items.CONCRETE.black(), 0) == 1;
         context.check("jei-transfer-fluid_tank", sponge && concrete, "fluid tank holds " + tankContents
             + ", expected one wet sponge (or sponge) and one black concrete powder (or concrete)");
+        checkAllTransfers(context, "tank");
         clickArea(context, "fluid_tank", 62, 24);
+
+        checkOtherTransferHandlers(context, scene);
+    }
+
+    private record TransferMachine(int x, Block block, String category, @Nullable RecipeType<?> recipeType,
+                                   List<ItemStack> extra) {
+    }
+
+    /**
+     * The transfer handlers the screenshots above do not use (JEI's basic handler for the SAG mill, slicer, soul binder
+     * and enchanter; Ender IO's crafter handler for vanilla crafting): each machine gets the items of one of its
+     * recipes in its input slots, then every recipe of the category is asked. Placed after the screenshots, so they
+     * stay out of the transfer shots.
+     */
+    private static void checkOtherTransferHandlers(ClientTestContext context, Scene scene) {
+        List<TransferMachine> machines = List.of(
+            new TransferMachine(-10, EIOBlocks.SAG_MILL.get(), "enderio:sagmilling", EIORecipes.SAG_MILLING.type().get(),
+                List.of()),
+            new TransferMachine(-14, EIOBlocks.SLICE_AND_SPLICE.get(), "enderio:slicing", EIORecipes.SLICING.type().get(),
+                List.of(new ItemStack(Items.IRON_AXE), new ItemStack(Items.SHEARS))),
+            new TransferMachine(10, EIOBlocks.SOUL_BINDER.get(), "enderio:soul_binding",
+                EIORecipes.SOUL_BINDING.type().get(), List.of()),
+            new TransferMachine(14, EIOBlocks.ENCHANTER.get(), "enderio:enchanter", EIORecipes.ENCHANTING.type().get(),
+                List.of(new ItemStack(Items.WRITABLE_BOOK), new ItemStack(Items.LAPIS_LAZULI, 8))),
+            new TransferMachine(0, EIOBlocks.CRAFTER.get(), "minecraft:crafting", null, List.of()));
+
+        for (TransferMachine machine : machines) {
+            int filled = context.computeOnServer(server -> {
+                var serverScene = Scene.of(server);
+                serverScene.block(machine.x(), 0, 0, machine.block(), Direction.SOUTH);
+                List<ItemStack> stacks = new ArrayList<>(machine.extra());
+                if (machine.recipeType() != null) {
+                    stacks.addAll(firstRecipeInputs(server, machine.recipeType()));
+                }
+
+                return fill(serverScene, machine.x(), stacks);
+            });
+            context.info("jei-" + machine.category(), filled + " stacks put into the machine");
+
+            open(context, scene, machine.x());
+            checkAllTransfers(context, machine.category());
+            Shots.closeScreen(context);
+        }
+    }
+
+    /** One stack of the first item of each ingredient of the first recipe (by id) of a machine recipe type. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static List<ItemStack> firstRecipeInputs(MinecraftServer server, RecipeType<?> type) {
+        Collection<RecipeHolder<?>> recipes = (Collection) server.getRecipeManager().recipeMap().byType((RecipeType) type);
+        return recipes.stream()
+            .sorted(Comparator.comparing(holder -> holder.id().identifier().toString()))
+            .map(RecipeHolder::value)
+            .filter(MachineRecipe.class::isInstance)
+            .map(recipe -> ((MachineRecipe<?>) recipe).getIngredients())
+            .filter(ingredients -> !ingredients.isEmpty())
+            .findFirst()
+            .map(ingredients -> ingredients.stream()
+                .map(ingredient -> ingredient.items().findFirst().map(ItemStack::new).orElse(ItemStack.EMPTY))
+                .filter(stack -> !stack.isEmpty())
+                .toList())
+            .orElse(List.of());
+    }
+
+    /** Puts each stack into the first empty machine slot that takes it; returns how many went in. */
+    private static int fill(Scene scene, int x, List<ItemStack> stacks) {
+        var blockEntity = scene.level().getBlockEntity(scene.pos(x, 0, 0));
+        MachineInventory inventory;
+        if (blockEntity instanceof MachineBlockEntity machine) {
+            inventory = machine.getInventory();
+        } else if (blockEntity instanceof EnchanterBlockEntity enchanter) {
+            inventory = enchanter.getInventory();
+        } else {
+            throw new IllegalStateException("No machine at " + scene.pos(x, 0, 0));
+        }
+
+        int filled = 0;
+        for (ItemStack stack : stacks) {
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                if (inventory.getStackInSlot(slot).isEmpty() && inventory.insertItem(slot, stack.copy(), false).isEmpty()) {
+                    filled++;
+                    break;
+                }
+            }
+        }
+
+        return filled;
+    }
+
+    /** Asks the open menu's transfer handler about every recipe of a category, see {@link JeiDriver#checkAllTransfers}. */
+    private static void checkAllTransfers(ClientTestContext context, String category) {
+        Identifier uid = category.contains(":") ? Identifier.parse(category) : id(category);
+        List<String> problems = new ArrayList<>();
+        String summary = context.computeOnClient(mc -> JeiDriver.checkAllTransfers(mc, uid, problems));
+        context.check("jei-transfer-all-" + uid.getPath(), problems.isEmpty(),
+            problems.isEmpty() ? summary + ", no internal errors" : String.join("; ", problems));
     }
 
     private static void open(ClientTestContext context, Scene scene, int x) {

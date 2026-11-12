@@ -103,6 +103,63 @@ public final class JeiDriver {
     }
 
     /**
+     * Asks the open menu's transfer handler about every recipe of a category without transferring, like JEI does for
+     * each recipe its recipe screen shows over a machine screen (and for its "craftable" filter). JEI's basic handler
+     * logs an ERROR and returns an internal error when its slot checks fail (e.g. it cannot take the items out of a
+     * filled input slot), so this must find none.
+     *
+     * @return {@code "checked <n> recipes"} or the first problems
+     */
+    public static String checkAllTransfers(Minecraft minecraft, Identifier categoryUid, List<String> problems) {
+        var runtime = runtime();
+        var recipeManager = runtime.getRecipeManager();
+        var type = recipeManager.getRecipeType(categoryUid).orElse(null);
+        if (type == null) {
+            problems.add("no JEI recipe type " + categoryUid);
+            return "";
+        }
+
+        return checkAllTransfers(minecraft, runtime, recipeManager.getRecipeCategory(type), problems);
+    }
+
+    @SuppressWarnings("removal")
+    private static <R> String checkAllTransfers(Minecraft minecraft, IJeiRuntime runtime, IRecipeCategory<R> category, List<String> problems) {
+        var recipeManager = runtime.getRecipeManager();
+        var player = minecraft.player;
+        var menu = player.containerMenu;
+        var handler = runtime.getRecipeTransferManager().getRecipeTransferHandler(menu, category).orElse(null);
+        if (handler == null) {
+            problems.add("no transfer handler for " + menu.getClass().getSimpleName() + " and " + category.getRecipeType().getUid());
+            return "";
+        }
+
+        var focus = runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup();
+        List<R> recipes = recipeManager.createRecipeLookup(category.getRecipeType()).get().toList();
+        int checked = 0;
+        for (R recipe : recipes) {
+            var layout = recipeManager.createRecipeLayoutDrawable(category, recipe, focus).orElse(null);
+            if (layout == null) {
+                continue;
+            }
+
+            checked++;
+            IRecipeTransferError error;
+            try {
+                error = handler.transferRecipe(menu, recipe, layout.getRecipeSlotsView(), player, false, false);
+            } catch (RuntimeException e) {
+                problems.add(category.getIdentifier(recipe) + ": " + e);
+                continue;
+            }
+
+            if (error != null && error.getType() == IRecipeTransferError.Type.INTERNAL && problems.size() < 5) {
+                problems.add(category.getIdentifier(recipe) + ": internal transfer error");
+            }
+        }
+
+        return "asked the " + menu.getClass().getSimpleName() + " handler about " + checked + " " + category.getRecipeType().getUid() + " recipes";
+    }
+
+    /**
      * Runs the JEI recipe transfer handler for the open container menu and one recipe, like the "+" button in the
      * recipe screen does.
      *

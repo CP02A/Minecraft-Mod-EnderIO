@@ -150,6 +150,23 @@ class ScreenshotCheckTests {
     }
 
     @Test
+    void logScannerFindsJeiTransferErrorsForEnderIOMenus() {
+        var lines = List.of(
+            "[12:00:01] [Render thread/ERROR] [mezz.jei.library.transfer.BasicRecipeTransferHandler/]: Recipe Transfer helper class "
+                + "mezz.jei.library.transfer.BasicRecipeTransferInfo does not work for container class "
+                + "com.enderio.enderio.content.machines.alloy.AlloySmelterMenu. The Player is not able to move items out of Crafting Slot number 1",
+            "[12:00:02] [Render thread/ERROR] [mezz.jei.library.transfer.BasicRecipeTransferHandler/]: Recipe View class "
+                + "mezz.jei.library.transfer.BasicRecipeTransferInfo does not work for container class "
+                + "com.enderio.enderio.content.machines.sag_mill.SagMillMenu. The Recipe View has more input slots (2) than the number of inventory crafting slots (1)",
+            "[12:00:03] [Render thread/ERROR] [mezz.jei.library.transfer.BasicRecipeTransferHandler/]: Recipe Transfer helper class "
+                + "mezz.jei.library.transfer.BasicRecipeTransferInfo does not work for container class "
+                + "com.othermod.SomeMenu. The Player is not able to move items out of Crafting Slot number 1");
+
+        var problems = LogScanner.forNamespaces("enderio").scan(lines);
+        assertEquals(2, problems.size(), String.join("\n---\n", problems));
+    }
+
+    @Test
     void verifierComparesUpdatesAndReports(@TempDir Path dir) throws IOException {
         Path shots = dir.resolve("screenshots");
         Path refs = dir.resolve("references");
