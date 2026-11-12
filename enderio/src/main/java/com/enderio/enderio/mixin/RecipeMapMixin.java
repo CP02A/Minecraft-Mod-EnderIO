@@ -8,6 +8,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMultimap;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -29,6 +30,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Converts every vanilla smelting recipe into an alloy smelting recipe.
@@ -46,14 +49,28 @@ public abstract class RecipeMapMixin {
             CallbackInfoReturnable<RecipeMap> cir,
             @Local(ordinal = 0) ImmutableMultimap.Builder<RecipeType<?>, RecipeHolder<?>> byType,
             @Local(ordinal = 0) ImmutableMap.Builder<ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey) {
+        // The lookup may already hold converted recipes: on Fabric the client builds its map of synced recipes with
+        // RecipeMap.create too, and those include the server's converted recipes (and the smelting recipes, if their
+        // serializer is synced). A datapack may also define the id. Adding a key twice makes byKey.build() throw.
+        Set<ResourceKey<Recipe<?>>> existing = recipes.listElements().map(Holder.Reference::key).collect(Collectors.toSet());
         recipes.listElements().forEach(recipe -> {
             if (recipe.value() instanceof SmeltingRecipe smeltingRecipe) {
                 enderio$convertSmeltingRecipe(recipe.key().identifier(), smeltingRecipe).ifPresent(convertedHolder -> {
-                    byType.put(EIORecipes.ALLOY_SMELTING.type().get(), convertedHolder);
-                    byKey.put(convertedHolder.id(), convertedHolder);
+                    if (existing.add(convertedHolder.id())) {
+                        byType.put(EIORecipes.ALLOY_SMELTING.type().get(), convertedHolder);
+                        byKey.put(convertedHolder.id(), convertedHolder);
+                    }
                 });
             }
         });
+    }
+
+    /**
+     * The id a smelting recipe's alloy smelting copy gets.
+     */
+    @Unique
+    private static Identifier enderio$convertedId(Identifier originalId) {
+        return EnderIO.rl("smelting/" + originalId.getNamespace() + "/" + originalId.getPath());
     }
 
     @Unique
@@ -74,8 +91,7 @@ public abstract class RecipeMapMixin {
         AlloySmeltingRecipe recipe = new AlloySmeltingRecipe(List.of(input), result, energy,
                 smeltingRecipe.experience(), true);
 
-        String path = "smelting/" + originalId.getNamespace() + "/" + originalId.getPath();
-        Identifier id = EnderIO.rl(path);
+        Identifier id = enderio$convertedId(originalId);
         return Optional.of(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, id), recipe));
     }
 }
