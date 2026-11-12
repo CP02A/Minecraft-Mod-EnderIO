@@ -1,13 +1,18 @@
 package com.enderio.enderio.api.conduits.model;
 
 import com.enderio.enderio.api.conduits.ConduitType;
-import net.neoforged.bus.api.Event;
-import net.neoforged.fml.event.IModBusEvent;
+import com.enderio.enderio.api.event.ApiEventListeners;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class RegisterConduitModelModifiersEvent extends Event implements IModBusEvent {
+/**
+ * Registers conduit model modifiers (client only). Add a listener to {@link #LISTENERS} during mod construction, on
+ * the physical client; Ender IO posts the event whenever models are loaded.
+ */
+public class RegisterConduitModelModifiersEvent {
+    public static final ApiEventListeners<RegisterConduitModelModifiersEvent> LISTENERS = new ApiEventListeners<>();
+
     public interface ConduitCoreModelModifierFactory {
         ConduitModelModifier createModifier();
     }

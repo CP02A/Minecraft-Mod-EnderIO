@@ -20,7 +20,7 @@ public class MekanismClientModule implements ConduitClientModule {
 
     @Override
     public void initialize(IEventBus modEventBus) {
-        modEventBus.addListener(this::registerConduitScreenTypes);
+        RegisterConduitScreenTypesEvent.LISTENERS.addListener(this::registerConduitScreenTypes);
         modEventBus.addListener(this::registerMenuScreens);
         modEventBus.addListener(this::registerClientComponents);
     }
