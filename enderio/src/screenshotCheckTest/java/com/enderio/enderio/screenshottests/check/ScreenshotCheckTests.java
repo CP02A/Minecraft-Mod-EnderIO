@@ -88,6 +88,20 @@ class ScreenshotCheckTests {
     }
 
     @Test
+    void ignoresMagentaItemTextures() {
+        var image = scene(320, 180, 5);
+        // The big item filter's magenta (#FF26FF) in a hotbar slot: magenta-ish, but with some green.
+        for (int y = 40; y < 52; y++) {
+            for (int x = 40; x < 48; x++) {
+                image.set(x, y, ArgbImage.argb(255, 38, 255));
+            }
+        }
+
+        var result = MissingTextureDetector.DEFAULT.analyze(image);
+        assertFalse(result.detected(), result.describe());
+    }
+
+    @Test
     void ignoresAFewStrayPixels() {
         var image = scene(320, 180, 4);
         image.set(5, 5, MISSING_MAGENTA);

@@ -35,7 +35,9 @@ public record MissingTextureDetector(int minMagentaPixels) {
         int min = Math.min(r, b);
         return max >= 48
             && Math.abs(r - b) * 5 <= max  // red ~ blue (within 20%)
-            && g * 4 <= min;               // green well below both
+            // Green near zero: the missing texture has none (#F800F8, shading and mip-mapping keep it at zero), while
+            // Ender IO's magenta item textures (big item filters: #FF26FF) have some.
+            && g * 8 <= min;
     }
 
     public static boolean isNearBlack(int argb) {

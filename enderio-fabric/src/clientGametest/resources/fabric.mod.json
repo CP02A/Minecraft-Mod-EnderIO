@@ -9,6 +9,9 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "com.enderio.enderio.fabric.clientgametest.EnderIOScreenshotClientGameTest"
+    ],
+    "jei_mod_plugin": [
+      "com.enderio.enderio.screenshottests.jei.ScreenshotJeiPlugin"
     ]
   },
   "depends": {

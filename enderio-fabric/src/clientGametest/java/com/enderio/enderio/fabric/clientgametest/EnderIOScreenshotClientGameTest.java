@@ -13,6 +13,7 @@ import com.enderio.enderio.screenshottests.scenarios.FilterGuisScenario;
 import com.enderio.enderio.screenshottests.scenarios.GliderScenario;
 import com.enderio.enderio.screenshottests.scenarios.ItemBarsScenario;
 import com.enderio.enderio.screenshottests.scenarios.ItemsScenario;
+import com.enderio.enderio.screenshottests.scenarios.JeiScenario;
 import com.enderio.enderio.screenshottests.scenarios.MachineGuisScenario;
 import com.enderio.enderio.screenshottests.scenarios.MachinesScenario;
 import com.enderio.enderio.screenshottests.scenarios.PowerScenario;
@@ -27,6 +28,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -49,12 +51,16 @@ import java.util.stream.Collectors;
  * <p>
  * Output: {@code runs/clientGametest/screenshots/enderio/} (PNGs, {@code report.txt}, {@code result.txt},
  * {@code junit.xml}). Scenarios: {@link #DEFAULT_SCENARIOS}, or {@code -Denderio.screenshots.filter=a,b} (any name of
- * {@link #ALL}; {@code all} for every one). The JEI scenario is not ported (no JEI on Fabric yet).
+ * {@link #ALL}; {@code all} for every one). The {@code jei} scenario needs JEI on the classpath
+ * ({@code -PwithIntegrations}).
  */
 public class EnderIOScreenshotClientGameTest implements FabricClientGameTest {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    static final List<ScreenshotScenario> ALL = List.of(
+    /** Every scenario of {@link #NON_JEI}, plus the JEI scenario when JEI is loaded ({@code -PwithIntegrations}). */
+    static final List<ScreenshotScenario> ALL;
+
+    static final List<ScreenshotScenario> NON_JEI = List.of(
         new MachinesScenario(),
         new ConduitsScenario(),
         new DecorationScenario(),
@@ -70,7 +76,19 @@ public class EnderIOScreenshotClientGameTest implements FabricClientGameTest {
         new FilterGuisScenario(),
         new WrenchIoConfigScenario(),
         new ConduitProbeScenario(),
-        new ItemBarsScenario());
+        new ItemBarsScenario(),
+        new FabricModelsScenario());
+
+    static {
+        List<ScreenshotScenario> all = new ArrayList<>(NON_JEI);
+        if (FabricLoader.getInstance().isModLoaded("jei")) {
+            all.add(new JeiScenario());
+        }
+        if (FabricIntegrationsScenario.available()) {
+            all.add(new FabricIntegrationsScenario());
+        }
+        ALL = List.copyOf(all);
+    }
 
     /**
      * The first run's subset: block models (machines with IO overlays, conduit bundles with model data, painted and
@@ -83,7 +101,11 @@ public class EnderIOScreenshotClientGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         Path outputDir = FabricLoader.getInstance().getGameDir().resolve("screenshots").resolve("enderio");
         String filter = System.getProperty("enderio.screenshots.filter", DEFAULT_SCENARIOS);
-        HarnessSettings settings = new HarnessSettings(true, outputDir, null, false, filter, 25 * 60);
+        // References and their update mode come from the Gradle run (as on NeoForge, HarnessSettings).
+        String references = System.getProperty("enderio.screenshots.references");
+        HarnessSettings settings = new HarnessSettings(true, outputDir,
+            references == null || references.isBlank() ? null : Path.of(references),
+            Boolean.getBoolean("enderio.screenshots.update_references"), filter, 25 * 60);
         ScreenshotRecorder recorder = new ScreenshotRecorder(settings);
 
         List<ScreenshotScenario> scenarios = select(filter);
@@ -96,8 +118,15 @@ public class EnderIOScreenshotClientGameTest implements FabricClientGameTest {
             recorder.fail("setup", "could not write the manifest: " + e);
         }
 
-        // Superflat, consistent settings (as the NeoForge harness's TestWorld).
-        try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(true).create()) {
+        // Consistent settings, and the NeoForge harness's world (TestWorld): vanilla's test world dimensions (the
+        // "flat, all dimensions" preset, not Fabric's default plains superflat, whose grass horizon and biome tint
+        // differ in every world screenshot) and the same seed.
+        try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(true)
+            .adjustSettings(creation -> {
+                creation.setSeed(Long.toString(HarnessSettings.WORLD_SEED));
+                creation.updateDimensions((registries, dimensions) -> WorldPresets.createTestWorldDimensions(registries));
+            })
+            .create()) {
             var driver = new FabricClientTestDriver(context, world, recorder);
             Shots.prepareWorld(driver);
             world.getConnection().waitForChunksRender();

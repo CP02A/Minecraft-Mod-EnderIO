@@ -134,8 +134,12 @@ public final class Shots {
             "client holds " + expected);
         context.runOnServer(server -> server.getPlayerList().getPlayers().forEach(player -> {
             player.setShiftKeyDown(true);
-            player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
-            player.setShiftKeyDown(false);
+            try {
+                player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+            } finally {
+                // Also when use fails: a player left sneaking cannot open the next scenario's machine screens.
+                player.setShiftKeyDown(false);
+            }
         }));
         context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 100, "container screen for " + expected);
         context.waitTicks(5);
