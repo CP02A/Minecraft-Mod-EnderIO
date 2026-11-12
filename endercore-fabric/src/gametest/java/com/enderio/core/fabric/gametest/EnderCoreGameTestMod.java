@@ -71,7 +71,7 @@ public final class EnderCoreGameTestMod implements ModInitializer {
     public static final DeferredItem<Item> CANISTER = ITEMS.registerSimpleItem("canister", properties -> properties.stacksTo(1));
     public static final DeferredItem<Item> WATER_CANISTER = ITEMS.registerSimpleItem("water_canister", properties -> properties.stacksTo(1));
 
-    private static final FluidDeferredRegister FLUIDS = FluidDeferredRegister.create(MOD_ID);
+    public static final FluidDeferredRegister FLUIDS = FluidDeferredRegister.create(MOD_ID);
 
     public static final FluidDeferredHolders TEST_FLUID = FLUIDS.builder("test_fluid")
         .fluidProperties(p -> p.lightLevel(7).density(1200).viscosity(3000).temperature(500))

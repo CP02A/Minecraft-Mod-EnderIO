@@ -97,6 +97,15 @@ sourceSets {
         compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
         runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
     }
+
+    // Fabric client game tests (fabric-client-gametest-api-v1): boot the client with the gametest content, render a
+    // world, screenshot it. Reuses Ender IO's screenshot checks (plain Java, no Minecraft classes).
+    create("clientGametest") {
+        java.srcDir(rootProject.layout.projectDirectory.dir("enderio/src/screenshotCheck/java"))
+        val gametest = sourceSets.getByName("gametest")
+        compileClasspath += gametest.compileClasspath + gametest.output
+        runtimeClasspath += gametest.runtimeClasspath + gametest.output
+    }
 }
 
 tasks.processResources {
@@ -141,13 +150,13 @@ dependencies {
     include(libs.teamRebornEnergy)
 
     compileOnly(libs.jetbrainsAnnotations)
+    // Shared code uses javax.annotation (package-info nullness defaults), which Fabric's classpath lacks.
+    compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 
     // Unit tests run inside Fabric Loader (fabric-loader-junit), so Minecraft classes and the shim are available.
     testImplementation(libs.junitJupiter)
     testRuntimeOnly(libs.junitPlatformLauncher)
     testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
-    // Shared code uses javax.annotation (package-info nullness defaults), which Fabric's classpath lacks.
-    compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 }
 
 loom {
@@ -157,6 +166,9 @@ loom {
         }
         create("endercore_gametest") {
             sourceSet(sourceSets.getByName("gametest"))
+        }
+        create("endercore_client_gametest") {
+            sourceSet(sourceSets.getByName("clientGametest"))
         }
     }
 
@@ -187,6 +199,15 @@ loom {
             vmArg("-Dfabric-api.gametest")
             vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}")
             runDir("runs/gametest")
+        }
+        // Boots a client with the client gametest source set (and the gametest content), runs the client game tests
+        // and exits; fails if a test fails. Needs a GPU. Screenshots: runs/clientGametest/screenshots.
+        create("clientGametest") {
+            client()
+            source(sourceSets.getByName("clientGametest"))
+            configName = "Fabric Client Game Test"
+            vmArg("-Dfabric.client.gametest")
+            runDir("runs/clientGametest")
         }
     }
 }
