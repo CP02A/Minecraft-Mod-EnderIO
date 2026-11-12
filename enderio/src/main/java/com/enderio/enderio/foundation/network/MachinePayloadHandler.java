@@ -102,7 +102,8 @@ public class MachinePayloadHandler {
             context.enqueueWork(() -> {
                 var pos = packet.getHitResult().getBlockPos();
                 var level = context.player().level();
-                if (EnderfaceBlockEntity.canPlayerInteractWithBlock(context.player(), level, pos)) {
+                // The position comes from the client: do not load chunks for it.
+                if (level.isLoaded(pos) && EnderfaceBlockEntity.canPlayerInteractWithBlock(context.player(), level, pos)) {
                     var state = level.getBlockState(pos);
                     state.useWithoutItem(level, context.player(), packet.getHitResult());
                 }

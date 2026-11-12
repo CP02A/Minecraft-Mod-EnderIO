@@ -14,6 +14,7 @@ import com.enderio.enderio.foundation.network.packets.ServerboundSyncProbeStateP
 import com.enderio.enderio.foundation.network.packets.ServerboundTimerFilterPacket;
 import com.enderio.enderio.init.EIOItems;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -41,13 +42,17 @@ public class ConduitServerPayloadHandler {
     }
 
     public void handleTimerFilter(ServerboundTimerFilterPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            ItemStack mainHandItem = context.player().getMainHandItem();
-            var channels = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(mainHandItem, null);
-            if (channels instanceof RedstoneTimerFilter timer) {
-                timer.setTimer(packet.ticks(), packet.maxTicks());
-            }
-        });
+        context.enqueueWork(() -> setTimerFilter(context.player(), packet));
+    }
+
+    public static void setTimerFilter(Player player, ServerboundTimerFilterPacket packet) {
+        ItemStack mainHandItem = player.getMainHandItem();
+        var channels = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(mainHandItem, null);
+        if (channels instanceof RedstoneTimerFilter timer) {
+            // Client input: values outside the codec's range would make the item unsaveable.
+            int maxTicks = Math.max(1, packet.maxTicks());
+            timer.setTimer(Math.clamp(packet.ticks(), 0, maxTicks), maxTicks);
+        }
     }
 
     public void handleCountFilter(ServerboundCountFilterPacket packet, IPayloadContext context) {
@@ -61,14 +66,16 @@ public class ConduitServerPayloadHandler {
     }
 
     public void handle(ServerboundOpenConduitFilterMenu packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (packet.containerId() == context.player().containerMenu.containerId) {
-                // TODO: Spectator viewing filter menus is broken lol
-                if (!context.player().isSpectator() && context.player().containerMenu instanceof ConduitMenu menu) {
-                    menu.tryOpenFilterMenu(packet.slot());
-                }
-            }
-        });
+        context.enqueueWork(() -> openConduitFilterMenu(context.player(), packet));
+    }
+
+    public static void openConduitFilterMenu(Player player, ServerboundOpenConduitFilterMenu packet) {
+        // TODO: Spectator viewing filter menus is broken lol
+        if (packet.containerId() == player.containerMenu.containerId && !player.isSpectator()
+            && player.containerMenu instanceof ConduitMenu menu && menu.stillValid(player)) {
+            // tryOpenFilterMenu checks the slot index.
+            menu.tryOpenFilterMenu(packet.slot());
+        }
     }
 
     public void handle(ServerboundSyncProbeStatePacket packet, IPayloadContext context) {

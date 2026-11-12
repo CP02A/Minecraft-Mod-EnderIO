@@ -18,10 +18,15 @@ import com.enderio.enderio.foundation.network.packets.ServerboundSetItemFilterSl
 import com.enderio.enderio.foundation.network.packets.ServerboundToggleMagnetPacket;
 import com.enderio.enderio.foundation.network.packets.ServerboundUpdateCoordinateSelectionNameMenuPacket;
 import com.enderio.enderio.init.EIODataComponents;
+import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -32,12 +37,28 @@ public class ServerPayloadHandler {
         return INSTANCE;
     }
 
+    /**
+     * The longest name the coordinate selector screen lets players type (its edit box limit).
+     */
+    public static final int MAX_COORDINATE_NAME_LENGTH = 50;
+
     public void handleCoordinateSelectionName(ServerboundUpdateCoordinateSelectionNameMenuPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer) {
-                packet.getMenu(context).updateName(packet.name(), serverPlayer);
+                updateCoordinateSelectionName(serverPlayer, packet);
             }
         });
+    }
+
+    /**
+     * Only for an open, valid coordinate menu with the packet's container id (any other menu used to throw a
+     * ClassCastException), with names capped at the screen's limit.
+     */
+    public static void updateCoordinateSelectionName(ServerPlayer player, ServerboundUpdateCoordinateSelectionNameMenuPacket packet) {
+        if (player.containerMenu instanceof CoordinateMenu menu && menu.containerId == packet.containerId()
+            && menu.stillValid(player) && packet.name().length() <= MAX_COORDINATE_NAME_LENGTH) {
+            menu.updateName(packet.name(), player);
+        }
     }
 
     public void handleTravelRequest(ServerboundRequestTravelPacket packet, IPayloadContext context) {
@@ -135,49 +156,60 @@ public class ServerPayloadHandler {
         }
     }
 
+    /**
+     * The menu slot a filter/ghost slot packet names: the player's open menu must have the packet's container id and
+     * still be valid, and the index must lie inside it (the client sends any int).
+     */
+    @Nullable
+    private static Slot menuSlot(Player player, int containerId, int slotIndex) {
+        AbstractContainerMenu menu = player.containerMenu;
+        if (menu == null || menu.containerId != containerId || !menu.stillValid(player)) {
+            return null;
+        }
+
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
+            return null;
+        }
+
+        return menu.getSlot(slotIndex);
+    }
+
     public void handleSetItemFilterSlot(ServerboundSetItemFilterSlotPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            var currentMenu = context.player().containerMenu;
+        context.enqueueWork(() -> setItemFilterSlot(context.player(), packet));
+    }
 
-            if (currentMenu == null || currentMenu.containerId != packet.containerId()
-                    || currentMenu.slots.size() <= packet.slotIndex()) {
-                return;
-            }
-
-            if (currentMenu.getSlot(packet.slotIndex()) instanceof FilterSlot<?> filterSlot) {
-                filterSlot.safeInsert(packet.itemStack());
-            }
-        });
+    public static void setItemFilterSlot(Player player, ServerboundSetItemFilterSlotPacket packet) {
+        if (menuSlot(player, packet.containerId(), packet.slotIndex()) instanceof FilterSlot<?> filterSlot) {
+            filterSlot.safeInsert(packet.itemStack());
+        }
     }
 
     //TODO should/can we have one general transfer packet?
     public void handleSetGhostSlot(ServerboundSetGhostSlotPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            var currentMenu = context.player().containerMenu;
+        context.enqueueWork(() -> setGhostSlot(context.player(), packet));
+    }
 
-            if (currentMenu == null || currentMenu.containerId != packet.containerId()
-                || currentMenu.slots.size() <= packet.slotIndex()) {
-                return;
+    /**
+     * Goes through {@link GhostMachineSlot#safeInsert}, which checks that the slot accepts the item and caps the count
+     * at the slot's limit (the client decides the stack).
+     */
+    public static void setGhostSlot(Player player, ServerboundSetGhostSlotPacket packet) {
+        if (menuSlot(player, packet.containerId(), packet.slotIndex()) instanceof GhostMachineSlot slot) {
+            if (packet.itemStack().isEmpty()) {
+                slot.set(ItemStack.EMPTY);
+            } else {
+                slot.safeInsert(packet.itemStack());
             }
-
-            if (currentMenu.getSlot(packet.slotIndex()) instanceof GhostMachineSlot slot) {
-                slot.set(packet.itemStack());
-            }
-        });
+        }
     }
 
     public void handleSetFluidFilterSlot(ServerboundSetFluidFilterSlotPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            var currentMenu = context.player().containerMenu;
+        context.enqueueWork(() -> setFluidFilterSlot(context.player(), packet));
+    }
 
-            if (currentMenu == null || currentMenu.containerId != packet.containerId()
-                    || currentMenu.slots.size() <= packet.slotIndex()) {
-                return;
-            }
-
-            if (currentMenu.getSlot(packet.slotIndex()) instanceof FluidFilterSlot filterSlot) {
-                filterSlot.setResource(packet.fluidStack());
-            }
-        });
+    public static void setFluidFilterSlot(Player player, ServerboundSetFluidFilterSlotPacket packet) {
+        if (menuSlot(player, packet.containerId(), packet.slotIndex()) instanceof FluidFilterSlot filterSlot) {
+            filterSlot.setResource(packet.fluidStack());
+        }
     }
 }

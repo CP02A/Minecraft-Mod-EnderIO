@@ -79,7 +79,8 @@ public class RedstoneCountFilter implements RedstoneOutputFilter {
 
     public void setState(ServerboundCountFilterPacket packet) {
         stack.set(EIODataComponents.REDSTONE_COUNT_FILTER,
-                new Component(packet.channel1(), packet.maxCount(), packet.count(), packet.active()));
+                // Client input: negative counts cannot be saved (the codec needs non-negative ints).
+                new Component(packet.channel1(), Math.max(0, packet.maxCount()), Math.max(0, packet.count()), packet.active()));
     }
 
     public void setChannel(DyeColor channel) {

@@ -303,6 +303,10 @@ public class EnderBlockEntity extends BlockEntity {
             throw new IllegalStateException("Invalid buffer was passed over the network to the server.");
         }
 
+        if (index < 0 || index >= dataSlots.size()) {
+            throw new IllegalStateException("Invalid data slot index " + index + " was passed over the network to the server.");
+        }
+
         dataSlots.get(index).read(buf);
     }
 
