@@ -157,6 +157,22 @@ public class TransferBridgeGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void unwrapEnergyRecognisesEndercoreStorages(GameTestHelper helper) {
+        MachineBlockEntity machine = placeMachine(helper);
+        BlockPos bufferPos = POS.east();
+        helper.setBlock(bufferPos, EnderCoreGameTestMod.TR_BUFFER_BLOCK.get());
+
+        IEnergyStorage own = require(helper,
+            Services.TRANSFER.findEnergy(helper.getLevel(), helper.absolutePos(POS), Direction.NORTH), "machine energy");
+        helper.assertTrue(Services.TRANSFER.unwrapEnergy(own) == machine.energy, "machine energy unwraps to its view");
+
+        IEnergyStorage foreign = require(helper,
+            Services.TRANSFER.findEnergy(helper.getLevel(), helper.absolutePos(bufferPos), Direction.WEST), "TR energy");
+        helper.assertTrue(Services.TRANSFER.unwrapEnergy(foreign) == null, "TR storage does not unwrap");
+        helper.succeed();
+    }
+
     // endregion
 
     // region Fluids

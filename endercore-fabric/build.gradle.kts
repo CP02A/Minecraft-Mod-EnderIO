@@ -5,7 +5,7 @@
 // (com.enderio.core.shim.neoforged, isolation rule 1) and compiles them together with:
 //   src/shim/java   the shim types (DeferredRegister family, FluidStack, IPayloadContext, ...)
 //   src/stubs/java  compile stubs for the deprecated NeoForge bridges still in shared code (they throw; see
-//                   ShimAllowList.FABRIC_COMPILE_STUBS and the plan, section 10)
+//                   ShimAllowList.FABRIC_COMPILE_STUBS and the plan, section 11)
 //   src/main/java   the Fabric platform services (com.enderio.core.platform.fabric), entry points and mixins
 // The NeoForge build (:endercore) is unaffected.
 
@@ -37,13 +37,11 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("endercore")
 
 // region Shared sources
 
-// Shared files the Fabric build leaves out for now. Each needs a reason (plan section 10); remove an entry once the
+// Shared files the Fabric build leaves out for now. Each needs a reason (plan section 11); remove an entry once the
 // file compiles on Fabric.
 val excludedSharedFiles = listOf(
     // Deprecated facade over NeoForgeTransferAdapters (NeoForge ResourceHandler/EnergyHandler types). Use Services.TRANSFER.
     "com/enderio/core/common/transfer/TransferAdapters.java",
-    // Deprecated subclass of NeoForgeStrictItemFluidHandler. Use PlatformTransfer.exposeItemFluids(..., Predicate, ...).
-    "com/enderio/core/common/capability/StrictFluidHandlerItemStack.java",
     // Fluid builder API built on NeoForge FluidType/BaseFlowingFluid (plan phase 3c: FluidProperties + platform factory).
     "com/enderio/core/common/registries/FluidDeferredRegister.java",
     "com/enderio/core/common/registries/FluidDeferredHolders.java",
@@ -77,7 +75,7 @@ val rewriteSharedNeoForge = tasks.register<RewriteShimImportsTask>("rewriteShare
     reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/neoforge.txt"))
 }
 
-// Step 2: deprecated shared bridges that import NeoForge platform classes -> Fabric legacy stubs.
+// Step 2: NeoForge platform imports in shared code -> Fabric legacy stubs (none left; fails on any new one).
 val rewriteSharedSources = tasks.register<RewriteShimImportsTask>("rewriteSharedSources") {
     description = "Rewrites the remaining NeoForge platform imports of shared code to Fabric legacy stubs."
     sourceDirs.from(rewriteSharedNeoForge.flatMap { it.outputDir })

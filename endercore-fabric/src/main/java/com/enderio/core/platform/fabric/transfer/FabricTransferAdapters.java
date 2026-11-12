@@ -145,6 +145,15 @@ public final class FabricTransferAdapters {
     }
 
     /**
+     * @return the Ender IO energy storage behind a handler made by {@link #fromEnergyStorage}, if the wrapped Team
+     *         Reborn storage was exposed through {@link #toEnergyStorage}; otherwise null.
+     */
+    @Nullable
+    public static IEnergyStorage unwrapEnergyStorage(IEnergyStorage storage) {
+        return storage instanceof EnergyStorageHandler wrapper ? unwrapEnergy(wrapper.storage()) : null;
+    }
+
+    /**
      * Item handler slots as Fabric slots; storage-wide operations go through the slots in order, as Fabric's
      * combined storages do.
      */

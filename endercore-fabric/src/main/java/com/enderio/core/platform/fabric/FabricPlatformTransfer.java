@@ -78,6 +78,11 @@ public final class FabricPlatformTransfer implements PlatformTransfer {
         return FabricItemTransfer.hasFluidHandler(stack);
     }
 
+    @Override
+    public @Nullable IEnergyStorage unwrapEnergy(IEnergyStorage found) {
+        return FabricTransferAdapters.unwrapEnergyStorage(found);
+    }
+
     // endregion
 
     // region Cached lookup

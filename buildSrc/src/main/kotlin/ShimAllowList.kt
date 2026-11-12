@@ -42,10 +42,6 @@ object ShimAllowList {
      * with its baseline entries.
      */
     val FABRIC_COMPILE_STUBS = listOf(
-        // EnderBlockEntity#getSelfCapability/getNeighbouringCapability, BlockEntityTypeDeferredRegister.Builder#capability
-        "net.neoforged.neoforge.capabilities.BlockCapability",
-        "net.neoforged.neoforge.capabilities.BlockCapabilityCache",
-        "net.neoforged.neoforge.capabilities.ICapabilityProvider",
         // EnergyBarDecorator/FluidBarDecorator still implement it; Fabric registers them as ItemDecorators.
         "net.neoforged.neoforge.client.IItemDecorator",
     )
@@ -53,8 +49,7 @@ object ShimAllowList {
     /** Fabric only: NeoForge platform classes that deprecated shared bridges import, mapped to Fabric stubs. */
     const val NEOFORGE_PLATFORM_PREFIX = "com.enderio.core.platform.neoforge"
     const val FABRIC_LEGACY_PREFIX = "com.enderio.core.platform.fabric.legacy"
-    val FABRIC_LEGACY_STUBS = listOf(
-        // BlockEntityTypeDeferredRegister.LegacyCapability
-        "com.enderio.core.platform.neoforge.NeoForgeCapabilityBridge",
-    )
+    // Empty since enderio decoupling pass 1 removed NeoForgeCapabilityBridge; the second rewrite pass now only fails the
+    // Fabric build if shared code imports a NeoForge platform class again.
+    val FABRIC_LEGACY_STUBS = emptyList<String>()
 }

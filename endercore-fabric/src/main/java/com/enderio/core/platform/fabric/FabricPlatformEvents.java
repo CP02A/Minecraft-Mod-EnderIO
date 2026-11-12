@@ -3,6 +3,8 @@ package com.enderio.core.platform.fabric;
 import com.enderio.core.platform.PendingRegistrations;
 import com.enderio.core.platform.PlatformEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -14,7 +16,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -31,6 +36,33 @@ public final class FabricPlatformEvents implements PlatformEvents {
     static final PendingRegistrations<Runnable> COMMON_SETUP = new PendingRegistrations<>("common setup tasks");
     private static final List<Consumer<Player>> PLAYER_TICK_START = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Player>> PLAYER_TICK_END = new CopyOnWriteArrayList<>();
+
+    /**
+     * Ender IO's own teleport hook, fired by {@link #fireEntityTeleport} (Fabric API has no teleport event; NeoForge
+     * posts {@code EntityTeleportEvent}). Callbacks run in order; each gets the target the previous one returned, and
+     * returning null cancels the teleport. Listeners such as the inhibitor obelisk register here.
+     */
+    public static final Event<EntityTeleport> ENTITY_TELEPORT = EventFactory.createArrayBacked(EntityTeleport.class,
+        callbacks -> (entity, level, target) -> {
+            Vec3 current = target;
+            for (EntityTeleport callback : callbacks) {
+                current = callback.onTeleport(entity, level, current);
+                if (current == null) {
+                    return null;
+                }
+            }
+
+            return current;
+        });
+
+    @FunctionalInterface
+    public interface EntityTeleport {
+        /**
+         * @return the (possibly changed) target, or null to cancel the teleport.
+         */
+        @Nullable
+        Vec3 onTeleport(Entity entity, ServerLevel level, Vec3 target);
+    }
 
     /**
      * Runs the queued common setup tasks once; later {@link #onCommonSetup} calls fail as on NeoForge.
@@ -119,5 +151,17 @@ public final class FabricPlatformEvents implements PlatformEvents {
     @Override
     public void addServerReloadListener(Identifier id, PreparableReloadListener listener) {
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id, listener);
+    }
+
+    @Override
+    public void onDatapackSync(DatapackSync callback) {
+        // Fabric calls this once per player, both on join and after /reload.
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(
+            (player, joined) -> callback.onSync(player.level().getServer(), player));
+    }
+
+    @Override
+    public @Nullable Vec3 fireEntityTeleport(Entity entity, ServerLevel level, Vec3 target) {
+        return ENTITY_TELEPORT.invoker().onTeleport(entity, level, target);
     }
 }
