@@ -16,7 +16,7 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
-**Merged tip verified and compat launch tests** (plan section 12.3, server side, no client launched): after merging
+**Merged tip verified and compat launch tests** (plan section 12.4, server side, no client launched): after merging
 the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
 92/92, `:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 17/17 (incl. the lookup invalidation
 conduit test), `:enderio-fabric:test` 14/14; no fixes needed. Rule 8 launch tests: `:enderio-fabric:runCompatServer`
@@ -28,6 +28,22 @@ TerraBlender: 0 problems, 0 findings), `:enderio-fabric:runCompatGametest` (the 
 branches**: build green, `:enderio:runGameTestServer` 93/93, `:endercore-fabric:runGametest` 27/27,
 `:enderio-fabric:runGametest` 105/105 with and without `-PwithIntegrations`, both smoke runs and all three compat
 runs clean (compat game tests 105/105).
+
+**enderio on Fabric, teleport parity, feature flags, landing effects** (plan section 12.3, branch
+`worktree-agent-ae9068a3bc1be8be2`, on top of the 12.2 branch; server side only, no client launched):
+endercore-fabric fires `ENTITY_TELEPORT` for exactly NeoForge 26.3's `EntityTeleportEvent` set, one `TeleportCause`
+per NeoForge subclass (`ENDER_PEARL`, `ITEM_CONSUMPTION`, `ENDER_ENTITY` incl. shulkers, `COMMAND`,
+`SPREAD_PLAYERS_COMMAND`, `MOD`; `RANDOM` removed: cats/other mods' `randomTeleport` fire nothing, as on NeoForge); a
+cancelled pearl now skips the endermite roll, damage and sound like NeoForge. **Feature flags: real custom flags on
+Fabric** (endercore-fabric `FeatureFlagsMixin` + `FabricFeatureFlags`, declared via
+`custom."endercore:feature_flags"` in `fabric.mod.json`, same `META-INF/feature_flags.json` as NeoForge): enderface/
+niard/farming station are off by default, the feature packs are registered again (Data Packs list,
+`initial-enabled-packs` on servers), and worlds keep their experiments when moved between loaders (same flag ids in
+`level.dat`). `addLandingEffects` is server-side and wired (`LivingEntityLandingEffectsMixin`). Shared fix:
+`ConduitBundleBlock` landing/running effects no longer call client particle code from the server (dedicated-server
+`NoClassDefFoundError`). Found, not fixed: block items of flagged blocks carry no flag on either loader
+(`registerSimpleBlockItem`). Checkpoints: `./gradlew build --max-workers=2` green, `:enderio-fabric:runGametest`
+**112/112**, `:enderio:runGameTestServer` **93/93**.
 
 **enderio on Fabric, server-side gaps and shared game tests** (plan section 12.2, branch
 `worktree-agent-a9524423f4da53de2`; server side only, no client launched): `sharedSourcePatches` **26 files → 0**

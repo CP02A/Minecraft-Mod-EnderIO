@@ -17,12 +17,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -39,10 +43,11 @@ public final class FabricPlatformEvents implements PlatformEvents {
 
     /**
      * Teleport hook (NeoForge: {@code EntityTeleportEvent}; Fabric API has no teleport event). Fired by
-     * {@link #fireEntityTeleport} for Ender IO's own teleports and by endercore's teleport mixins
-     * ({@code ThrownEnderpearlTeleportMixin}, {@code LivingEntityTeleportMixin},
-     * {@code TeleportCommandMixin}) for vanilla's: ender pearls, chorus fruit and other random teleports (endermen),
-     * and {@code /tp}. Callbacks run in order; each gets the target the previous one returned, and returning null
+     * {@link #fireEntityTeleport} for Ender IO's own teleports and by endercore's teleport mixins for exactly the
+     * vanilla teleports NeoForge 26.3 reports (see {@link TeleportCause}): player ender pearls, random teleports
+     * from a consumed item (chorus fruit, by players and foxes) and endermen, shulkers, {@code /tp} and
+     * {@code /spreadplayers}. Other random teleports (cats, other mods' {@code randomTeleport} calls) do not fire it,
+     * as on NeoForge. Callbacks run in order; each gets the target the previous one returned, and returning null
      * cancels the teleport. Listeners such as the inhibitor obelisk register here.
      */
     public static final Event<EntityTeleport> ENTITY_TELEPORT = EventFactory.createArrayBacked(EntityTeleport.class,
@@ -71,16 +76,55 @@ public final class FabricPlatformEvents implements PlatformEvents {
     public enum TeleportCause {
         /** A mod teleport ({@link #fireEntityTeleport}; NeoForge: the base event). */
         MOD,
-        /** A thrown ender pearl ({@code EntityTeleportEvent.EnderPearl}). */
+        /** A player's landing ender pearl ({@code EntityTeleportEvent.EnderPearl}). */
         ENDER_PEARL,
-        /** {@code LivingEntity#randomTeleport}: chorus fruit, endermen ({@code ItemConsumption}, {@code EnderEntity}). */
-        RANDOM,
-        /** {@code /tp} ({@code EntityTeleportEvent.TeleportCommand}). */
-        COMMAND;
+        /**
+         * A random teleport from a consumed item's {@code teleport_randomly} effect: chorus fruit, eaten by a player or
+         * a fox ({@code EntityTeleportEvent.ItemConsumption}).
+         */
+        ITEM_CONSUMPTION,
+        /** An enderman's random teleport or a shulker's teleport ({@code EntityTeleportEvent.EnderEntity}). */
+        ENDER_ENTITY,
+        /** {@code /tp} and {@code /teleport} ({@code EntityTeleportEvent.TeleportCommand}). */
+        COMMAND,
+        /** {@code /spreadplayers} ({@code EntityTeleportEvent.SpreadPlayersCommand}). */
+        SPREAD_PLAYERS_COMMAND;
 
+        /** Whether a command started the teleport ({@code /tp} or {@code /spreadplayers}). */
         public boolean isCommand() {
-            return this == COMMAND;
+            return this == COMMAND || this == SPREAD_PLAYERS_COMMAND;
         }
+    }
+
+    /** Set while a consumed item's {@code teleport_randomly} effect runs (NeoForge passes the consumed stack). */
+    private static final ThreadLocal<Boolean> ITEM_CONSUMPTION_TELEPORT = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Runs a consumed item's random teleport so that {@link #randomTeleportCause} reports
+     * {@link TeleportCause#ITEM_CONSUMPTION}; used by {@code TeleportRandomlyConsumeEffectMixin}.
+     */
+    @ApiStatus.Internal
+    public static boolean runItemConsumptionTeleport(BooleanSupplier teleport) {
+        boolean previous = ITEM_CONSUMPTION_TELEPORT.get();
+        ITEM_CONSUMPTION_TELEPORT.set(true);
+        try {
+            return teleport.getAsBoolean();
+        } finally {
+            ITEM_CONSUMPTION_TELEPORT.set(previous);
+        }
+    }
+
+    /**
+     * The cause NeoForge reports for {@code LivingEntity#randomTeleport} (its {@code checkPositionAndTeleport} patch):
+     * a consumed item, else an enderman, else none (no event).
+     */
+    @ApiStatus.Internal
+    public static @Nullable TeleportCause randomTeleportCause(LivingEntity entity) {
+        if (ITEM_CONSUMPTION_TELEPORT.get()) {
+            return TeleportCause.ITEM_CONSUMPTION;
+        }
+
+        return entity instanceof Enderman ? TeleportCause.ENDER_ENTITY : null;
     }
 
     /** Fires {@link #ENTITY_TELEPORT}; used by the vanilla teleport mixins. */

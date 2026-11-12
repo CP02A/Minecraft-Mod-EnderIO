@@ -4,12 +4,16 @@
   "package": "com.enderio.core.platform.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FeatureFlagsMixin",
     "IngredientCodecMixin",
     "LivingEntityTeleportMixin",
     "MenuTypeAccessor",
     "PlayerTickMixin",
     "RecipeManagerMixin",
+    "ShulkerTeleportMixin",
+    "SpreadPlayersCommandMixin",
     "TeleportCommandMixin",
+    "TeleportRandomlyConsumeEffectMixin",
     "ThrownEnderpearlTeleportMixin"
   ],
   "client": [

@@ -1104,14 +1104,15 @@ the client packages are still left out.
 
 Gameplay gaps on Fabric: **the server-side ones are closed (section 12.2)**. Left:
 
-- Experiment flags are always on (Fabric has no custom feature flags); the three feature packs are not registered
-  (they only carry `features.enabled`).
-- Client phase (no server-visible effect, checked in NeoForge's patched sources: only `ClientHooks` calls them):
-  `shouldCauseReequipAnimation`, `shouldCauseBlockBreakReset`; also landing/running particles (`addLandingEffects`,
-  `addRunningEffects`), `supportsExternalFaceHiding`, client-side break prediction of one conduit
+- ~~Experiment flags are always on~~: real custom feature flags since section 12.3, off by default as on NeoForge.
+- Client phase (no server-visible effect, checked in NeoForge's patched sources: only `ClientHooks` or client-side
+  code reaches them): `shouldCauseReequipAnimation`, `shouldCauseBlockBreakReset`; running particles
+  (`addRunningEffects`: `Entity#spawnSprintParticle` runs on both sides, but the server adds no particles),
+  `supportsExternalFaceHiding` (`Block#shouldRenderFace`), client-side break prediction of one conduit
   (`MultiPlayerGameMode`), and the light level the client renders for facades/tanks (`LightCoordsUtil`).
-- Teleports NeoForge reports that do not fire the hook yet: `/spreadplayers` and shulkers. A cancelled ender pearl
-  still rolls its endermite and plays the landing sound.
+  `addLandingEffects` was on this list but is server-side (`LivingEntity#checkFallDamage` sends the particles):
+  wired in section 12.3.
+- ~~Teleports NeoForge reports that do not fire the hook yet~~: all of them fire it since section 12.3.
 
 ### Game tests (`src/gametest`, mod `enderio_fabric_gametest`)
 
@@ -1192,9 +1193,9 @@ What a client run (`runClient -PwithIntegrations`, after the client merge) must 
 3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
 5. Integrations (phase 10): built and server-tested (see "Integrations" above); JEI and Jade need the client run.
-   The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.3).
-6. Server-side leftovers: `/spreadplayers` and shulker teleports. (The dedicated-server smoke run of `enderio-fabric`
-   is done, section 12.3.)
+   The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.4).
+6. Server-side leftovers: ~~`/spreadplayers` and shulker teleports~~ (section 12.3); ~~dedicated-server smoke run of
+   `enderio-fabric`~~ (section 12.4).
 
 ### 12.1 Fabric client pass (2026-11-12): enderio's client code on Fabric, headless only
 
@@ -1333,8 +1334,8 @@ fluid light level and name, custom feature flags and the creative tab builder.
 | Position-dependent light (facades, fluid tanks, legacy machines, emitting fused quartz) | `BlockLightEngineMixin` (`getEmission`, light source propagation; reads the chunk, since `Level#getBlockEntity` is null on the light thread), `ChunkAccessLightMixin` (such blocks count as light sources) |
 | `onNeighborChange` | `LevelNeighborChangeMixin` at the head of `Level#updateNeighbourForOutputSignal` (all six neighbours, as NeoForge) |
 | Painted item place sound | `BlockItemMixin` wraps `getPlaceSound(BlockState)` |
-| Vanilla teleports → inhibitor obelisk | endercore-fabric: `FabricPlatformEvents.ENTITY_TELEPORT` callbacks get a `TeleportCause`; `ThrownEnderpearlTeleportMixin` (player pearls), `LivingEntityTeleportMixin` (`randomTeleport`: chorus fruit, endermen, foxes), `TeleportCommandMixin` (`@WrapMethod` on `performTeleport`). The inhibitor ignores `COMMAND`, as on NeoForge |
-| Feature packs in dev | not a dev-only issue: the packs contain only `pack.mcmeta` with `features.enabled`; Fabric API's `ModNioPackResources#create` returns null for packs without namespaces, from the jar too. Fabric has no custom feature flags, so they are no longer registered there |
+| Vanilla teleports → inhibitor obelisk | endercore-fabric: `FabricPlatformEvents.ENTITY_TELEPORT` callbacks get a `TeleportCause`; `ThrownEnderpearlTeleportMixin` (player pearls), `LivingEntityTeleportMixin` (`randomTeleport`), `TeleportCommandMixin` (`@WrapMethod` on `performTeleport`). The inhibitor ignores `COMMAND`, as on NeoForge. Completed in section 12.3: exactly NeoForge's set, with shulkers and `/spreadplayers` |
+| Feature packs in dev | not a dev-only issue: the packs contain only `pack.mcmeta` with `features.enabled`; Fabric API's `ModNioPackResources#create` returns null for packs without namespaces, from the jar too. Registered again since section 12.3, with real custom feature flags and a placeholder file |
 | `shouldCauseReequipAnimation`, `shouldCauseBlockBreakReset` | client phase: NeoForge only calls them from `ClientHooks` |
 | Piston push of conduit bundles | no gap: vanilla does not push blocks with block entities |
 
@@ -1376,7 +1377,106 @@ constructor. NeoForge behaviour unchanged.
 | transfer (`TransferBridgeTests`) | | 6: tests of NeoForge's transfer API adapters; Fabric's bridges are covered by `TransferInteropGameTests` |
 | AE2 (`enderio-modded-conduits`) | | excluded (no Fabric build) |
 
-### 12.3 Verification of the merged tip and compat launch tests (isolation rule 8, 2026-11-12)
+### 12.3 Teleport hook parity, feature flags, landing effects (2026-11-12)
+
+Result: the last server-side items of 12.2 are code. `:enderio-fabric:runGametest` **112/112** (86 shared +
+26 Fabric-only), `:enderio:runGameTestServer` **93/93**, `./gradlew build --max-workers=2` green. No client was launched.
+
+#### Teleport hook: exactly NeoForge's `EntityTeleportEvent` set
+
+Checked in NeoForge 26.3.0.102's patched sources (the callers of the `EventHooks` teleport methods). `TeleportCause`
+now has one value per NeoForge subclass:
+
+| NeoForge event (call site) | `TeleportCause` | Fabric hook (endercore-fabric) |
+| --- | --- | --- |
+| base event (mods) | `MOD` | `Services.EVENTS.fireEntityTeleport` |
+| `EnderPearl` (`ThrownEnderpearl#onHit`, player owners only) | `ENDER_PEARL` | `ThrownEnderpearlTeleportMixin`, now at NeoForge's point (after `connection.isAcceptingMessages()`): a cancelled pearl skips the endermite roll, portal cooldown, teleport, damage and landing sound, as on NeoForge |
+| `ItemConsumption` (`checkPositionAndTeleport` with a consumed stack: `TeleportRandomlyConsumeEffect`, chorus fruit eaten by players and foxes) | `ITEM_CONSUMPTION` | `TeleportRandomlyConsumeEffectMixin` marks the call, `LivingEntityTeleportMixin` fires |
+| `EnderEntity` (`checkPositionAndTeleport` for endermen; `Shulker#teleportSomewhere`) | `ENDER_ENTITY` | `LivingEntityTeleportMixin`; `ShulkerTeleportMixin` (cancelled: that attempt fails and the next is tried; target: the block position's corner) |
+| `TeleportCommand` (`/tp`) | `COMMAND` | `TeleportCommandMixin` |
+| `SpreadPlayersCommand` (`/spreadplayers`) | `SPREAD_PLAYERS_COMMAND` | `SpreadPlayersCommandMixin` (cancelled: that entity stays, the others move) |
+
+- `RANDOM` is gone: other `randomTeleport` callers (cats, other mods) fire nothing, as on NeoForge.
+- `TeleportCause#isCommand` covers both commands; the inhibitor obelisk ignores both, as NeoForge's listener does.
+- One difference is kept: the pearl target reported is vanilla's teleport position (the pearl's previous
+  position); NeoForge reports and uses the pearl's current position.
+
+Game tests (`TeleportHookGameTests`, 8; the two older teleport tests moved there):
+
+- a pig's `randomTeleport` fires nothing;
+- an enderman fires `ENDER_ENTITY` (and a cancelled one stays);
+- the chorus fruit effect fires `ITEM_CONSUMPTION`;
+- a shulker fires `ENDER_ENTITY` (and a cancelled one stays);
+- `/tp`; `/spreadplayers` (and a cancelled one stays);
+- a player's pearl with a forced endermite roll lands and spawns the endermite; the same pearl cancelled: no
+  teleport, no damage, no endermite.
+
+#### Feature flags on Fabric: real custom flags, off by default
+
+Decision: **NeoForge's mechanism, ported**, instead of a config option or a datapack toggle.
+
+- endercore-fabric's `FeatureFlagsMixin` adds the flags mods declare to vanilla's `main` universe right before
+  `FeatureFlags.REGISTRY` is built (where NeoForge calls `FeatureFlagLoader`).
+  - A mod declares its flag file in `fabric.mod.json`:
+    `"custom": {"endercore:feature_flags": "META-INF/feature_flags.json"}`.
+  - Same file and format as NeoForge's `featureFlags` entry, same rule (own namespace only).
+  - `FabricFeatureFlags.get(id)` replaces NeoForge's `FeatureFlagRegistry#getFlag`.
+- enderio-fabric: `FabricExtensions#customFeatureFlag` returns the real flags (`enderio:farming_station`,
+  `enderio:enderface`, `enderio:niard`). The blocks' `requiredFeatures` and the enderface's own check work as on
+  NeoForge: unless the world enables the flag, the blocks are disabled (cannot be placed). The block items carry no
+  flag on either loader (`registerSimpleBlockItem` does not copy the block's flags, unlike vanilla's
+  `Items.registerBlock`), so they still show in the creative tab; a shared issue, left as is.
+- The three feature packs are registered again (`ResourceLoader.registerBuiltinPack`, `PackActivationType.NORMAL`,
+  not enabled by default). Fabric API refuses packs without data, so the Fabric jar adds
+  `data/enderio/fabric_feature_pack.txt` to each (read by nothing).
+
+Why not a config option or a datapack toggle:
+
+- The flag state lives in the world (`level.dat` `enabled_features`, by id). With the same ids on both loaders a
+  world moves either way with its experiments; a config gate would be per installation.
+- Unknown flag ids are dropped from `level.dat` on load: the old always-on Fabric state would have erased a
+  NeoForge world's `enderio:*` flags on its first save.
+- Blocks, items and block entities are registered on both loaders whatever the flags, so no world data is lost
+  either way.
+
+Behaviour differences left (documented, not code):
+
+- The packs are listed under "Data Packs", not "Experiments" (Fabric API has no `PackSource.FEATURE`). As on
+  NeoForge, a feature pack only takes effect when the world is created. On a dedicated server:
+  `initial-enabled-packs=vanilla,enderio:enderface` (NeoForge: `mod/enderio:data/enderio/datapacks/enderface`).
+- The pack ids differ (`enderio:enderface` vs `mod/enderio:data/enderio/datapacks/enderface`): a moved world logs
+  "Missing data pack" for the other loader's id but keeps the flag (vanilla keeps a loaded world's
+  `enabled_features` whether or not the pack is there; tested).
+- Dev worlds created with the earlier always-on Fabric builds have no `enderio:*` flags, so their enderfaces and
+  niards are disabled until the world is recreated (no release had that behaviour).
+
+Game tests (`FeatureFlagGameTests`, 4). The game test server itself enables every pack and flag, so the tests use a
+fresh pack repository, as a new world does:
+
+- the flags are in the registry under NeoForge's ids;
+- a new world has them off (blocks disabled; the packs are there, request their flag and are not selected);
+- `initial-enabled-packs` with `enderio:enderface` enables only that flag;
+- a NeoForge `level.dat` with `enderio:niard` and NeoForge's pack id keeps the flag through loading and writes it
+  back.
+
+#### Client-phase review
+
+`addLandingEffects` is server-side: `LivingEntity#checkFallDamage` runs on the server and sends the particles.
+`LivingEntityLandingEffectsMixin` wraps that `sendParticles` call with the block's override
+(`FabricExtensions#landingEffects`, through `ExtensionOverride`), so a conduit facade sends its paint's particles.
+Game test: `FabricGlueGameTests#landingOnAConduitBundleUsesItsLandingEffects`.
+
+Shared fix (NeoForge too), found on the way:
+
+- `ConduitBundleBlock#addLandingEffects` called client particle code (`ConduitBreakParticle`) for bare conduits
+  from this server path, and `addRunningEffects` did the same when the server ticked a sprinting entity on a
+  bundle. On a dedicated server that is a `NoClassDefFoundError`.
+- Bare conduits now send no landing particles (singleplayer loses particles that were added from the server
+  thread), and running effects return early on the server (the server adds no particles anyway).
+
+The rest of the list stays client phase (see the gaps list in section 12).
+
+### 12.4 Verification of the merged tip and compat launch tests (isolation rule 8, 2026-11-12)
 
 Merged tip `7ad01ca1b` (review follow-ups + Fabric client pass), server side only (no client launched):
 

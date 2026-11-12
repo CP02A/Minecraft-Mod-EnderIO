@@ -314,7 +314,7 @@ loom {
     }
 }
 
-// region Compat launch test (isolation rule 8, plan section 12.3)
+// region Compat launch test (isolation rule 8, plan section 12.4)
 
 // Large or mixin-heavy Fabric 26.3 mods that could clash with Ender IO: FCAP (real net.neoforged.* classes, a main
 // dependency anyway), Create Fly (Create), multiloader layers with their own event hooks (Architectury, Balm,

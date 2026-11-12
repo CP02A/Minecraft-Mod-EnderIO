@@ -49,5 +49,8 @@
   },
   "breaks": {
     "connector": "*"
+  },
+  "custom": {
+    "endercore:feature_flags": "META-INF/feature_flags.json"
   }
 }
