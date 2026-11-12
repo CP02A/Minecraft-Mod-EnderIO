@@ -1,7 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
 import net.minecraft.core.component.DataComponentGetter;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -33,7 +32,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -114,7 +112,7 @@ public record ItemConduit(Identifier texture, Component description, int transfe
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IItemHandler capability = TransferAdapters.wrapItems(capabilityAccessor.getSidedCapability(Capabilities.Item.BLOCK, direction));
+        IItemHandler capability = capabilityAccessor.getItems(direction);
         return capability != null;
     }
 

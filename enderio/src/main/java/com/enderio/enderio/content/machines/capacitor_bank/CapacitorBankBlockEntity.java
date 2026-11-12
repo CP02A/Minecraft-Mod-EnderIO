@@ -237,7 +237,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         setIOConfig(ioConfig.withMode(localSide, mode));
 
         // Invalidate caps
-        level.invalidateCapabilities(worldPosition);
+        Services.LOOKUPS.invalidate(level, worldPosition);
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         isValidPushTargetCacheDirty = true;
     }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.foundation.block.entity.MachineBlockEntity;
 import com.enderio.core.platform.PlatformTransfer;
 import com.enderio.core.platform.BlockLookup;
@@ -133,7 +134,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
                     onIOConfigChanged();
                 }
 
-                level.invalidateCapabilities(getBlockPos());
+                Services.LOOKUPS.invalidate(level, getBlockPos());
             }));
         } else {
             ioConfigDataSlot = null;
@@ -218,7 +219,7 @@ public abstract class LegacyMachineBlockEntity extends EnderBlockEntity
         setChanged();
 
         // Invalidate capabilities
-        level.invalidateCapabilities(getBlockPos());
+        Services.LOOKUPS.invalidate(level, getBlockPos());
 
         // Notify neighbors of update
         level.updateNeighborsAt(worldPosition, getBlockState().getBlock());

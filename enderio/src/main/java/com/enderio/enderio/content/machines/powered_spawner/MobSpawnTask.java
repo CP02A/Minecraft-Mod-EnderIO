@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.powered_spawner;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -13,8 +14,6 @@ import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 import java.util.List;
 import java.util.UUID;
@@ -116,14 +115,11 @@ public class MobSpawnTask extends PoweredSpawnerTask {
                         mob.setNoAi(true);
                         mob.getPersistentData().putBoolean("enderio:movable", true);
                     }
-                    FinalizeSpawnEvent event = EventHooks.finalizeMobSpawnSpawner(mob, level,
-                            level.getCurrentDifficultyAt(pos), EntitySpawnReason.SPAWNER, null, blockEntity, false);
-                    if (event.isSpawnCancelled()) {
+                    // NeoForge fires FinalizeSpawnEvent with this spawner as owner (see PlatformGameplay).
+                    if (!Services.GAMEPLAY.finalizeSpawnerSpawn(mob, level, level.getCurrentDifficultyAt(pos),
+                            EntitySpawnReason.SPAWNER, blockEntity, spawnMode() != MobSpawnMode.COPY)) {
                         setBlockedReason(PoweredSpawnerBlockEntity.SpawnerBlockedReason.OTHER_MOD);
                         continue;
-                    } else if(spawnMode() != MobSpawnMode.COPY){
-                        EventHooks.finalizeMobSpawn(mob, level, event.getDifficulty(), event.getSpawnType(),
-                                event.getSpawnData());
                     }
                 }
 

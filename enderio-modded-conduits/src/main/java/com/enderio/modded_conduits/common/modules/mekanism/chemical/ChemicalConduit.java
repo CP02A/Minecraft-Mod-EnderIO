@@ -75,7 +75,7 @@ public record ChemicalConduit(Identifier texture, Component description, long tr
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        return capabilityAccessor.getSidedCapability(MekanismModule.Capabilities.CHEMICAL, direction) != null;
+        return capabilityAccessor.getSidedCapability(MekanismModule.Capabilities.CHEMICAL_LOOKUP, direction) != null;
     }
 
     @Override

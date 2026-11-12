@@ -27,9 +27,9 @@ import java.util.function.ToIntFunction;
  * Finds and exposes item, fluid and energy handlers through the loader's transfer API, always as Ender IO's own
  * transfer interfaces ({@code com.enderio.core.common.transfer}).
  * <p>
- * NeoForge: capabilities over {@code ResourceHandler}/{@code EnergyHandler}, bridged by {@code TransferAdapters}.
+ * NeoForge: capabilities over {@code ResourceHandler}/{@code EnergyHandler}, bridged by {@code NeoForgeTransferAdapters}.
  * Fabric: {@code ItemStorage.SIDED}, {@code FluidStorage.SIDED}/{@code FluidStorage.ITEM} and Team Reborn Energy
- * {@code EnergyStorage.SIDED}/{@code ITEM}, bridged by a Fabric {@code TransferAdapters}.
+ * {@code EnergyStorage.SIDED}/{@code ITEM}, bridged by a Fabric equivalent.
  */
 public interface PlatformTransfer {
 

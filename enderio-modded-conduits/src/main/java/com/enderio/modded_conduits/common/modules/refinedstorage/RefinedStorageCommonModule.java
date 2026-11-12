@@ -1,5 +1,6 @@
 package com.enderio.modded_conduits.common.modules.refinedstorage;
 
+import com.enderio.enderio.platform.neoforge.NeoForgeConduitCapabilities;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
@@ -51,8 +52,8 @@ public class RefinedStorageCommonModule implements ConduitCommonModule {
 
     public static final Supplier<ConduitType<RSConduit, RSConduitConnectionConfig>> RS_CONDUIT = CONDUIT_TYPES.register("rs",
             () -> ConduitType.builder(RSConduit.CODEC, RSConduitConnectionConfig.TYPE)
-                    .exposeCapability(
-                            RefinedStorageNeoForgeApiImpl.INSTANCE.getNetworkNodeContainerProviderCapability())
+                    .exposeCapability(NeoForgeConduitCapabilities.lookup(
+                            RefinedStorageNeoForgeApiImpl.INSTANCE.getNetworkNodeContainerProviderCapability()))
                     .build());
 
     static {

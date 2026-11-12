@@ -4,11 +4,6 @@
 
 # --- Deprecated NeoForge bridges kept so enderio compiles unchanged. Delete each once enderio has migrated
 # --- (phase 3b), and before phase 4 (they also import com.enderio.core.platform.neoforge).
-com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.ResourceHandler    # facade over NeoForgeTransferAdapters
-com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.energy.EnergyHandler
-com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.fluid.FluidResource
-com/enderio/core/common/transfer/TransferAdapters.java: net.neoforged.neoforge.transfer.item.ItemResource
-com/enderio/core/common/transfer/TransferAdapters.java: com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters
 com/enderio/core/client/fluid/FluidModelRegistration.java: net.neoforged.neoforge.client.event.RegisterFluidModelsEvent    # event overload; use register(FluidDeferredRegister)
 
 # --- Client: decorators also implement IItemDecorator because enderio registers them in RegisterItemDecorationsEvent

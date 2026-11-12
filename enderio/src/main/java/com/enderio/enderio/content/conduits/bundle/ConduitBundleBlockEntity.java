@@ -1,5 +1,12 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import com.enderio.enderio.api.conduits.network.node.ConduitNode;
+import com.enderio.core.common.transfer.IItemHandler;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.BlockLookupCache;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.core.platform.Services;
 import net.minecraft.world.phys.Vec3;
 import com.enderio.core.common.util.StackNBT;
@@ -71,9 +78,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
@@ -248,7 +252,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
         level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_ALL);
         level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
-        level.invalidateCapabilities(getBlockPos());
+        Services.LOOKUPS.invalidate(level, getBlockPos());
         setChanged();
         updateShape();
 
@@ -419,38 +423,60 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
 
     // region Capability Proxies
 
-    public static <TCap, TContext> ICapabilityProvider<ConduitBundleBlockEntity, TContext, TCap> createCapabilityProvider(
-            BlockCapability<TCap, TContext> cap) {
-        return (be, context) -> {
-            for (Holder<Conduit<?, ?>> conduit : be.getConduits()) {
-                var proxiedCap = getProxiedCapability(cap, be, conduit, context);
-                if (proxiedCap != null) {
-                    return proxiedCap;
-                }
-            }
+    /**
+     * Energy proxied by the bundle's conduits ({@link Conduit#proxyEnergy}). Registered for the bundle in
+     * {@code EIOBlockEntities}.
+     */
+    public static final PlatformTransfer.SidedExposure<ConduitBundleBlockEntity, IEnergyStorage> ENERGY_EXPOSURE =
+        (be, side) -> be.proxy((conduit, level, connectionReader, node) ->
+            conduit.proxyEnergy(level, connectionReader, node, side));
 
-            return null;
-        };
+    /**
+     * The provider for a lookup some conduit type exposes ({@link ConduitType#exposedCapabilities()}). The loader code
+     * registers it for every such lookup once the conduit type registry is populated (NeoForge:
+     * {@code NeoForgeCapabilities}).
+     */
+    public static <TCap, TContext> BlockLookup.Provider<ConduitBundleBlockEntity, TContext, TCap> createLookupProvider(
+            BlockLookup<TCap, TContext> lookup) {
+        return (be, context) -> be.proxy((conduit, level, connectionReader, node) ->
+            conduit.proxyCapability(level, connectionReader, node, lookup, context));
     }
 
     @Nullable
-    private static <TCap, TContext> TCap getProxiedCapability(BlockCapability<TCap, TContext> capability, ConduitBundleBlockEntity blockEntity,
-        Holder<Conduit<?, ?>> conduit, @Nullable TContext context) {
+    private <R> R proxy(ProxyQuery<R> query) {
+        for (Holder<Conduit<?, ?>> conduit : getConduits()) {
+            var proxied = getProxied(query, conduit);
+            if (proxied != null) {
+                return proxied;
+            }
+        }
+
+        return null;
+    }
+
+    @Nullable
+    private <R> R getProxied(ProxyQuery<R> query, Holder<Conduit<?, ?>> conduit) {
         // No capabilities if there's no level or the chunk is not loaded.
         // The chunk load check has been added as a prior version of Ender IO checked that the node was loaded.
         // I was unable to find any exact crashes or cause a crash when that check was removed, but I want to be cautious nonetheless.
-        if (blockEntity.level == null || !blockEntity.level.isLoaded(blockEntity.getBlockPos())) {
+        if (level == null || !level.isLoaded(getBlockPos())) {
             return null;
         }
 
         // Connection reader shouldn't really be null at this point, but it's good to be safe.
-        var connectionReader = blockEntity.conduitConnections.get(conduit);
+        var connectionReader = conduitConnections.get(conduit);
         if (connectionReader == null) {
             return null;
         }
 
-        var node = blockEntity.conduitNodes.get(conduit);
-        return conduit.value().proxyCapability(blockEntity.level, connectionReader, node, capability, context);
+        var node = conduitNodes.get(conduit);
+        return query.get(conduit.value(), level, connectionReader, node);
+    }
+
+    @FunctionalInterface
+    private interface ProxyQuery<R> {
+        @Nullable
+        R get(Conduit<?, ?> conduit, Level level, ConnectionReader connectionReader, @Nullable ConduitNode node);
     }
 
     // endregion
@@ -1050,8 +1076,23 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     // caches that aren't needed when conduits are removed.
     // Probably an "early optimization" but I don't think this really hurts.
     @Override
-    public @Nullable <T, C> T getCapability(Holder<Conduit<?, ?>> conduit, BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context) {
-        return getCacheFor(conduit).getCapability(capability, neighborSide, context);
+    public @Nullable <T, C> T getCapability(Holder<Conduit<?, ?>> conduit, BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context) {
+        return getCacheFor(conduit).getCapability(lookup, neighborSide, context);
+    }
+
+    @Override
+    public @Nullable IItemHandler getItems(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
+        return getCacheFor(conduit).getItems(neighborSide);
+    }
+
+    @Override
+    public @Nullable IFluidHandler getFluids(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
+        return getCacheFor(conduit).getFluids(neighborSide);
+    }
+
+    @Override
+    public @Nullable IEnergyStorage getEnergy(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
+        return getCacheFor(conduit).getEnergy(neighborSide);
     }
 
     // endregion
@@ -1713,25 +1754,61 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     private class NeighboringCapabilityCaches implements ConduitCapabilityAccessor {
         private final Runnable invalidationListener;
 
-        private final Map<Direction, Map<BlockCapability<?, ?>, Map<Object, BlockCapabilityCache<?, ?>>>> cachesByNeighbor = new EnumMap<>(Direction.class);
+        private final Map<Direction, Map<BlockLookup<?, ?>, Map<Object, BlockLookupCache<?>>>> cachesByNeighbor = new EnumMap<>(Direction.class);
+        private final Map<Direction, BlockLookupCache<IItemHandler>> itemCaches = new EnumMap<>(Direction.class);
+        private final Map<Direction, BlockLookupCache<IFluidHandler>> fluidCaches = new EnumMap<>(Direction.class);
+        private final Map<Direction, BlockLookupCache<IEnergyStorage>> energyCaches = new EnumMap<>(Direction.class);
 
         private NeighboringCapabilityCaches(Runnable invalidationListener) {
             this.invalidationListener = invalidationListener;
         }
 
         @Override
-        public @Nullable <T, C> T getCapability(BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context) {
+        public @Nullable <T, C> T getCapability(BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context) {
             if (!(level instanceof ServerLevel serverLevel)) {
-                return level.getCapability(capability, getBlockPos().relative(neighborSide), context);
+                return lookup.find(level, getBlockPos().relative(neighborSide), context);
             }
 
-            var cachesByCapability = cachesByNeighbor.computeIfAbsent(neighborSide, d -> new HashMap<>());
-            var cachesByContext = cachesByCapability.computeIfAbsent(capability, c -> new HashMap<>());
+            var cachesByLookup = cachesByNeighbor.computeIfAbsent(neighborSide, d -> new HashMap<>());
+            var cachesByContext = cachesByLookup.computeIfAbsent(lookup, c -> new HashMap<>());
             var cache = cachesByContext.computeIfAbsent(context, c ->
-                BlockCapabilityCache.create(capability, serverLevel, getBlockPos().relative(neighborSide), context, () -> !isRemoved(), invalidationListener));
+                lookup.createCache(serverLevel, getBlockPos().relative(neighborSide), context, () -> !isRemoved(), invalidationListener));
 
             //noinspection unchecked
-            return (T)cache.getCapability();
+            return (T)cache.get();
+        }
+
+        // The typed lookups always query the neighbour from the side facing this bundle, as the sided capability
+        // lookups did before.
+
+        @Override
+        public @Nullable IItemHandler getItems(Direction neighborSide) {
+            if (!(level instanceof ServerLevel serverLevel)) {
+                return Services.TRANSFER.findItems(level, getBlockPos().relative(neighborSide), neighborSide.getOpposite());
+            }
+
+            return itemCaches.computeIfAbsent(neighborSide, d -> Services.TRANSFER.cacheItems(serverLevel,
+                getBlockPos().relative(d), d.getOpposite(), () -> !isRemoved(), invalidationListener)).get();
+        }
+
+        @Override
+        public @Nullable IFluidHandler getFluids(Direction neighborSide) {
+            if (!(level instanceof ServerLevel serverLevel)) {
+                return Services.TRANSFER.findFluids(level, getBlockPos().relative(neighborSide), neighborSide.getOpposite());
+            }
+
+            return fluidCaches.computeIfAbsent(neighborSide, d -> Services.TRANSFER.cacheFluids(serverLevel,
+                getBlockPos().relative(d), d.getOpposite(), () -> !isRemoved(), invalidationListener)).get();
+        }
+
+        @Override
+        public @Nullable IEnergyStorage getEnergy(Direction neighborSide) {
+            if (!(level instanceof ServerLevel serverLevel)) {
+                return Services.TRANSFER.findEnergy(level, getBlockPos().relative(neighborSide), neighborSide.getOpposite());
+            }
+
+            return energyCaches.computeIfAbsent(neighborSide, d -> Services.TRANSFER.cacheEnergy(serverLevel,
+                getBlockPos().relative(d), d.getOpposite(), () -> !isRemoved(), invalidationListener)).get();
         }
     }
 

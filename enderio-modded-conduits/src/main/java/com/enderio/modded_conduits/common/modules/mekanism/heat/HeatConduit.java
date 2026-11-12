@@ -33,7 +33,7 @@ public record HeatConduit(Identifier texture, Component description)
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        return capabilityAccessor.getSidedCapability(MekanismModule.Capabilities.HEAT, direction) != null;
+        return capabilityAccessor.getSidedCapability(MekanismModule.Capabilities.HEAT_LOOKUP, direction) != null;
     }
 
     @Override

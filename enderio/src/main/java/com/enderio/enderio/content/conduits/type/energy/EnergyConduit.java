@@ -1,8 +1,9 @@
 package com.enderio.enderio.content.conduits.type.energy;
 
+import com.enderio.core.platform.Exposed;
+import com.enderio.core.platform.Services;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.transfer.StateSnapshotter;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitCapabilityAccessor;
@@ -29,8 +30,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -74,7 +73,7 @@ public record EnergyConduit(Identifier texture, Component description, int trans
 
     @Override
     public boolean canConnectToBlock(Level level, ConduitCapabilityAccessor capabilityAccessor, BlockPos conduitPos, Direction direction) {
-        IEnergyStorage capability = TransferAdapters.wrapEnergy(capabilityAccessor.getSidedCapability(Capabilities.Energy.BLOCK, direction));
+        IEnergyStorage capability = capabilityAccessor.getEnergy(direction);
         return capability != null;
     }
 
@@ -83,12 +82,11 @@ public record EnergyConduit(Identifier texture, Component description, int trans
         consumer.accept(PATH_MAX_TRANSFER_RATE, transferRatePerTick());
     }
 
-    @SuppressWarnings("unchecked")
     @Override
-    public @Nullable <TCapability, TContext> TCapability proxyCapability(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
-        BlockCapability<TCapability, TContext> capability, @Nullable TContext context) {
+    public @Nullable Exposed<IEnergyStorage> proxyEnergy(Level level, ConnectionReader connectionReader, @Nullable ConduitNode node,
+        @Nullable Direction side) {
 
-        if (Capabilities.Energy.BLOCK == capability && context instanceof Direction side) {
+        if (side != null) {
             // Disabled, do not offer the capability (so if we're disconnected we allow auto connect).
             // Note that this will introduce a minor quirk - if disabled, the cap will be invisible until re-enabled.
             // in the case of Energizer rods in Powah, you will not be able to place one against the disabled conduit.
@@ -104,13 +102,13 @@ public record EnergyConduit(Identifier texture, Component description, int trans
                 var config = connectionReader.getConnectionConfig(side, EnergyConduitConnectionConfig.TYPE);
                 if (config.isExtract()) {
                     // The conduit holds no energy itself; the handlers it forwards to are journaled on their own.
-                    return (TCapability) TransferAdapters.exposeEnergy(new EnergyConduitStorage(side, node),
+                    return Exposed.of(new EnergyConduitStorage(side, node),
                             StateSnapshotter.STATELESS);
                 }
             }
 
             // Return an empty cap if we're not pushing energy, so that blocks know they can connect
-            return (TCapability) TransferAdapters.exposeEnergy(EnergyConduitStorageStub.INSTANCE,
+            return Exposed.of(EnergyConduitStorageStub.INSTANCE,
                     StateSnapshotter.STATELESS);
         }
 
@@ -119,7 +117,7 @@ public record EnergyConduit(Identifier texture, Component description, int trans
 
     @Override
     public void onRemoved(ConduitNode node, Level level, BlockPos pos) {
-        level.invalidateCapabilities(pos);
+        Services.LOOKUPS.invalidate(level, pos);
     }
 
     @Override

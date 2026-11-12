@@ -1,8 +1,6 @@
 package com.enderio.enderio.api.integration;
 
 import com.enderio.core.platform.Services;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -16,13 +14,10 @@ public class IntegrationWrapper<T extends Integration> {
     @Nullable
     private final T value;
 
-    public IntegrationWrapper(String modid, Supplier<Supplier<T>> supplier, IEventBus modEventBus) {
+    public IntegrationWrapper(String modid, Supplier<Supplier<T>> supplier) {
         this.modid = modid;
         value = Services.PLATFORM.isModLoaded(modid) ? supplier.get().get() : null;
-        ifPresent(integration -> {
-            IntegrationManager.addIntegration(integration);
-            integration.addEventListener(modEventBus, NeoForge.EVENT_BUS);
-        });
+        ifPresent(IntegrationManager::addIntegration);
     }
 
     public boolean isPresent() {

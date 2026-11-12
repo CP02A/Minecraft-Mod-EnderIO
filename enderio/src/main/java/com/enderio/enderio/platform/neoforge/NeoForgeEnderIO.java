@@ -25,6 +25,7 @@ public final class NeoForgeEnderIO {
 
     public NeoForgeEnderIO(IEventBus modEventBus) {
         EnderIO.init(register -> register.register(modEventBus));
+        NeoForgeLootModifiers.register(modEventBus);
 
         // NeoForge-only mod compat (IMC).
         if (Services.PLATFORM.isModLoaded("inventorysorter")) {

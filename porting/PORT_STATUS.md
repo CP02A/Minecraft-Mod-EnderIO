@@ -76,8 +76,8 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   - `ItemTransfer.fluid(stack)` / `energy(stack)` replace `FluidUtil.getFluidHandler` etc.
   - Known behaviour change: change callbacks fire for transfers another mod later rolls back.
   - Since the endercore decoupling pass (`docs/fabric-port-plan.md` section 9) the implementation lives in
-    `com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters`; `common.transfer.TransferAdapters` is a
-    deprecated facade. New code uses `Services.TRANSFER` (`find*`, `cache*`, `expose*`), `Services.LOOKUPS` for
+    `com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters`; `common.transfer.TransferAdapters` was
+    removed in the second enderio pass (plan section 10.1; conduits use `BlockLookup`s and typed accessors). New code uses `Services.TRANSFER` (`find*`, `cache*`, `expose*`), `Services.LOOKUPS` for
     Ender IO's own capabilities and `EnderBlockEntity#getSelfItems`/`getNeighbouringItems` etc.
 - **Block entities.** `EnderBlockEntity` bridges the new `ValueOutput/ValueInput` save API to the old
   `saveAdditional(CompoundTag, Provider)` / `loadAdditional(CompoundTag, Provider)` so ~30 classes did not need rewriting.
@@ -92,7 +92,7 @@ Write Python codemods with a file-writing tool, not bash heredocs (heredocs mang
   are registered as `LOCAL`; file names are unchanged.
 - **Smelting -> alloy smelting conversion** moved from `RecipeManagerMixin` to `RecipeMapMixin` (recipes are a
   reloadable registry now; `RecipeMap.create` builds the lookup maps). Converted recipes are not registry entries.
-- **Energy conduit** exposes `EnergyConduitStorage` through `TransferAdapters.exposeEnergy(..., StateSnapshotter.STATELESS)`:
+- **Energy conduit** exposes `EnergyConduitStorage` through `Conduit#proxyEnergy` (`Exposed.of(..., StateSnapshotter.STATELESS)`):
   it holds no energy, and the handlers it forwards to are journaled through nested transactions.
 - **Painted block entities** (`SinglePaintedBlockEntity`, `DoublePaintedBlockEntity`) use `ValueInput/ValueOutput` directly
   (same keys). Painted block items apply paint in NeoForge's `BlockItem#onBlockPlacedBy` hook (vanilla's

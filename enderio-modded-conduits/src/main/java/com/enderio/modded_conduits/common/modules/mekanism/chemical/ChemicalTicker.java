@@ -41,7 +41,7 @@ public class ChemicalTicker extends ConduitTickerBase<ChemicalConduit> {
                 final long transferRate = extractConduit.value().transferRatePerTick() * conduitType().getTickRate(extractConduit);
 
                 IChemicalHandler extractHandler = extractConnection
-                        .getSidedCapability(MekanismModule.Capabilities.CHEMICAL);
+                        .getSidedCapability(MekanismModule.Capabilities.CHEMICAL_LOOKUP);
                 if (extractHandler == null) {
                     continue;
                 }
@@ -63,7 +63,7 @@ public class ChemicalTicker extends ConduitTickerBase<ChemicalConduit> {
     private long doChemicalTransfer(Chemical chemical, long maxTransfer, ConduitBlockConnection extractConnection,
             List<ConduitConnectionPath> insertPaths, Map<ConduitConnectionPath, Long> insertedPerPath) {
         var receiverHandler = Objects
-                .requireNonNull(extractConnection.getSidedCapability(MekanismModule.Capabilities.CHEMICAL));
+                .requireNonNull(extractConnection.getSidedCapability(MekanismModule.Capabilities.CHEMICAL_LOOKUP));
 
         // Attempt to drain chemical from the target.
         var extractedChemical = receiverHandler.extractChemical(new ChemicalStack(chemical, maxTransfer),
@@ -95,7 +95,7 @@ public class ChemicalTicker extends ConduitTickerBase<ChemicalConduit> {
                 continue;
             }
 
-            IChemicalHandler insertHandler = insertConnection.getSidedCapability(MekanismModule.Capabilities.CHEMICAL);
+            IChemicalHandler insertHandler = insertConnection.getSidedCapability(MekanismModule.Capabilities.CHEMICAL_LOOKUP);
             if (insertHandler == null) {
                 continue;
             }

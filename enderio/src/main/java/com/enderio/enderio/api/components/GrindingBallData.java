@@ -1,5 +1,8 @@
 package com.enderio.enderio.api.components;
 
+import com.enderio.core.platform.Services;
+import com.enderio.core.platform.EnderDataMap;
+import com.enderio.core.platform.DataMapSpec;
 import com.enderio.enderio.EnderIO;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -13,7 +16,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import org.slf4j.Logger;
 
 import java.util.Optional;
@@ -41,11 +43,11 @@ public record GrindingBallData(float outputMultiplier, float bonusMultiplier, fl
         GrindingBallData::new
     );
 
-    public static final DataMapType<Item, GrindingBallData> DATA_MAP_TYPE = DataMapType.builder(
+    public static final EnderDataMap<Item, GrindingBallData> DATA_MAP_TYPE = Services.DATA_MAPS.register(DataMapSpec.of(
         EnderIO.rl("grinding_ball"),
         Registries.ITEM,
         GrindingBallData.CODEC
-    ).synced(GrindingBallData.CODEC, true).build();
+    ).synced(GrindingBallData.CODEC, true));
 
     public static final GrindingBallData IDENTITY = new GrindingBallData(1.0f, 1.0f, 1.0f, 0);
 

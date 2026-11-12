@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /**
  * A handler exposed to other mods together with the state behind it, which the loader adapter snapshots to roll
- * back aborted transactions. See {@code TransferAdapters} for why the state object must be stable: pass the same
+ * back aborted transactions. See {@code NeoForgeTransferAdapters} for why the state object must be stable: pass the same
  * object for every view of the same state, typically its owner.
  *
  * @param view    the handler other mods interact with; may restrict access (e.g. per-side IO rules).

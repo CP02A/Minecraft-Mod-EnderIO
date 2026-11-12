@@ -3,7 +3,7 @@ package com.enderio.enderio.tests.foundation.io;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters;
 import com.enderio.core.common.transfer.TransferHelpers;
 import com.enderio.enderio.api.io.IOMode;
 import com.enderio.enderio.api.io.energy.EnergyIOMode;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Ender IO's machine handlers exposed through {@link TransferAdapters} the way machine block entities expose them
+ * Ender IO's machine handlers exposed through {@link NeoForgeTransferAdapters} the way machine block entities expose them
  * (a sided view per capability query, journaled on the machine's handler), and consumed again through the wrappers.
  */
 public class MachineTransferAdapterTests {
@@ -71,8 +71,8 @@ public class MachineTransferAdapterTests {
         storage.setEnergyStored(500);
 
         // Every capability query creates a new adapter over a new sided view.
-        var north = TransferAdapters.exposeEnergy(storage.getForSide(Direction.NORTH), storage);
-        var south = TransferAdapters.exposeEnergy(storage.getForSide(Direction.SOUTH), storage);
+        var north = NeoForgeTransferAdapters.exposeEnergy(storage.getForSide(Direction.NORTH), storage);
+        var south = NeoForgeTransferAdapters.exposeEnergy(storage.getForSide(Direction.SOUTH), storage);
         assertNotNull(north);
         assertNotNull(south);
 
@@ -89,7 +89,7 @@ public class MachineTransferAdapterTests {
     @Test
     public void energyNestedCommitIsUndoneByOuterAbort() {
         var storage = energyStorage(IOMode.BOTH, 1000);
-        var handler = TransferAdapters.exposeEnergy(storage.getForSide(Direction.UP), storage);
+        var handler = NeoForgeTransferAdapters.exposeEnergy(storage.getForSide(Direction.UP), storage);
         assertNotNull(handler);
 
         try (var outer = Transaction.openRoot()) {
@@ -114,7 +114,7 @@ public class MachineTransferAdapterTests {
     public void energySideIoConfigIsRespected() {
         var pushOnly = energyStorage(IOMode.PUSH, 1000);
         pushOnly.setEnergyStored(400);
-        var handler = TransferAdapters.exposeEnergy(pushOnly.getForSide(Direction.EAST), pushOnly);
+        var handler = NeoForgeTransferAdapters.exposeEnergy(pushOnly.getForSide(Direction.EAST), pushOnly);
         assertNotNull(handler);
 
         try (var transaction = Transaction.openRoot()) {
@@ -126,16 +126,16 @@ public class MachineTransferAdapterTests {
         assertEquals(250, pushOnly.getEnergyStored());
 
         var disabled = energyStorage(IOMode.DISABLED, 1000);
-        assertNull(TransferAdapters.exposeEnergy(disabled.getForSide(Direction.EAST), disabled));
+        assertNull(NeoForgeTransferAdapters.exposeEnergy(disabled.getForSide(Direction.EAST), disabled));
     }
 
     @Test
     public void unwrapEnergyReturnsOurOwnView() {
         var storage = energyStorage(IOMode.BOTH, 1000);
         IEnergyStorage view = storage.getForSide(Direction.NORTH);
-        var exposed = TransferAdapters.exposeEnergy(view, storage);
+        var exposed = NeoForgeTransferAdapters.exposeEnergy(view, storage);
 
-        assertTrue(TransferAdapters.unwrapEnergy(exposed) == view);
+        assertTrue(NeoForgeTransferAdapters.unwrapEnergy(exposed) == view);
     }
 
     // endregion
@@ -150,8 +150,8 @@ public class MachineTransferAdapterTests {
     public void interleavedChangesToTwoMachinesRollBackPerLevel() {
         var first = energyStorage(IOMode.BOTH, 1000);
         var second = energyStorage(IOMode.BOTH, 1000);
-        var a = TransferAdapters.exposeEnergy(first.getForSide(Direction.NORTH), first);
-        var b = TransferAdapters.exposeEnergy(second.getForSide(Direction.NORTH), second);
+        var a = NeoForgeTransferAdapters.exposeEnergy(first.getForSide(Direction.NORTH), first);
+        var b = NeoForgeTransferAdapters.exposeEnergy(second.getForSide(Direction.NORTH), second);
         assertNotNull(a);
         assertNotNull(b);
 
@@ -188,7 +188,7 @@ public class MachineTransferAdapterTests {
     public void wrappedExecuteInsideAbortedTransactionIsRolledBack() {
         var storage = energyStorage(IOMode.BOTH, 1000);
         // What a consumer of the capability sees: our own adapter, wrapped back into Ender IO's interface.
-        IEnergyStorage consumer = TransferAdapters.wrapEnergy(TransferAdapters.exposeEnergy(storage.getForSide(Direction.DOWN), storage));
+        IEnergyStorage consumer = NeoForgeTransferAdapters.wrapEnergy(NeoForgeTransferAdapters.exposeEnergy(storage.getForSide(Direction.DOWN), storage));
         assertNotNull(consumer);
 
         try (var transaction = Transaction.openRoot()) {
@@ -212,8 +212,8 @@ public class MachineTransferAdapterTests {
         var inventory = new MachineInventory(io(IOMode.BOTH), MachineInventoryLayout.builder().inputSlot().outputSlot().build());
         inventory.setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 10));
 
-        var north = TransferAdapters.exposeItems(inventory.getForSide(Direction.NORTH), inventory);
-        var west = TransferAdapters.exposeItems(inventory.getForSide(Direction.WEST), inventory);
+        var north = NeoForgeTransferAdapters.exposeItems(inventory.getForSide(Direction.NORTH), inventory);
+        var west = NeoForgeTransferAdapters.exposeItems(inventory.getForSide(Direction.WEST), inventory);
         assertNotNull(north);
         assertNotNull(west);
 
@@ -233,7 +233,7 @@ public class MachineTransferAdapterTests {
     public void machineInventoryRespectsSideConfig() {
         var inventory = new MachineInventory(io(IOMode.PULL), MachineInventoryLayout.builder().inputSlot().outputSlot().build());
         inventory.setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 10));
-        var handler = TransferAdapters.exposeItems(inventory.getForSide(Direction.UP), inventory);
+        var handler = NeoForgeTransferAdapters.exposeItems(inventory.getForSide(Direction.UP), inventory);
         assertNotNull(handler);
 
         try (var transaction = Transaction.openRoot()) {
@@ -246,7 +246,7 @@ public class MachineTransferAdapterTests {
         assertEquals(10, inventory.getStackInSlot(1).getCount());
 
         var disabled = new MachineInventory(io(IOMode.DISABLED), MachineInventoryLayout.builder().inputSlot().build());
-        assertNull(TransferAdapters.exposeItems(disabled.getForSide(Direction.UP), disabled));
+        assertNull(NeoForgeTransferAdapters.exposeItems(disabled.getForSide(Direction.UP), disabled));
     }
 
     // endregion
@@ -257,7 +257,7 @@ public class MachineTransferAdapterTests {
     public void machineFluidHandlerRollsBackInPlaceGrowth() {
         var handler = fluidHandler(IOMode.BOTH, 4000);
         handler.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        var exposed = TransferAdapters.exposeFluids(handler.getForSide(Direction.NORTH), handler);
+        var exposed = NeoForgeTransferAdapters.exposeFluids(handler.getForSide(Direction.NORTH), handler);
         assertNotNull(exposed);
 
         // Filling a non-empty tank grows the stored stack in place; the snapshot must not share it.
@@ -276,7 +276,7 @@ public class MachineTransferAdapterTests {
     public void machineFluidHandlerRejectsOtherFluidAndRespectsSideConfig() {
         var handler = fluidHandler(IOMode.PUSH, 4000);
         handler.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        var exposed = TransferAdapters.exposeFluids(handler.getForSide(Direction.SOUTH), handler);
+        var exposed = NeoForgeTransferAdapters.exposeFluids(handler.getForSide(Direction.SOUTH), handler);
         assertNotNull(exposed);
 
         try (var transaction = Transaction.openRoot()) {
@@ -358,8 +358,8 @@ public class MachineTransferAdapterTests {
         source.fill(new FluidStack(Fluids.WATER, 3000), IFluidHandler.FluidAction.EXECUTE);
 
         // Both ends seen through the loader API, e.g. a conduit moving fluid between two machines.
-        IFluidHandler wrappedSource = TransferAdapters.wrapFluids(TransferAdapters.exposeFluids(source.getForSide(Direction.EAST), source));
-        IFluidHandler wrappedDestination = TransferAdapters.wrapFluids(TransferAdapters.exposeFluids(destination.getForSide(Direction.WEST), destination));
+        IFluidHandler wrappedSource = NeoForgeTransferAdapters.wrapFluids(NeoForgeTransferAdapters.exposeFluids(source.getForSide(Direction.EAST), source));
+        IFluidHandler wrappedDestination = NeoForgeTransferAdapters.wrapFluids(NeoForgeTransferAdapters.exposeFluids(destination.getForSide(Direction.WEST), destination));
         assertNotNull(wrappedSource);
         assertNotNull(wrappedDestination);
 

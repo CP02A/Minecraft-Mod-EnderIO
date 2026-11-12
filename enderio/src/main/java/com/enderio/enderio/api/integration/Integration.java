@@ -4,7 +4,6 @@ import com.enderio.enderio.api.glider.GliderMovementInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
 
 import java.util.Optional;
 
@@ -15,8 +14,7 @@ import java.util.Optional;
 @Deprecated(forRemoval = true, since = "8.0.5")
 public interface Integration {
 
-    default void addEventListener(IEventBus modEventBus, IEventBus forgeEventBus) {
-    }
+    // addEventListener(IEventBus, IEventBus) moved to platform.neoforge.NeoForgeIntegration (NeoForge only).
 
     /**
      * @param stack The ItemStack used to mine the block

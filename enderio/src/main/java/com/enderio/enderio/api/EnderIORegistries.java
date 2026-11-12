@@ -1,5 +1,6 @@
 package com.enderio.enderio.api;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitType;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfigType;
@@ -11,34 +12,23 @@ import com.enderio.enderio.api.travel.TravelTargetType;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.registries.RegistryBuilder;
 
 public class EnderIORegistries {
 
-    public static final Registry<TravelTargetType<?>> TRAVEL_TARGET_TYPES = new RegistryBuilder<>(Keys.TRAVEL_TARGET_TYPES)
-        .sync(true)
-        .create();
+    public static final Registry<TravelTargetType<?>> TRAVEL_TARGET_TYPES = Services.REGISTRIES.createRegistry(Keys.TRAVEL_TARGET_TYPES, true);
 
-    public static final Registry<TravelTargetSerializer<?>> TRAVEL_TARGET_SERIALIZERS = new RegistryBuilder<>(Keys.TRAVEL_TARGET_SERIALIZERS)
-        .sync(true)
-        .create();
+    public static final Registry<TravelTargetSerializer<?>> TRAVEL_TARGET_SERIALIZERS = Services.REGISTRIES.createRegistry(Keys.TRAVEL_TARGET_SERIALIZERS, true);
 
-    public static final Registry<ConduitType<?, ?>> CONDUIT_TYPE = new RegistryBuilder<>(Keys.CONDUIT_TYPE).sync(true)
-            .create();
+    public static final Registry<ConduitType<?, ?>> CONDUIT_TYPE = Services.REGISTRIES.createRegistry(Keys.CONDUIT_TYPE, true);
 
     @Deprecated(since = "8.0.0")
-    public static final Registry<ConduitDataType<?>> CONDUIT_DATA_TYPE = new RegistryBuilder<>(Keys.CONDUIT_DATA_TYPE)
-            .sync(true)
-            .create();
+    public static final Registry<ConduitDataType<?>> CONDUIT_DATA_TYPE = Services.REGISTRIES.createRegistry(Keys.CONDUIT_DATA_TYPE, true);
 
-    public static final Registry<NodeDataType<?>> CONDUIT_NODE_DATA_TYPE = new RegistryBuilder<>(
-            Keys.CONDUIT_NODE_DATA_TYPE).sync(true).create();
+    public static final Registry<NodeDataType<?>> CONDUIT_NODE_DATA_TYPE = Services.REGISTRIES.createRegistry(Keys.CONDUIT_NODE_DATA_TYPE, true);
 
-    public static final Registry<ConnectionConfigType<?>> CONDUIT_CONNECTION_CONFIG_TYPE = new RegistryBuilder<>(
-            Keys.CONDUIT_CONNECTION_CONFIG_TYPE).sync(true).create();
+    public static final Registry<ConnectionConfigType<?>> CONDUIT_CONNECTION_CONFIG_TYPE = Services.REGISTRIES.createRegistry(Keys.CONDUIT_CONNECTION_CONFIG_TYPE, true);
 
-    public static final Registry<ConduitNetworkContextType<?>> CONDUIT_NETWORK_CONTEXT_TYPE = new RegistryBuilder<>(
-            Keys.CONDUIT_NETWORK_CONTEXT_TYPE).sync(true).create();
+    public static final Registry<ConduitNetworkContextType<?>> CONDUIT_NETWORK_CONTEXT_TYPE = Services.REGISTRIES.createRegistry(Keys.CONDUIT_NETWORK_CONTEXT_TYPE, true);
 
     public static class Keys {
         public static final ResourceKey<Registry<TravelTargetType<?>>> TRAVEL_TARGET_TYPES = createKey("travel_target_types");

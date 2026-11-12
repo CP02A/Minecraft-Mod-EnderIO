@@ -1,5 +1,9 @@
 package com.enderio.enderio.tests.conduits.network.pathing;
 
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.connection.ConnectionStatus;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfig;
@@ -13,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -132,7 +135,22 @@ public class FakeConduitNode implements ConduitNode {
     }
 
     @Override
-    public @Nullable <T, C> T getCapability(BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context) {
+    public @Nullable <T, C> T getCapability(BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context) {
+        throw new UnsupportedOperationException("Not needed for pathfinding tests");
+    }
+
+    @Override
+    public @Nullable IItemHandler getItems(Direction neighborSide) {
+        throw new UnsupportedOperationException("Not needed for pathfinding tests");
+    }
+
+    @Override
+    public @Nullable IFluidHandler getFluids(Direction neighborSide) {
+        throw new UnsupportedOperationException("Not needed for pathfinding tests");
+    }
+
+    @Override
+    public @Nullable IEnergyStorage getEnergy(Direction neighborSide) {
         throw new UnsupportedOperationException("Not needed for pathfinding tests");
     }
 

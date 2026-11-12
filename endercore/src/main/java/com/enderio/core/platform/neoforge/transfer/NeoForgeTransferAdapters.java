@@ -29,8 +29,8 @@ import java.util.function.Supplier;
  * <p>
  * This is the only place Ender IO code talks to the loader's transfer API directly. Shared code reaches it through
  * {@link com.enderio.core.platform.Services#TRANSFER}; a Fabric port adds an equivalent class targeting Fabric's
- * {@code Storage} API. Moved here from {@code com.enderio.core.common.transfer.TransferAdapters}, which remains as a
- * deprecated facade for code that still uses NeoForge capabilities directly.
+ * {@code Storage} API. Moved here from {@code com.enderio.core.common.transfer.TransferAdapters} (removed once Ender IO's
+ * conduits moved to platform lookups).
  * <p>
  * Ender IO handlers apply changes immediately and are rolled back from a snapshot if the transaction is aborted.
  * Change callbacks on the handler therefore also fire for transfers that are later rolled back.

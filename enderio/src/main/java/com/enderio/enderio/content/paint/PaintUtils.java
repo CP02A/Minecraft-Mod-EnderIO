@@ -44,7 +44,7 @@ public class PaintUtils {
                 .orElse(SoundType.WOOD.getPlaceSound()));
         }
         if (state.getBlock() instanceof PaintedBlock paintedBlock) {
-            return Optional.of(paintedBlock.getSoundType(state, level, pos, player).getPlaceSound());
+            return Optional.of(paintedBlock.getPaintState(level, pos).getSoundType(level, pos, player).getPlaceSound());
         } else {
             return Optional.empty();
         }

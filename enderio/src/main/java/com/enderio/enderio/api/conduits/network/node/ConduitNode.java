@@ -13,8 +13,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
+import com.enderio.core.platform.BlockLookup;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -109,16 +112,37 @@ public interface ConduitNode extends ConduitCapabilityAccessor, ConnectionReader
      * @throws IllegalStateException if this node is not loaded
      */
     @Override
-    @Nullable <T, C> T getCapability(BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context);
+    @Nullable <T, C> T getCapability(BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context);
 
     /**
      * @throws IllegalStateException if this node is not loaded
      */
     @Override
     @Nullable
-    default <T> T getSidedCapability(BlockCapability<T, Direction> capability, Direction neighborSide) {
-        return ConduitCapabilityAccessor.super.getSidedCapability(capability, neighborSide);
+    default <T> T getSidedCapability(BlockLookup<T, @Nullable Direction> lookup, Direction neighborSide) {
+        return ConduitCapabilityAccessor.super.getSidedCapability(lookup, neighborSide);
     }
+
+    /**
+     * @throws IllegalStateException if this node is not loaded
+     */
+    @Override
+    @Nullable
+    IItemHandler getItems(Direction neighborSide);
+
+    /**
+     * @throws IllegalStateException if this node is not loaded
+     */
+    @Override
+    @Nullable
+    IFluidHandler getFluids(Direction neighborSide);
+
+    /**
+     * @throws IllegalStateException if this node is not loaded
+     */
+    @Override
+    @Nullable
+    IEnergyStorage getEnergy(Direction neighborSide);
 
     /**
      * @param signalColor the redstone conduit signal color to check for, or null for in-world signal only.

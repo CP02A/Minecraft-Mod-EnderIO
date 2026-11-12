@@ -1,5 +1,9 @@
 package com.enderio.enderio.tests.conduits.network;
 
+import com.enderio.core.common.transfer.IEnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.IItemHandler;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.connection.ConnectionStatus;
 import com.enderio.enderio.api.conduits.connection.config.ConnectionConfig;
@@ -10,7 +14,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import com.enderio.core.common.transfer.IItemHandlerModifiable;
 import com.enderio.core.common.transfer.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
@@ -51,7 +54,22 @@ public class FakeConduitNodeAttachment implements IConduitNodeAttachment {
     }
 
     @Override
-    public @Nullable <T, C> T getCapability(Holder<Conduit<?, ?>> conduit, BlockCapability<T, C> capability, Direction neighborSide, @Nullable C context) {
+    public @Nullable <T, C> T getCapability(Holder<Conduit<?, ?>> conduit, BlockLookup<T, C> lookup, Direction neighborSide, @Nullable C context) {
+        return null;
+    }
+
+    @Override
+    public @Nullable IItemHandler getItems(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
+        return null;
+    }
+
+    @Override
+    public @Nullable IFluidHandler getFluids(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
+        return null;
+    }
+
+    @Override
+    public @Nullable IEnergyStorage getEnergy(Holder<Conduit<?, ?>> conduit, Direction neighborSide) {
         return null;
     }
 

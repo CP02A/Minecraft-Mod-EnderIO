@@ -84,7 +84,7 @@ public class VATCategory extends MachineRecipeCategory<RecipeHolder<FermentingRe
     }
 
     public static double getModifier(ItemStack stack, TagKey<Item> reagent) {
-        var map = stack.typeHolder().getData(VatReagent.DATA_MAP);
+        var map = VatReagent.DATA_MAP.get(stack.typeHolder());
         if (map != null) {
             return map.getOrDefault(reagent, 1D);
         }

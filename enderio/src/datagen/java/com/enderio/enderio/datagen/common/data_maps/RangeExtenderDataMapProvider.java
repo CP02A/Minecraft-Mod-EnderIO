@@ -1,5 +1,6 @@
 package com.enderio.enderio.datagen.common.data_maps;
 
+import com.enderio.core.platform.neoforge.NeoForgePlatformDataMaps;
 import com.enderio.enderio.foundation.datamap.RangeExtender;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIOBlocks;
@@ -29,7 +30,7 @@ public class RangeExtenderDataMapProvider extends DataMapProvider {
         addData(EIOTags.Blocks.RANGE_EXTENDER, EIOBlocks.WIRELESS_CHARGER_ANTENNA.get(), 16);
         addData(EIOTags.Blocks.RANGE_EXTENDER, EIOBlocks.WIRELESS_CHARGER_ANTENNA_ADVANCED.get(), 32);
 
-        var builder = builder(RangeExtender.DATA_MAP);
+        var builder = builder(NeoForgePlatformDataMaps.type(RangeExtender.DATA_MAP));
         data.forEach((block, map) -> {
             builder.add(block.builtInRegistryHolder(), map, false);
         });
