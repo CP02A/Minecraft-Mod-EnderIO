@@ -9,6 +9,11 @@ exposes NeoForge types (capabilities, the event bus, NeoForge's transfer interfa
 types from endercore (`com.enderio.core.platform`) instead. On NeoForge these map onto the same NeoForge objects as
 before (same ids), so other mods that only talk to Ender IO through NeoForge capabilities see no difference.
 
+> **Decision (2026-11-12):** these API breaks are accepted for the 26.3 release, without compatibility layers
+> for the old NeoForge-style signatures. Revisit if addon authors ask for it. The cheapest option would be deprecated
+> `BlockCapability` overloads and still posting the old events on the NeoForge mod bus, NeoForge only, about one
+> agent session.
+
 Quick list:
 
 | Area | Change |
