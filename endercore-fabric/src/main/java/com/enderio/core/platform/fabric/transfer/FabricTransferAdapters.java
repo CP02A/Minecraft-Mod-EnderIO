@@ -40,7 +40,7 @@ import java.util.function.Supplier;
  *     {@link #journalFor}).</li>
  *     <li>Wrapping one of our own adapters outside a transaction talks to the Ender IO handler directly.</li>
  *     <li>Fluids: 1 mB = 81 droplets. Ender IO handlers work in whole millibuckets, so requests are rounded down to
- *     whole millibuckets (at most 80 droplets per operation are left behind).</li>
+ *     whole millibuckets and only whole millibuckets are moved (a partial millibucket stays where it is).</li>
  * </ul>
  */
 public final class FabricTransferAdapters {
@@ -620,26 +620,9 @@ public final class FabricTransferAdapters {
                 return adapter.view.fill(resource, action);
             }
 
-            long simulated;
-            try (Transaction transaction = openTransaction()) {
-                simulated = storage.insert(variant(resource), toDroplets(resource.getAmount()), transaction);
-            }
-
-            // Only whole millibuckets are moved, so a storage that would accept a partial millibucket loses nothing.
-            int mb = toMillibuckets(simulated);
-            return action.execute() ? fillExact(resource, mb) : mb;
-        }
-
-        private int fillExact(FluidStack resource, int mb) {
-            if (mb <= 0) {
-                return 0;
-            }
-
-            try (Transaction transaction = openTransaction()) {
-                long filled = storage.insert(variant(resource), toDroplets(mb), transaction);
-                transaction.commit();
-                return toMillibuckets(filled);
-            }
+            return toMillibuckets(moveWholeMillibuckets(
+                (droplets, transaction) -> storage.insert(variant(resource), droplets, transaction),
+                toDroplets(resource.getAmount()), action.execute()));
         }
 
         @Override
@@ -675,14 +658,55 @@ public final class FabricTransferAdapters {
         }
 
         private FluidStack drain(FluidVariant resource, int mb, FluidAction action) {
+            long drained = moveWholeMillibuckets(
+                (droplets, transaction) -> storage.extract(resource, droplets, transaction), toDroplets(mb),
+                action.execute());
+            return stack(resource, drained);
+        }
+
+        /**
+         * Ender IO handlers only see whole millibuckets, so only whole millibuckets may move: a storage holding or
+         * accepting a partial millibucket would otherwise lose (drain) or gain (fill) up to 80 droplets per operation.
+         * Tries {@code maxDroplets}, and if the storage moves a partial millibucket, retries with the whole
+         * millibuckets it moved.
+         *
+         * @return the droplets moved (committed if {@code execute}), always a multiple of {@link #DROPLETS_PER_MB}.
+         */
+        private static long moveWholeMillibuckets(DropletTransfer transfer, long maxDroplets, boolean execute) {
+            long whole;
             try (Transaction transaction = openTransaction()) {
-                long drained = storage.extract(resource, toDroplets(mb), transaction);
-                if (action.execute()) {
+                long moved = transfer.move(maxDroplets, transaction);
+                whole = moved - moved % DROPLETS_PER_MB;
+                if (moved == whole) {
+                    if (execute && moved > 0) {
+                        transaction.commit();
+                    }
+
+                    return moved;
+                }
+            }
+
+            if (whole <= 0) {
+                return 0;
+            }
+
+            try (Transaction transaction = openTransaction()) {
+                long moved = transfer.move(whole, transaction);
+                if (moved != whole) {
+                    return 0;
+                }
+
+                if (execute) {
                     transaction.commit();
                 }
 
-                return stack(resource, drained);
+                return moved;
             }
+        }
+
+        @FunctionalInterface
+        private interface DropletTransfer {
+            long move(long maxDroplets, TransactionContext transaction);
         }
     }
 
