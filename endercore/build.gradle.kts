@@ -24,7 +24,7 @@ tasks.named<CheckJarPackagesTask>("checkJarPackages") {
 // Guards endercore's shared sources (everything but com.enderio.core.platform.neoforge, which becomes the NeoForge
 // project in plan phase 4): fails on NeoForge references outside the shim allow-list, and on shared code importing
 // the NeoForge platform implementations, unless the reference is listed in shared-sources-baseline.txt.
-// Not part of `check` yet: wire it in (`tasks.check { dependsOn(checkSharedSources) }`) once the baseline is empty.
+// Part of `check` since the baseline became empty; keep it empty (fix new references instead of listing them).
 val sharedSourcesBaseline = layout.projectDirectory.file("shared-sources-baseline.txt")
 
 val checkSharedNeoForgeReferences = tasks.register<RewriteShimImportsTask>("checkSharedNeoForgeReferences") {
@@ -59,6 +59,10 @@ val checkSharedSources = tasks.register("checkSharedSources") {
     group = "verification"
     description = "Checks that endercore shared code only uses shim-allow-listed NeoForge APIs and platform services."
     dependsOn(checkSharedNeoForgeReferences, checkSharedLoaderImports)
+}
+
+tasks.named("check") {
+    dependsOn(checkSharedSources)
 }
 
 neoForge {

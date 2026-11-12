@@ -67,12 +67,14 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -289,6 +291,35 @@ public interface PlatformClient {
      * Item tooltip lines are being built; add or change {@code lines}.
      */
     void onItemTooltip(ItemTooltipCallback callback);
+
+    // endregion
+
+    // region Screens and fluid appearance (endercore client helpers)
+
+    /**
+     * Opens {@code screen} on top of the current one without closing it (the current screen stays visible below and
+     * gets no {@code removed()} call), e.g. for a popup. NeoForge {@code Gui#pushScreenLayer}; Fabric: an endercore
+     * mixin into {@code Gui} with the same semantics.
+     */
+    void pushScreenLayer(Screen screen);
+
+    /**
+     * Closes the top screen layer and returns to the one below, or closes the screen if there is no layer below
+     * (NeoForge {@code Gui#popScreenLayer}).
+     */
+    void popScreenLayer();
+
+    /**
+     * The raw tint colour of {@code fluid} from its fluid model (may lack alpha), or empty if the model is untinted.
+     * NeoForge: the model's {@code FluidTintSource#color(FluidState)}; Fabric: the vanilla {@code BlockTintSource}
+     * of the model, applied to the fluid's legacy block state.
+     */
+    OptionalInt fluidTint(Fluid fluid);
+
+    /**
+     * Like {@link #fluidTint(Fluid)} for a (non-empty) stack (NeoForge {@code FluidTintSource#colorAsStack}).
+     */
+    OptionalInt fluidTint(FluidStack stack);
 
     // endregion
 

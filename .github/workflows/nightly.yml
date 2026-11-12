@@ -26,10 +26,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
-          java-version: 21
+          java-version: 25
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v6
@@ -40,6 +40,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: nightly-build
+          # NeoForge only. Add the Fabric jar (enderio-fabric/build/libs) once that project publishes one; with two
+          # paths the zip keeps the folder structure (enderio/build/libs/...) instead of the bare jars.
           path: |
             enderio/build/libs/*.jar
 

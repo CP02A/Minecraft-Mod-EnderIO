@@ -1,0 +1,6 @@
+# Known loader references in enderio's shared sources (src/main/java outside com.enderio.enderio.platform.neoforge).
+# Used by :enderio:checkSharedSources (part of check). Format: <path relative to src/main/java>: <referenced name>
+# Remove an entry when the reference is gone (stale entries are only warned about); never add one without a reason
+# (docs/fabric-port-plan.md, section 10.3).
+
+# Empty: :enderio:shimReport is 0 since the pass 3 + client pass merge. Fix new references instead of listing them.

@@ -98,12 +98,14 @@ import net.neoforged.neoforge.client.model.standalone.UnbakedStandaloneModel;
 import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -225,7 +227,7 @@ public final class NeoForgePlatformClient implements PlatformClient {
 
     @Override
     public void registerItemDecorator(Supplier<? extends ItemLike> item, ItemDecorator decorator) {
-        IItemDecorator adapted = decorator instanceof IItemDecorator neoForgeDecorator ? neoForgeDecorator : decorator::render;
+        IItemDecorator adapted = decorator::render;
         ITEM_DECORATORS.add(event -> event.register(item.get(), adapted));
     }
 
@@ -431,6 +433,36 @@ public final class NeoForgePlatformClient implements PlatformClient {
     public void onItemTooltip(ItemTooltipCallback callback) {
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class,
             event -> callback.onTooltip(event.getItemStack(), event.getContext(), event.getEntity(), event.getToolTip()));
+    }
+
+    // endregion
+
+    // region Screens and fluid appearance
+
+    @Override
+    public void pushScreenLayer(Screen screen) {
+        Minecraft.getInstance().gui.pushScreenLayer(screen);
+    }
+
+    @Override
+    public void popScreenLayer() {
+        Minecraft.getInstance().gui.popScreenLayer();
+    }
+
+    @Override
+    public OptionalInt fluidTint(Fluid fluid) {
+        var tintSource = fluidModel(fluid).fluidTintSource();
+        return tintSource != null ? OptionalInt.of(tintSource.color(fluid.defaultFluidState())) : OptionalInt.empty();
+    }
+
+    @Override
+    public OptionalInt fluidTint(FluidStack stack) {
+        var tintSource = fluidModel(stack.getFluid()).fluidTintSource();
+        return tintSource != null ? OptionalInt.of(tintSource.colorAsStack(stack)) : OptionalInt.empty();
+    }
+
+    private static net.minecraft.client.renderer.block.FluidModel fluidModel(Fluid fluid) {
+        return Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
     }
 
     // endregion

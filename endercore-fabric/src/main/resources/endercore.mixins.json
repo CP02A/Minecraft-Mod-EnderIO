@@ -4,13 +4,22 @@
   "package": "com.enderio.core.platform.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "IngredientCodecMixin",
     "MenuTypeAccessor",
     "PlayerTickMixin",
     "RecipeManagerMixin"
   ],
   "client": [
+    "client.AbstractContainerScreenMixin",
+    "client.AvatarRendererMixin",
+    "client.BlockStateModelLoaderMixin",
     "client.ClientPacketListenerMixin",
-    "client.LevelChunkMixin"
+    "client.GuiScreenLayersMixin",
+    "client.LevelChunkMixin",
+    "client.LocalPlayerMixin",
+    "client.MouseHandlerMixin",
+    "client.SkullBlockRendererAccessor",
+    "client.SkullBlockRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -10,7 +10,8 @@ import net.minecraft.world.level.material.FluidState;
  * Extra behaviour for a fluid registered with
  * {@link com.enderio.core.common.registries.FluidDeferredRegister FluidDeferredRegister}, without subclassing a
  * loader's fluid class. Each platform's source and flowing fluids call these hooks (same names as vanilla's
- * {@code Fluid} methods). Replaces {@code Builder#customFluid(BaseFlowingFluid...)}.
+ * {@code Fluid} methods). Replaced NeoForge-only {@code BaseFlowingFluid} subclasses (the removed
+ * {@code Builder#customFluid}).
  */
 public interface FluidBehaviour {
 

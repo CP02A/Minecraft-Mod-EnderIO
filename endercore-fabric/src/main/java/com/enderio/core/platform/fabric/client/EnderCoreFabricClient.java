@@ -56,7 +56,12 @@ public final class EnderCoreFabricClient implements ClientModInitializer {
             ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
                 for (String target : List.of("net.minecraft.client.multiplayer.ClientPacketListener",
                     "net.minecraft.world.level.chunk.LevelChunk", "net.minecraft.world.item.crafting.RecipeManager",
-                    "net.minecraft.world.entity.player.Player")) {
+                    "net.minecraft.world.entity.player.Player", "net.minecraft.client.gui.Gui",
+                    "net.minecraft.client.MouseHandler", "net.minecraft.client.player.LocalPlayer",
+                    "net.minecraft.client.renderer.entity.player.AvatarRenderer",
+                    "net.minecraft.client.renderer.blockentity.SkullBlockRenderer",
+                    "net.minecraft.client.gui.screens.inventory.AbstractContainerScreen",
+                    "net.minecraft.client.resources.model.BlockStateModelLoader")) {
                     try {
                         Class.forName(target, false, EnderCoreFabricClient.class.getClassLoader());
                     } catch (ClassNotFoundException e) {

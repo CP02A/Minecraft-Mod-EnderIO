@@ -17,20 +17,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
+import com.enderio.core.common.recipes.EnderIngredient;
+import com.enderio.core.common.recipes.EnderIngredientType;
+import com.enderio.enderio.api.EnderIOAPI;
 
 import com.google.common.base.Suppliers;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-public class EmptySoulBindableIngredient implements ICustomIngredient {
+public class EmptySoulBindableIngredient implements EnderIngredient {
 
     public static final MapCodec<EmptySoulBindableIngredient> CODEC = RecordCodecBuilder
             .mapCodec(inst -> inst.group(BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(i -> i.item))
                     .apply(inst, EmptySoulBindableIngredient::new));
 
-    public static final IngredientType<EmptySoulBindableIngredient> TYPE = new IngredientType<>(CODEC);
+    public static final EnderIngredientType<EmptySoulBindableIngredient> TYPE = EnderIngredientType.of(EnderIOAPI.rl("empty_soul_storage"), CODEC);
 
     private final Item item;
     // Built on first use: ingredients are decoded with recipes, before item components are bound.
@@ -94,7 +95,7 @@ public class EmptySoulBindableIngredient implements ICustomIngredient {
     }
 
     @Override
-    public IngredientType<?> getType() {
+    public EnderIngredientType<?> type() {
         return TYPE;
     }
 }

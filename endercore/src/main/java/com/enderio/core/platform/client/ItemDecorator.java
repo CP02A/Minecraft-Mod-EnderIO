@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * {@link PlatformClient#registerItemDecorator}.
  * <p>
  * NeoForge: an {@code IItemDecorator}. Fabric: an Ender IO mixin into the item decoration rendering.
- * Same signature as NeoForge's {@code IItemDecorator#render}, so one class can implement both while code migrates.
+ * Same signature as NeoForge's {@code IItemDecorator#render}.
  */
 @FunctionalInterface
 public interface ItemDecorator {

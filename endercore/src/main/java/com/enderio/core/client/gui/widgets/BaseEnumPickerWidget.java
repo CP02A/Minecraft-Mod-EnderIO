@@ -3,6 +3,7 @@ package com.enderio.core.client.gui.widgets;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderScreen;
+import com.enderio.core.platform.client.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.ChatFormatting;
@@ -144,7 +145,7 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
             if (shouldAdvanceOnPress) {
                 selectNext(mouseButton != InputConstants.MOUSE_BUTTON_RIGHT);
             }
-            Minecraft.getInstance().gui.pushScreenLayer(selection);
+            ClientServices.CLIENT.pushScreenLayer(selection);
         }
     }
 
@@ -251,7 +252,7 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
             if (!(parentWidget.expandTopLeft.x() <= mouseX && parentWidget.expandBottomRight.x() >= mouseX
                     && parentWidget.expandTopLeft.y() <= mouseY && parentWidget.expandBottomRight.y() >= mouseY
                     || parentWidget.isMouseOver(mouseX, mouseY))) {
-                Minecraft.getInstance().gui.popScreenLayer();
+                ClientServices.CLIENT.popScreenLayer();
             }
 
             return super.mouseClicked(event, doubleClick);
@@ -266,12 +267,12 @@ public abstract class BaseEnumPickerWidget<T extends Enum<T>> extends EnderButto
         public void onClose() {
             super.onClose();
             // Close the underlying GUI as well, player pressing escape likely wants to close the screen, not the popout
-            minecraft.gui.popScreenLayer();
+            ClientServices.CLIENT.popScreenLayer();
         }
 
         @Override
         public void resize(int width, int height) {
-            minecraft.gui.popScreenLayer();
+            ClientServices.CLIENT.popScreenLayer();
             var screen = minecraft.gui.screen();
             if (screen != null) {
                 screen.resize(width, height);

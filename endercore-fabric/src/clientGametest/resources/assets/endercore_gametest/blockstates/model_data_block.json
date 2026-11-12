@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "type": "endercore_gametest:model_data_test" }
+  }
+}

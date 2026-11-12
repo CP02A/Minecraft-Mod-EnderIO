@@ -98,7 +98,7 @@ public final class EnderIO {
         EIOEntities.register(registrar);
         EIOAttachments.register(registrar);
         EIOCriterions.register(registrar);
-        EIOIngredientTypes.register(registrar);
+        EIOIngredientTypes.register();
         EIOConduitTypes.register(registrar);
         EIOTravelTargets.register(registrar);
         EIOSounds.register(registrar);

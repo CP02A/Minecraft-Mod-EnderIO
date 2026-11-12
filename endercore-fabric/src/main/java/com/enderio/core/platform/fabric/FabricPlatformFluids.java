@@ -100,16 +100,5 @@ public final class FabricPlatformFluids implements PlatformFluids {
         public List<DeferredRegister<?>> registers() {
             return List.of();
         }
-
-        @Override
-        public Object nativeFluidProperties(FluidDefinition fluid) {
-            throw new UnsupportedOperationException("Builder#customFluid (NeoForge BaseFlowingFluid) is not supported"
-                + " on Fabric; use Builder#behaviour for " + fluid.id());
-        }
-
-        @Override
-        public @Nullable Object nativeFluidType(FluidDefinition fluid) {
-            return null;
-        }
     }
 }

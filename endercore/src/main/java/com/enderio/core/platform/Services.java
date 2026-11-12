@@ -29,6 +29,7 @@ public final class Services {
     public static final PlatformGameplay GAMEPLAY = load(PlatformGameplay.class);
     public static final PlatformRegistries REGISTRIES = load(PlatformRegistries.class);
     public static final PlatformFluids FLUIDS = load(PlatformFluids.class);
+    public static final PlatformIngredients INGREDIENTS = load(PlatformIngredients.class);
 
     private Services() {
     }

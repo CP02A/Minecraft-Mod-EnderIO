@@ -20,11 +20,14 @@ jobs:
     name: Report Test Results
     runs-on: ubuntu-latest
     steps:
+      # One check run per job artifact: test-results-build, test-results-gametests-<variant>,
+      # test-results-gametests-fabric, test-results-client.
       - name: Report Test Results
         uses: dorny/test-reporter@v3
         with:
-          artifact: test-results
-          name: Test Results
+          artifact: /test-results-(.*)/
+          name: Test Results ($1)
           path: '**/*.xml'
           reporter: java-junit
           fail-on-error: false
+          fail-on-empty: false

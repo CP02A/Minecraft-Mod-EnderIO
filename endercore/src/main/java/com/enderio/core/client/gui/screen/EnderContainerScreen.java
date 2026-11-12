@@ -22,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -69,7 +68,7 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
      * @param id The button ID that was pressed.
      */
     protected void handleButtonPress(int id) {
-        Objects.requireNonNull(this.getMinecraft().gameMode).handleInventoryButtonClick(getMenu().containerId, id);
+        Objects.requireNonNull(this.minecraft.gameMode).handleInventoryButtonClick(getMenu().containerId, id);
     }
 
     protected void centerAlignTitleLabelX() {
@@ -135,11 +134,13 @@ public abstract class EnderContainerScreen<T extends AbstractContainerMenu> exte
         return false;
     }
 
-    @Override
-    protected void renderSlotContents(GuiGraphicsExtractor guiGraphics, ItemStack itemstack, Slot slot,
-            @Nullable String countString) {
-        super.renderSlotContents(guiGraphics, itemstack, slot, countString);
-
+    /**
+     * Draws the foreground sprite of a {@link SlotWithOverlay} right after the slot's contents (item and decorations).
+     * Called by the loader glue, as vanilla has no hook there: NeoForge at the end of
+     * {@code AbstractContainerScreen#renderSlotContents} (so a subclass override that calls {@code super} several
+     * times or not at all draws it as often), Fabric after the item decorations in {@code extractSlot}.
+     */
+    public void extractSlotOverlay(GuiGraphicsExtractor guiGraphics, Slot slot) {
         if (slot instanceof SlotWithOverlay slotWithOverlay) {
             if (slotWithOverlay.getForegroundSprite() != null) {
                 guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, slotWithOverlay.getForegroundSprite(), slot.x, slot.y, 16, 16);

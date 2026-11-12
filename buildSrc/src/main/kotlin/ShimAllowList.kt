@@ -43,16 +43,9 @@ object ShimAllowList {
      * shared code must not use them, which `checkSharedSources` enforces on the NeoForge side. Delete an entry together
      * with its baseline entries.
      */
-    val FABRIC_COMPILE_STUBS = listOf(
-        // EnergyBarDecorator/FluidBarDecorator still implement it; Fabric registers them as ItemDecorators.
-        "net.neoforged.neoforge.client.IItemDecorator",
-        // FluidDeferredRegister#register(IEventBus), Builder#customFluid, FluidDeferredHolders#type(),
-        // FluidModelRegistration.register(RegisterFluidModelsEvent, ...): deprecated fluid bridges (plan phase 3c).
-        "net.neoforged.bus.api.IEventBus",
-        "net.neoforged.neoforge.fluids.BaseFlowingFluid",
-        "net.neoforged.neoforge.fluids.FluidType",
-        "net.neoforged.neoforge.client.event.RegisterFluidModelsEvent",
-    )
+    // Empty since the last deprecated client bridges (IItemDecorator on the bar decorators, the
+    // RegisterFluidModelsEvent overload of FluidModelRegistration) were removed; src/stubs/java is gone with them.
+    val FABRIC_COMPILE_STUBS = emptyList<String>()
 
     /** Fabric only: NeoForge platform classes that deprecated shared bridges import, mapped to Fabric stubs. */
     const val NEOFORGE_PLATFORM_PREFIX = "com.enderio.core.platform.neoforge"
