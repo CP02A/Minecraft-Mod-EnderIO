@@ -33,4 +33,28 @@ object ShimAllowList {
         "net.neoforged.neoforge.common.ModConfigSpec",
         "net.neoforged.fml.config",
     )
+
+    /**
+     * Fabric only: names that are rewritten to [SHIM_PREFIX] like [SHIMMED], but whose shim classes are **compile
+     * stubs** that throw when used. They exist only so endercore's deprecated NeoForge bridges (listed in
+     * `endercore/shared-sources-baseline.txt`) compile unchanged on Fabric. They are not part of the shim allow-list:
+     * shared code must not use them, which `checkSharedSources` enforces on the NeoForge side. Delete an entry together
+     * with its baseline entries.
+     */
+    val FABRIC_COMPILE_STUBS = listOf(
+        // EnderBlockEntity#getSelfCapability/getNeighbouringCapability, BlockEntityTypeDeferredRegister.Builder#capability
+        "net.neoforged.neoforge.capabilities.BlockCapability",
+        "net.neoforged.neoforge.capabilities.BlockCapabilityCache",
+        "net.neoforged.neoforge.capabilities.ICapabilityProvider",
+        // EnergyBarDecorator/FluidBarDecorator still implement it; Fabric registers them as ItemDecorators.
+        "net.neoforged.neoforge.client.IItemDecorator",
+    )
+
+    /** Fabric only: NeoForge platform classes that deprecated shared bridges import, mapped to Fabric stubs. */
+    const val NEOFORGE_PLATFORM_PREFIX = "com.enderio.core.platform.neoforge"
+    const val FABRIC_LEGACY_PREFIX = "com.enderio.core.platform.fabric.legacy"
+    val FABRIC_LEGACY_STUBS = listOf(
+        // BlockEntityTypeDeferredRegister.LegacyCapability
+        "com.enderio.core.platform.neoforge.NeoForgeCapabilityBridge",
+    )
 }

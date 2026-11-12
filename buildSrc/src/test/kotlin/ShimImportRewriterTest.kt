@@ -168,6 +168,11 @@ class ShimImportRewriterTest {
         assertFalse(File(dir, "out/a/b/B.java").exists())
         assertTrue(File(dir, "report.txt").readText().contains("unshimmed net.neoforged references: 1 in 1 of 2 files"))
 
+        // Excluded files are skipped entirely.
+        task.excludedFiles.add("a/b/B.java")
+        task.rewrite()
+        assertTrue(File(dir, "report.txt").readText().contains("unshimmed net.neoforged references: 0 in 0 of 1 files"))
+
         // Excluded packages are skipped entirely.
         task.excludedPackages.add("a.b")
         task.rewrite()

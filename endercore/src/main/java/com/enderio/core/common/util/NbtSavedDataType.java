@@ -34,10 +34,11 @@ public final class NbtSavedDataType {
     }
 
     public static <T extends SavedData> SavedDataType<T> create(Identifier id, Supplier<T> constructor, Loader<T> loader, Saver<T> saver) {
-        return new SavedDataType<>(id, level -> constructor.get(), level -> {
-            HolderLookup.Provider registries = registries(level);
-            return CompoundTag.CODEC.xmap(tag -> loader.load(tag, registries), data -> saver.save(data, new CompoundTag(), registries));
-        });
+        // Vanilla constructor (no data fixer): the registries come from the running server, as for global data
+        // before. NeoForge's level-aware constructor is not available on other loaders.
+        return new SavedDataType<>(id, constructor, CompoundTag.CODEC.xmap(
+            tag -> loader.load(tag, registries(null)),
+            data -> saver.save(data, new CompoundTag(), registries(null))), null);
     }
 
     private static HolderLookup.Provider registries(@Nullable ServerLevel level) {

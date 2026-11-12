@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "endercore",
+  "version": "${version}",
+  "name": "EnderCore",
+  "description": "Ender Core is the library mod backing Ender IO (Fabric build).",
+  "authors": [
+    "Team Ender IO"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Team-EnderIO/EnderIO",
+    "sources": "https://github.com/Team-EnderIO/EnderIO",
+    "issues": "https://github.com/Team-EnderIO/EnderIO/issues"
+  },
+  "license": "Unlicense",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.enderio.core.platform.fabric.EnderCoreFabric"
+    ],
+    "client": [
+      "com.enderio.core.platform.fabric.client.EnderCoreFabricClient"
+    ],
+    "server": [
+      "com.enderio.core.platform.fabric.EnderCoreFabricServer"
+    ]
+  },
+  "mixins": [
+    "endercore.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "forgeconfigapiport": ">=${forge_config_api_port_version}",
+    "team_reborn_energy": ">=${team_reborn_energy_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25"
+  },
+  "breaks": {
+    "connector": "*"
+  },
+  "custom": {
+    "loom:injected_interfaces": {
+      "net/minecraft/world/item/crafting/RecipeManager": [
+        "com/enderio/core/platform/fabric/injected/RecipeManagerExtension"
+      ]
+    }
+  }
+}

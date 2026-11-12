@@ -2,11 +2,27 @@ pluginManagement {
     plugins {
         id("net.neoforged.moddev") version "2.0.148"
         id("net.neoforged.moddev.repositories") version "2.0.148"
+        // Fabric port (docs/fabric-port-plan.md). 26.x is unobfuscated: the non-remapping Loom plugin.
+        // 1.19.4 (latest stable): 1.20.0-alpha.x needs Gradle 9.9.
+        id("net.fabricmc.fabric-loom") version "1.19.4"
+        id("net.fabricmc.fabric-loom-repositories") version "1.19.4"
     }
 
     repositories {
         gradlePluginPortal()
         mavenCentral()
+
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "Fabric"
+                    url = uri("https://maven.fabricmc.net")
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("net.fabricmc")
+            }
+        }
 
         maven {
             url = uri("https://maven.parchmentmc.org")
@@ -32,6 +48,8 @@ rootProject.name = "EnderIO"
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "0.5.0"
     id("net.neoforged.moddev.repositories")
+    // Loom's repositories (Mojang, Fabric, Loom's local caches) must be declared here: projects may not add their own.
+    id("net.fabricmc.fabric-loom-repositories")
 }
 
 dependencyResolutionManagement {
@@ -128,6 +146,23 @@ dependencyResolutionManagement {
             }
         }
 
+        maven {
+            name = "Fabric"
+            url = uri("https://maven.fabricmc.net")
+            content {
+                includeGroupAndSubgroups("net.fabricmc")
+                includeGroup("teamreborn")
+            }
+        }
+
+        maven {
+            name = "Fuzs Mod Resources (Forge Config API Port)"
+            url = uri("https://raw.githubusercontent.com/Fuzss/modresources/main/maven/")
+            content {
+                includeGroup("fuzs.forgeconfigapiport")
+            }
+        }
+
         mavenLocal() {
             content {
                 includeGroup("com.enderio")
@@ -140,3 +175,5 @@ dependencyResolutionManagement {
 include("endercore")
 include("enderio")
 include("enderio-modded-conduits")
+// Fabric build of endercore: shared sources rewritten to the shim (docs/fabric-port-plan.md, phase 5).
+include("endercore-fabric")

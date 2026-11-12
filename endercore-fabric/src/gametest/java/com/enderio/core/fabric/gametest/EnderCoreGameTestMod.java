@@ -1,0 +1,216 @@
+package com.enderio.core.fabric.gametest;
+
+import com.enderio.core.common.registries.BlockEntityTypeDeferredRegister;
+import com.enderio.core.common.transfer.EnergyStorage;
+import com.enderio.core.common.transfer.IFluidHandler;
+import com.enderio.core.common.transfer.ItemStackHandler;
+import com.enderio.core.common.transfer.StateSnapshotter;
+import com.enderio.core.platform.Exposed;
+import com.enderio.core.platform.Services;
+import com.enderio.core.shim.neoforged.neoforge.fluids.FluidStack;
+import com.enderio.core.shim.neoforged.neoforge.fluids.SimpleFluidContent;
+import com.enderio.core.shim.neoforged.neoforge.registries.DeferredBlock;
+import com.enderio.core.shim.neoforged.neoforge.registries.DeferredHolder;
+import com.enderio.core.shim.neoforged.neoforge.registries.DeferredItem;
+import com.enderio.core.shim.neoforged.neoforge.registries.DeferredRegister;
+import com.mojang.serialization.Codec;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import org.jetbrains.annotations.Nullable;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
+
+import java.util.List;
+
+/**
+ * Test content for the Fabric game tests, registered through endercore's shared registration helpers and the shim
+ * (so the tests also cover {@code DeferredRegister}, {@code BlockEntityTypeDeferredRegister} and the deferred platform
+ * exposure registration):
+ * <ul>
+ *     <li>{@link #MACHINE}: a block entity with Ender IO handlers (2 item slots, 10 000 energy, a 4 000 mB tank),
+ *     exposed with {@code exposeItems/exposeFluids/exposeEnergy}.</li>
+ *     <li>{@link #TR_BUFFER}: a block entity exposing a plain Team Reborn Energy storage, for the reverse direction.</li>
+ *     <li>{@link #BATTERY}/{@link #CANISTER}: items with energy / a fluid tank in data components
+ *     ({@code exposeItemEnergy}, {@code exposeItemFluids}).</li>
+ * </ul>
+ */
+public final class EnderCoreGameTestMod implements ModInitializer {
+    public static final String MOD_ID = "endercore_gametest";
+
+    private static final DeferredRegister.DataComponents COMPONENTS =
+        DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final BlockEntityTypeDeferredRegister BLOCK_ENTITIES = BlockEntityTypeDeferredRegister.create(MOD_ID);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ENERGY =
+        COMPONENTS.registerComponentType("energy", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SimpleFluidContent>> FLUID =
+        COMPONENTS.registerComponentType("fluid", builder -> builder.persistent(SimpleFluidContent.CODEC)
+            .networkSynchronized(SimpleFluidContent.STREAM_CODEC));
+
+    public static final DeferredBlock<MachineBlock> MACHINE_BLOCK = BLOCKS.registerBlock("machine", MachineBlock::new);
+    public static final DeferredBlock<TrBufferBlock> TR_BUFFER_BLOCK = BLOCKS.registerBlock("tr_buffer", TrBufferBlock::new);
+
+    public static final DeferredItem<Item> BATTERY = ITEMS.registerSimpleItem("battery", properties -> properties.stacksTo(1));
+    public static final DeferredItem<Item> CANISTER = ITEMS.registerSimpleItem("canister", properties -> properties.stacksTo(1));
+    public static final DeferredItem<Item> WATER_CANISTER = ITEMS.registerSimpleItem("water_canister", properties -> properties.stacksTo(1));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>> MACHINE = BLOCK_ENTITIES
+        .builder("machine", MachineBlockEntity::new, MACHINE_BLOCK::get)
+        .exposeItems((be, side) -> Exposed.items(be.items))
+        .exposeEnergy((be, side) -> Exposed.of(be.energy, be.energyState))
+        .exposeFluids((be, side) -> Exposed.of(be.tank, be.tank))
+        .build();
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrBufferBlockEntity>> TR_BUFFER =
+        BLOCK_ENTITIES.register("tr_buffer", TrBufferBlockEntity::new, TR_BUFFER_BLOCK::get);
+
+    static {
+        // Registered before the items exist: exercises the deferred registration on Fabric.
+        Services.TRANSFER.exposeItemEnergy(ENERGY, stack -> 1000, List.of(BATTERY));
+        Services.TRANSFER.exposeItemFluids(FLUID, stack -> 2000, List.of(CANISTER));
+        Services.TRANSFER.exposeItemFluids(FLUID, stack -> 2000, fluid -> fluid.isSame(Fluids.WATER), List.of(WATER_CANISTER));
+    }
+
+    @Override
+    public void onInitialize() {
+        // Fabric replacement for register(IEventBus), in vanilla registry order.
+        COMPONENTS.register();
+        BLOCKS.register();
+        ITEMS.register();
+        BLOCK_ENTITIES.register();
+        team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.storage, TR_BUFFER.get());
+    }
+
+    public static final class MachineBlock extends Block implements EntityBlock {
+        public MachineBlock(BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new MachineBlockEntity(pos, state);
+        }
+    }
+
+    public static final class MachineBlockEntity extends BlockEntity {
+        public final ItemStackHandler items = new ItemStackHandler(2);
+        public final EnergyStorage energy = new EnergyStorage(10_000);
+        public final StateSnapshotter<Integer> energyState = StateSnapshotter.of(energy);
+        public final TestTank tank = new TestTank(4000);
+
+        public MachineBlockEntity(BlockPos pos, BlockState state) {
+            super(MACHINE.get(), pos, state);
+        }
+    }
+
+    public static final class TrBufferBlock extends Block implements EntityBlock {
+        public TrBufferBlock(BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new TrBufferBlockEntity(pos, state);
+        }
+    }
+
+    public static final class TrBufferBlockEntity extends BlockEntity {
+        public final SimpleEnergyStorage storage = new SimpleEnergyStorage(1000, 1000, 1000);
+
+        public TrBufferBlockEntity(BlockPos pos, BlockState state) {
+            super(TR_BUFFER.get(), pos, state);
+        }
+    }
+
+    /**
+     * A single-tank Ender IO fluid handler that is its own state snapshotter.
+     */
+    public static final class TestTank implements IFluidHandler, StateSnapshotter<FluidStack> {
+        private final int capacity;
+        private FluidStack fluid = FluidStack.EMPTY;
+
+        public TestTank(int capacity) {
+            this.capacity = capacity;
+        }
+
+        public FluidStack fluid() {
+            return fluid;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return fluid;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return capacity;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return true;
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || !fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(fluid, resource)) {
+                return 0;
+            }
+
+            int filled = Math.min(resource.getAmount(), capacity - fluid.getAmount());
+            if (filled > 0 && action.execute()) {
+                fluid = resource.copyWithAmount(fluid.getAmount() + filled);
+            }
+
+            return filled;
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.isSameFluidSameComponents(fluid, resource) ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            int drained = Math.min(maxDrain, fluid.getAmount());
+            if (drained <= 0) {
+                return FluidStack.EMPTY;
+            }
+
+            FluidStack result = fluid.copyWithAmount(drained);
+            if (action.execute()) {
+                fluid = fluid.getAmount() == drained ? FluidStack.EMPTY : fluid.copyWithAmount(fluid.getAmount() - drained);
+            }
+
+            return result;
+        }
+
+        @Override
+        public FluidStack createSnapshot() {
+            return fluid.copy();
+        }
+
+        @Override
+        public void revertToSnapshot(FluidStack snapshot) {
+            fluid = snapshot;
+        }
+    }
+}

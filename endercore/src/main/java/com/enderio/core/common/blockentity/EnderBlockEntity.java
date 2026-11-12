@@ -320,7 +320,10 @@ public class EnderBlockEntity extends BlockEntity {
         if (!tag.isEmpty()) {
             LegacyDataFixer.stampVersion(tag);
         }
-        output.store(tag);
+        // Same as NeoForge's ValueOutput#store(CompoundTag), which other loaders lack.
+        for (var entry : tag.entrySet()) {
+            output.store(entry.getKey(), ExtraCodecs.NBT, entry.getValue());
+        }
     }
 
     @Override

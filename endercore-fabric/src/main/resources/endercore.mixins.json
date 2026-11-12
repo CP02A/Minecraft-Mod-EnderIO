@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.enderio.core.platform.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerTickMixin",
+    "RecipeManagerMixin"
+  ],
+  "client": [
+    "client.ClientPacketListenerMixin",
+    "client.LevelChunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

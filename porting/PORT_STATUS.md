@@ -12,7 +12,7 @@ Delete the `porting/` folder before merging.
 4. Commit at milestones. Commit messages end with the `Co-Authored-By` / `Claude-Session` lines.
 
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
-Fabric later: Loader 0.20.1, Fabric API 0.166.0+26.3, Loom 1.20.0-alpha.23. No Parchment (26.x is unobfuscated).
+Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
 ## Current state (as of the merge ea048c300, 2026-11-12)
 
@@ -27,7 +27,7 @@ pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `sr
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | Not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test) and passes 8 transfer bridge game tests; built from the unmoved shared sources. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 

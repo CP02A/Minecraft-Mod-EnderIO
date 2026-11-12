@@ -19,12 +19,12 @@ sodium = "mc1.21.1-0.6.13-neoforge"
 iris = "1.8.12+1.21.1-neoforge"
 mockito = "5.23.0"
 
-# Fabric (26.3), checked 2026-11-11 for docs/fabric-port-plan.md phase 0b. Not used yet; enable with the Fabric projects.
-# fabricLoader = "0.20.1"                      # net.fabricmc:fabric-loader (maven.fabricmc.net)
-# fabricApi = "0.166.2+26.3"                   # net.fabricmc.fabric-api:fabric-api (maven.fabricmc.net)
-# fabricLoom = "1.20.0-alpha.28"               # plugin net.fabricmc.fabric-loom
-# forgeConfigApiPort = "26.3.1"                # fuzs.forgeconfigapiport:forgeconfigapiport-fabric (Fuzss modresources maven)
-# teamRebornEnergy = "5.0.0"                   # teamreborn:energy (maven.fabricmc.net), nested via Loom include
+# Fabric (26.3), checked 2026-11-11 for docs/fabric-port-plan.md phase 0b. Used by endercore-fabric.
+# Loom (plugin net.fabricmc.fabric-loom 1.19.4; 1.20.0-alpha.x needs Gradle 9.9) is declared in settings.gradle.kts.
+fabricLoader = "0.20.1"                        # net.fabricmc:fabric-loader (maven.fabricmc.net)
+fabricApi = "0.166.2+26.3"                     # net.fabricmc.fabric-api:fabric-api (maven.fabricmc.net)
+forgeConfigApiPort = "26.3.1"                  # fuzs.forgeconfigapiport:forgeconfigapiport-fabric (Fuzss modresources maven)
+teamRebornEnergy = "5.0.0"                     # teamreborn:energy (maven.fabricmc.net), nested via Loom include
 # jeiFabric = "31.17.0.109"                    # mezz.jei:jei-26.3-fabric / jei-26.3-fabric-api (maven.blamejared.com)
 # jadeFabric = "26.3.5+fabric"                 # maven.modrinth:jade
 # ccTweakedFabric = "1.121.0"                  # cc.tweaked:cc-tweaked-26.3-fabric / -fabric-api (maven.squiddev.cc)
@@ -56,6 +56,11 @@ ftbUltimine = { group = "dev.ftb.mods", name = "ftb-ultimine-neoforge", version.
 curios = { group = "top.theillusivec4.curios", name = "curios-neoforge", version.ref = "curios" }
 sodium = { group = "maven.modrinth", name = "sodium", version.ref = "sodium" }
 iris = { group = "maven.modrinth", name = "iris", version.ref = "iris" }
+
+fabricLoader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "fabricLoader" }
+fabricApi = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabricApi" }
+forgeConfigApiPortFabric = { group = "fuzs.forgeconfigapiport", name = "forgeconfigapiport-fabric", version.ref = "forgeConfigApiPort" }
+teamRebornEnergy = { group = "teamreborn", name = "energy", version.ref = "teamRebornEnergy" }
 
 junitJupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version = "5.7.1"}
 junitPlatformLauncher = { group = "org.junit.platform", name = "junit-platform-launcher" }
