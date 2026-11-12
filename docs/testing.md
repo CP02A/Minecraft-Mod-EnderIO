@@ -132,17 +132,17 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `glider` | `glider_gliding`, `glider_gliding_front` | third person player gliding with an equipped glider, from behind and from the front (player renderer, glider layer, 3D glider model, rotation mixin); also asserts that the glider model is loaded without missing textures and that each frame has at least 600 glider-coloured pixels (`Shots.capture`) |
 | `conduit_guis` | `gui_conduit_item`, `gui_conduit_item_slot_tooltip`, `gui_conduit_fluid`, `gui_conduit_energy`, `gui_conduit_redstone` | the conduit screen per base conduit type on a configured connection: insert/extract checkboxes and labels, channels, redstone control, round robin, priority, a filter in the item conduit's extract filter slot, the empty filter slot's tooltip, the conduit selection buttons |
 | `all_machine_guis` | `gui_<machine>` (21) | every machine screen `guis` does not open: slice'n'splice, impulse hopper, soul binder, powered spawner, vacuum chest, XP vacuum, crafter, drain, wired/wireless charger, soul engine, XP obelisk, farming station, the five obelisks, VAT, fluid tank, enchanter; with tank/slot contents where they show. Not the niard (behind its feature flag) |
-| `filter_guis` | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters; the slot list tooltips of configured item and fluid filters |
+| `filter_guis` | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters (title, back button, "Inventory" label); the slot list tooltips of configured item and fluid filters |
 | `wrench_io_config` | `world_io_config_wrench`, `gui_io_config_wrench` | sag mills whose east/top faces were cycled 1-4 times with the yeta wrench (real clicks): the IO overlay in the world with the wrench in hand, and the IO config overlay of the screen |
-| `conduit_probe` | `conduit_probe_hand`, `conduit_probe_copy_paste_hand`, `conduit_probe_copied`, `conduit_probe_tooltip` | the probe's two item models in the hand, the chat message after copying a connection (sneak + use), its tooltip |
-| `item_bars` | `item_bars_hotbar`, `item_bars_inventory`, `item_tooltip_travel_staff`, `item_tooltip_levitation_staff` | item bars after the decorator change: travel staff (full, half, low), levitation staff (energy bar plus the fluid bar decorator), electromagnet, cold fire igniter, glass collision/lighting icons (the stack count stays above them); HUD hotbar, survival inventory and the staff tooltips (energy line; neither 1.21.1 nor 26.x shows the levitation staff's fluid in the tooltip) |
+| `conduit_probe` | `conduit_probe_hand`, `conduit_probe_copy_paste_hand`, `conduit_probe_copied`, `conduit_probe_tooltip` | the probe's two item models in the hand, the one-line chat message after copying a connection (sneak + use; each conduit's settings are its hover text), its tooltip |
+| `item_bars` | `item_bars_hotbar`, `item_bars_inventory`, `item_tooltip_travel_staff`, `item_tooltip_levitation_staff` | item bars after the decorator change: travel staff (full, half, low), levitation staff (energy bar plus the fluid bar decorator), electromagnet, cold fire igniter, glass collision/lighting icons (the stack count stays above them); HUD hotbar, survival inventory and the staff tooltips (energy line; the levitation staff also its fluid line, missing in 1.21.1) |
 | `jei` | `jei_<category>` (10), `jei_transfer_alloy_smelter`, `jei_transfer_vat` | JEI at runtime, see below |
 
 The six scenarios added on 2026-11-12 (`conduit_guis` to `item_bars`, 48 shots) were first run the same day,
-checked by eye and have references; 89 references in total. Known, not port regressions (same in 1.21.1): the redstone
-filter screens have no title and no back button (their background has an empty button frame), the levitation staff
-tooltip shows no fluid line, the conduit probe's chat message after copying is longer than the chat, so
-`conduit_probe_copied` shows its end.
+checked by eye and have references; 89 references in total. Three things they showed were also wrong in 1.21.1 and
+are fixed on the port (references updated 2026-11-12): the redstone filter screens had no title and an empty back
+button frame, the levitation staff tooltip had no fluid line, and the conduit probe's chat message after copying was
+longer than the chat (20+ lines), so `conduit_probe_copied` showed only its end; it is one line now.
 
 ### JEI
 
@@ -159,6 +159,13 @@ corner buttons. `JeiDriver` holds every JEI call (public runtime API: `IRecipeMa
 - opens each category's recipe screen and takes `jei_<category uid path>`;
 - runs the recipe transfer handlers (what the "+" button does) for the alloy smelter (JEI's basic handler), the VAT
   (also with "max"), the weather obelisk and the fluid tank, and checks the machine inventories on the server;
+- asks every Ender IO transfer handler about **every recipe** of its category while the machine has items in its input
+  slots (`jei-transfer-all-<category>`, `JeiDriver#checkAllTransfers`), which is what JEI does for each recipe its
+  recipe screen shows over a machine screen: alloy smelter, VAT, weather obelisk and fluid tank after the transfers
+  above, then SAG mill, slice'n'splice, soul binder and enchanter (JEI's basic handler, filled with the items of their
+  first recipe) and the crafter (vanilla crafting, Ender IO's handler), placed after the screenshots. An internal
+  transfer error fails the check. JEI's basic handler also logs an ERROR ("Recipe Transfer helper ... does not work for
+  container ...") when its slot checks fail; `LogScanner` fails the run on those for Ender IO menus (see below);
 - clicks the JEI recipe click areas on those screens through the normal mouse input path and expects JEI's recipe
   screen; checks that the machine screens have JEI ghost ingredient handlers.
 
@@ -181,7 +188,8 @@ Options:
   than 32 in a colour channel. Without a reference the check only warns, so new scenarios do not fail.
 - **Log problems**: log entries that mention `enderio` and match a model/texture/blockstate loading warning
   (`Missing textures in model`, `Missing block model`, `Unable to bake model`, `Exception loading blockstate definition`,
-  ...; list in `LogScanner`).
+  ...; list in `LogScanner`), and JEI's recipe transfer validation errors for an Ender IO menu (`Recipe Transfer helper
+  ... does not work for container com.enderio...`; a class in a `com.<namespace>.` package counts as the namespace).
 - **Scenario errors**: an exception in a scenario, a screen that does not open, a timeout.
 
 The checks are plain Java (`enderio/src/screenshotCheck`, no Minecraft classes) with unit tests in

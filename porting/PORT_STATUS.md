@@ -16,6 +16,34 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**Glider merge verified, JEI transfer errors fixed, client-run leftovers fixed (2026-11-12, NeoForge client).** On the
+merged tip 9ebd2e8a5 (glider branch + NeoForge client-run fixes) before any change: `./gradlew build` green. Then:
+- **JEI "Recipe Transfer helper ... does not work for container AlloySmelterMenu ... not able to move items out of
+  Crafting Slot number 1" (123 ERRORs)**: root cause in JEI 31's `BasicRecipeTransferHandler#getInventoryState`, which
+  requires `Slot#allowModification` (`mayPickup && mayPlace(getItem())`) for every *filled* recipe slot. `mayPickup` was
+  fine; `mayPlace` was false on the client because the client's alloy smelter was in FURNACE mode: the mode was never
+  synced (not in the update tag; `loadAdditional` read the missing key as ordinal 0 = FURNACE; the client menu's mode
+  sync slot was standalone and never reached the block entity), and in FURNACE mode `acceptSlotInput` refuses mixed
+  alloy inputs. Same in 1.21.1. Fix: the mode is in `saveAdditionalSynced`, only read when present, and the client menu's
+  mode slot reads/writes the client block entity. Also the crafter's JEI handler no longer logs a WARN for every
+  non-shaped/shapeless crafting recipe (it uses JEI's 3x3 slot views for them). The `jei` scenario now asks every Ender
+  IO transfer handler (alloy smelter, VAT, weather obelisk, fluid tank, SAG mill, slice'n'splice, soul binder, enchanter,
+  crafter) about every recipe of its category with filled input slots (`jei-transfer-all-*`, 0 internal errors, 2240
+  crafting recipes included), and `LogScanner` fails the run on JEI transfer ERRORs for `com.enderio` menus. The log is
+  clean (0 such errors).
+- **Leftovers that were also in 1.21.1, now fixed**: redstone filter screens have a title (the filter's name), the back
+  button (closes, like hand-opened filters) and the "Inventory" label (`RedstoneFilterScreen` base); the levitation
+  staff tooltip has its fluid line ("500/1000 mb of Vapor of Levity"); the conduit probe's copy message is one line
+  ("Copied data: Energy Conduit, Item Conduit") with each conduit's settings as hover text (it was 20+ lines, more than
+  the chat shows). References updated after checking by eye: `gui_filter_redstone_count`, `gui_filter_redstone_or`,
+  `gui_filter_redstone_timer`, `item_tooltip_levitation_staff`, `conduit_probe_copied`. All 1.21.1-relevant fixes are
+  in `docs/backport-1.21.1-security.md`.
+After the fixes: `./gradlew build` green, `:enderio:runGameTestServer` **94/94**, `:enderio:runClientScreenshotTests`
+**all shots pass** (incl. both glider shots and the JEI checks; 0 JEI transfer errors in the log). One full run had
+`jei_transfer_vat` 3.4 % off with a different camera pitch (no code change between it and the passing runs before and
+after; the camera after JEI's click-area screen seems to pick up stray mouse movement while another client runs on the
+machine). If it recurs, check the camera state after `clickArea`.
+
 **NeoForge client verified again (2026-11-12, first client run since ea048c300).** On the merged tip 368748818 (all
 changes listed under "Still needs a client run" below, plus `ClientServices`, `EnderModelData`, level-aware model
 wrapping, listener-list client events, the 9 `PlatformClient` methods, the endercore slot overlay mixin, the decorator
@@ -43,7 +71,8 @@ the levitation staff tooltip has no fluid line; `conduit_probe_copied` shows onl
 Open: the `jei` scenario logs 123 JEI ERRORs "BasicRecipeTransferInfo does not work for AlloySmelterMenu ... not able
 to move items out of Crafting Slot number 1" when the alloy smelting recipe screen opens over the machine (since the
 11-11 21:11 run, before ea048c300; transfers themselves pass). Likely endercore `SlotItemHandler#mayPickup` returning
-false for an empty slot (JEI checks `allowModification`); not investigated further.
+false for an empty slot (JEI checks `allowModification`); not investigated further. (All of these are fixed now, see
+the entry above; the JEI cause was the client's alloy smelter mode, not `mayPickup`.)
 
 **Merged tip verified and compat launch tests** (plan section 12.4, server side, no client launched): after merging
 the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
