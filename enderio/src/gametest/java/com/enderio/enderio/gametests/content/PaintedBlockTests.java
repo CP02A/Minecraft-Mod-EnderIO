@@ -6,6 +6,7 @@ import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.gametests.util.EnderGameTestHelper;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIODataComponents;
+import com.enderio.enderio.init.EIOEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.testframework.DynamicTest;
@@ -77,6 +79,45 @@ public class PaintedBlockTests {
             }
 
             helper.succeed();
+        });
+    }
+
+    @GameTest
+    @TestHolder(description = "Painted sand falls as a PaintedSandEntity that carries its paint (synched entity data "
+        + "for clients) and lands as painted sand again.")
+    public static void paintedSandFallsWithPaint(final DynamicTest test) {
+        test.registerGameTestTemplate(() -> StructureTemplateBuilder.withSize(1, 5, 1)
+            .set(0, 0, 0, Blocks.STONE.defaultBlockState()));
+
+        test.onGameTest(EnderGameTestHelper.class, helper -> {
+            var top = new BlockPos(0, 4, 0);
+            helper.startSequence()
+                .thenExecute(() -> {
+                    helper.setBlock(top, EIOBlocks.PAINTED_SAND.get());
+                    if (!(helper.getBlockEntity(top, BlockEntity.class) instanceof PaintedBlockEntity painted)) {
+                        throw helper.assertionException(Component.literal("No painted block entity"));
+                    }
+
+                    ((com.enderio.enderio.content.paint.block.entity.SinglePaintedBlockEntity) painted)
+                        .setPrimaryPaint(Blocks.OAK_PLANKS);
+                })
+                .thenWaitUntil(() -> {
+                    var entities = helper.getEntities(EIOEntities.PAINTED_SAND.get());
+                    helper.assertFalse(entities.isEmpty(), "painted sand is falling");
+                    var entity = entities.getFirst();
+                    helper.assertValueEqual(entity.getPaint(), Blocks.OAK_PLANKS, "paint of the falling entity");
+                    var synched = entity.getEntityData().getNonDefaultValues();
+                    helper.assertTrue(synched != null && synched.stream()
+                            .anyMatch(value -> "minecraft:oak_planks".equals(value.value())),
+                        "paint is in the synched entity data: " + synched);
+                })
+                .thenWaitUntil(() -> helper.assertBlockPresent(EIOBlocks.PAINTED_SAND.get(), new BlockPos(0, 1, 0)))
+                .thenExecute(() -> {
+                    var landed = helper.getBlockEntity(new BlockPos(0, 1, 0), BlockEntity.class);
+                    helper.assertValueEqual(landed instanceof PaintedBlockEntity painted
+                        ? painted.getPrimaryPaint().orElse(null) : null, Blocks.OAK_PLANKS, "paint after landing");
+                })
+                .thenSucceed();
         });
     }
 }
