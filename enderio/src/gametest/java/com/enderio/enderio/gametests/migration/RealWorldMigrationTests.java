@@ -1,6 +1,6 @@
 package com.enderio.enderio.gametests.migration;
 
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.neoforge.transfer.NeoForgeTransferAdapters;
 import com.enderio.core.common.util.EntityNBT;
 import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.enderio.api.EnderIORegistries;
@@ -156,7 +156,7 @@ public class RealWorldMigrationTests {
                 // hand it to the SAG mill at the other end.
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    var conduitEnergy = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, at.apply(BUNDLE_0), Direction.DOWN));
+                    var conduitEnergy = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, at.apply(BUNDLE_0), Direction.DOWN));
                     helper.assertTrue(conduitEnergy != null, "energy conduit exposes energy");
                     pushed[0] = conduitEnergy.receiveEnergy(1_000, false);
                 })
@@ -554,12 +554,12 @@ public class RealWorldMigrationTests {
     }
 
     private static int energy(ServerLevel level, BlockPos pos) {
-        var storage = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, null));
+        var storage = NeoForgeTransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, null));
         return storage == null ? -1 : storage.getEnergyStored();
     }
 
     private static int fluid(ServerLevel level, BlockPos pos) {
-        var handler = TransferAdapters.wrapFluids(level.getCapability(Capabilities.Fluid.BLOCK, pos, null));
+        var handler = NeoForgeTransferAdapters.wrapFluids(level.getCapability(Capabilities.Fluid.BLOCK, pos, null));
         return handler == null ? -1 : handler.drain(new FluidStack(Fluids.WATER, Integer.MAX_VALUE),
             com.enderio.core.common.transfer.IFluidHandler.FluidAction.SIMULATE).getAmount();
     }
