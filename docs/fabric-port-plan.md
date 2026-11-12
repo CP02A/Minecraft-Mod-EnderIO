@@ -1165,7 +1165,8 @@ headlessly; the client game test is written, not run.
 | --- | --- | --- |
 | Compile | `./gradlew :enderio-fabric:compileJava :enderio-fabric:compileClientGametestJava` | 0 errors |
 | Client mixins and model logic (Fabric Loader as a client) | `./gradlew :enderio-fabric:test` | 14/14: `EnderIOClientMixinTests` 6, `ClientModelLogicTests` 8 |
-| Build, isolation checks, `checkClientSources` | `./gradlew build --max-workers=2` | see `PORT_STATUS.md` |
+| Build, isolation checks, `checkClientSources` | `./gradlew build --max-workers=2` | green; unit tests enderio 782, endercore 73, endercore-fabric 77, enderio-fabric 14; `checkJarPackages` 1141 classes in `com.enderio.enderio` (was 941); `checkInjectedInterfaces` 0 problems; 38 files with a dropped `@Override` (was 37) |
+| Server game tests | `:enderio-fabric:runGametest`, `:enderio:runGameTestServer` | 16/16, 86/86 (NeoForge unaffected) |
 | First client run | `./gradlew :enderio-fabric:runClientGametest` | **written, not run** |
 
 How the client compiles with almost no patches: NeoForge client API *calls* in shared client code (no import, so

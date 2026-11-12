@@ -26,7 +26,9 @@ new `PlatformClient` methods (NeoForge: the old calls), so Fabric needs only 1 c
 sound, empty-hand right click (`enderio.fabric.client.mixins.json`). `:enderio-fabric:test` **14/14** (every client
 mixin applied, model data providers, painted retexturing, conduit transforms, model data path). Written, not run:
 `:enderio-fabric:runClientGametest` (the shared screenshot scenarios through Fabric's client game test API; output
-`enderio-fabric/runs/clientGametest/screenshots/enderio`). Checkpoint results: see section 12.1 of the plan.
+`enderio-fabric/runs/clientGametest/screenshots/enderio`). Checkpoints: `./gradlew build` green (unit tests enderio
+782, endercore 73, endercore-fabric 77, enderio-fabric 14; isolation checks and `checkClientSources` pass),
+`:enderio-fabric:runGametest` 16/16, `:enderio:runGameTestServer` 86/86.
 
 **enderio on Fabric, server side** (plan section 12, branch `worktree-agent-ab0918567fec430ac`): `enderio-fabric`
 builds from the unmoved shared sources and runs on a Fabric game test server: `:enderio-fabric:runGametest` 16/16,
