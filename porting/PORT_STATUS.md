@@ -14,11 +14,23 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the merge ea048c300, 2026-11-12)
+## Current state (as of the decoupling pass 1 + endercore-fabric merge, 2026-11-12)
 
-`./gradlew build` (incl. `check`) passes. Unit tests: endercore 54/54, enderio 775/775. Game tests: all pass (`runGameTestServer`,
-78 test cases in the JUnit XML, 0 failures). Client screenshot tests: 41/41 (incl. JEI) pass and match the committed references (only timing-dependent
-pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `src/generated` exactly (0 files written).
+Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
+networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`) and
+`endercore-fabric` (section 11), then the Fabric implementations of the three service methods pass 1 added.
+
+Verified after the merge (server side only; the machine was needed elsewhere, so **no client was launched**):
+`./gradlew build` (incl. `check`, isolation checks, `endercore-fabric`) passes; `-p buildSrc test` 14/14. Unit tests:
+endercore 54/54, enderio 775/775. Game tests (`:enderio:runGameTestServer`): 78/78. Fabric
+(`:endercore-fabric:runGametest`): 9/9 endercore tests. `:endercore-fabric:runServer -PendercoreStopAfterStart`: loads
+48 mods incl. endercore, then stops at the EULA check (fresh run dir in this checkout; `runs/server/eula.txt` has to be
+accepted by the user once, then rerun).
+
+**Needs a client run once the machine is free** (last verified at ea048c300, before these merges): screenshot tests
+(41 incl. JEI; pass 1 touched `TooltipHandler`, `ConduitScreen`, the client payload/menu registration, client event
+subscribers moved to `platform.neoforge.NeoForgeEnderIOClientEvents`, and the conduit config packet now also has a
+client handler), `runClientData` (should still write 0 files), and `:endercore-fabric:runClient -PendercoreStopAfterStart`.
 
 | Module | State |
 | --- | --- |
@@ -27,7 +39,7 @@ pixels differ: low-power arrow blink, hand sway). `runClientData` reproduces `sr
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test) and passes 8 transfer bridge game tests; built from the unmoved shared sources. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test, before the merge) and passes 9 transfer bridge game tests; built from the unmoved shared sources. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 
