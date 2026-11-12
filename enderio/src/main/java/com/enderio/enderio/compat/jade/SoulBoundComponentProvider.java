@@ -13,7 +13,12 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+/**
+ * Client part of the soul-bound tooltip: shows the soul the server sent ({@link Data}). Jade 26.x refuses a data
+ * provider that is also a component provider (since Minecraft 1.21.6), so the two parts are separate providers with
+ * the same uid.
+ */
+public enum SoulBoundComponentProvider implements IBlockComponentProvider {
     INSTANCE;
 
     @Override
@@ -45,11 +50,21 @@ public enum SoulBoundComponentProvider implements IBlockComponentProvider, IServ
         return EIOJadePlugin.SOUL_BOUND_COMPONENT;
     }
 
-    @Override
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_BLOCK.find(blockAccessor.getLevel(), blockAccessor.getPosition(), null);
-        if (soulBindable != null && soulBindable.hasSoul()) {
-            compoundTag.putString("enderio_soulbound", soulBindable.getBoundSoul().entityTypeId().toString());
+    /** Server part: the bound soul of a soul-bindable block. */
+    public enum Data implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public Identifier getUid() {
+            return EIOJadePlugin.SOUL_BOUND_COMPONENT;
+        }
+
+        @Override
+        public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
+            var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_BLOCK.find(blockAccessor.getLevel(), blockAccessor.getPosition(), null);
+            if (soulBindable != null && soulBindable.hasSoul()) {
+                compoundTag.putString("enderio_soulbound", soulBindable.getBoundSoul().entityTypeId().toString());
+            }
         }
     }
 }
