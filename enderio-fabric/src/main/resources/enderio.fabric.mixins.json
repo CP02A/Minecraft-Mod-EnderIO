@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.enderio.enderio.platform.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockItemMixin",
+    "EntityStepSoundMixin",
+    "ExperienceOrbMixin",
+    "ItemEntityFrictionMixin",
+    "LivingEntityFrictionMixin",
+    "MobMixin",
+    "PlayerAdvancementsMixin",
+    "ServerLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

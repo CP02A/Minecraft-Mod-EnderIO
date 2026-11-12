@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "enderio_fabric_gametest",
+  "version": "1.0.0",
+  "name": "Ender IO Fabric Game Tests",
+  "description": "Game tests of the Ender IO Fabric port, only loaded by the gametest run.",
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.enderio.enderio.fabric.gametest.EnderIOFabricGameTestMod"
+    ],
+    "fabric-gametest": [
+      "com.enderio.enderio.fabric.gametest.MachineGameTests",
+      "com.enderio.enderio.fabric.gametest.CapacitorBankGameTests",
+      "com.enderio.enderio.fabric.gametest.ConduitGameTests",
+      "com.enderio.enderio.fabric.gametest.TransferInteropGameTests",
+      "com.enderio.enderio.fabric.gametest.RegistryNamespaceGameTests",
+      "com.enderio.enderio.fabric.gametest.FabricGlueGameTests"
+    ]
+  },
+  "depends": {
+    "enderio": "*",
+    "team_reborn_energy": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "enderio",
+  "version": "${version}",
+  "name": "Ender IO",
+  "description": "Compact conduits, painted things and all sorts of stuff and bling (Fabric build).",
+  "authors": [
+    "CrazyPants", "tterrag", "HenryLoenwind", "MatthiasM", "CyanideX", "EpicSquid", "Rover656", "HypherionSA",
+    "liliandev", "Ferri_Arnus", "dphaldes"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Team-EnderIO/EnderIO",
+    "sources": "https://github.com/Team-EnderIO/EnderIO",
+    "issues": "https://github.com/Team-EnderIO/EnderIO/issues"
+  },
+  "license": "CC0-1.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.enderio.enderio.platform.fabric.EnderIOFabric"
+    ]
+  },
+  "mixins": [
+    "enderio.mixins.json",
+    "enderio.fabric.mixins.json"
+  ],
+  "accessWidener": "enderio.classtweaker",
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "endercore": "*",
+    "forgeconfigapiport": ">=${forge_config_api_port_version}",
+    "team_reborn_energy": ">=${team_reborn_energy_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25"
+  },
+  "breaks": {
+    "connector": "*"
+  }
+}

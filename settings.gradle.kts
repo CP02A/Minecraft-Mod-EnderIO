@@ -177,3 +177,4 @@ include("enderio")
 include("enderio-modded-conduits")
 // Fabric build of endercore: shared sources rewritten to the shim (docs/fabric-port-plan.md, phase 5).
 include("endercore-fabric")
+include("enderio-fabric")
