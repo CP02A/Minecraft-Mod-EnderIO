@@ -508,9 +508,9 @@ public class EIOBlocks {
 
     // Items that need capabilities (exposed as DeferredItems)
     public static final DeferredItem<FluidTankBlockItem> FLUID_TANK_ITEM = ITEMS.registerItem("fluid_tank",
-        props -> new FluidTankBlockItem(FLUID_TANK.get(), props.useBlockDescriptionPrefix(), 16000));
+        props -> new FluidTankBlockItem(FLUID_TANK.get(), props.useBlockDescriptionPrefix().stacksTo(1), 16000));
     public static final DeferredItem<FluidTankBlockItem> PRESSURIZED_FLUID_TANK_ITEM = ITEMS.registerItem("pressurized_fluid_tank",
-        props -> new FluidTankBlockItem(PRESSURIZED_FLUID_TANK.get(), props.useBlockDescriptionPrefix(), 32000));
+        props -> new FluidTankBlockItem(PRESSURIZED_FLUID_TANK.get(), props.useBlockDescriptionPrefix().stacksTo(1), 32000));
 
     public static final DeferredItem<BlockItem> POWERED_SPAWNER_ITEM = ITEMS.registerItem("powered_spawner",
         props -> new BlockItem(POWERED_SPAWNER.get(), props.useBlockDescriptionPrefix().component(EIODataComponents.SOUL, Soul.EMPTY)));

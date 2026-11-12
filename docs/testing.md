@@ -231,7 +231,7 @@ From `docs/Isolation-rules.md`:
   The Fabric project registers the same `CheckJarPackagesTask` for its remapped jar, with the shim packages under
   `com.enderio.<mod>.shim` allowed.
 - **Rule 8, compat launch**: dedicated servers with Ender IO plus large or mixin-heavy mods (list and versions:
-  `docs/fabric-port-plan.md` section 12.2), each followed by a log check (`CheckLaunchLogTask`,
+  `docs/fabric-port-plan.md` section 12.3), each followed by a log check (`CheckLaunchLogTask`,
   `buildSrc/src/main/kotlin/LaunchLogChecker.kt`, unit tests in `buildSrc/src/test`). The check fails if the server
   did not start, on a crash, and on an ERROR entry or a mixin/duplicate/registry WARN entry that mentions Ender IO
   (also in its stack trace); other mods' errors and warnings are listed as findings. The extra mods are in their own

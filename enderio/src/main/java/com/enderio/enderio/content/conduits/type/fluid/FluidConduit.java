@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.fluid;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -144,7 +145,7 @@ public record FluidConduit(Identifier texture, Component description, int transf
         tooltipAdder
                 .accept(TooltipUtil.styledWithArgs(ConduitLang.FLUID_EFFECTIVE_RATE_TOOLTIP, transferLimitFormatted));
 
-        if (tooltipFlag.hasShiftDown()) {
+        if (EnderIOServices.EXTENSIONS.hasShiftDown(tooltipFlag)) {
             String rawRateFormatted = String.format("%,d",
                     (int) Math.ceil(transferRatePerTick() * type().getTickRate(this)));
             tooltipAdder.accept(TooltipUtil.styledWithArgs(ConduitLang.FLUID_RAW_RATE_TOOLTIP, rawRateFormatted));

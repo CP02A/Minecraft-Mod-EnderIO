@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import java.util.function.ToIntFunction;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
@@ -47,7 +48,7 @@ public class FluidTankBlockItem extends BlockItem implements AdvancedTooltipProv
         } else {
             tooltips.add(TooltipUtil.styledWithArgs(EIOCommonLang.FLUID_TANK_TOOLTIP,
                     fluid.getAmount(), capacity,
-                    fluid.getFluid().getFluidType().getDescription().getString()));
+                    EnderIOServices.EXTENSIONS.getFluidDescription(fluid.getFluid()).getString()));
         }
     }
 }

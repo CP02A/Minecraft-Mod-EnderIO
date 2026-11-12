@@ -1,6 +1,7 @@
 package com.enderio.enderio.gametests.content;
 
 import com.enderio.enderio.content.glass.FusedQuartzBlock;
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.enderio.content.glass.GlassBlocks;
 import com.enderio.enderio.content.glass.GlassCollisionPredicate;
 import com.enderio.enderio.content.glass.GlassLighting;
@@ -62,7 +63,7 @@ public class GlassTests {
                 var id = glass.getGlassIdentifier();
 
                 int expectedLight = id.lighting() == GlassLighting.EMITTING ? 15 : 0;
-                helper.assertValueEqual(state.getLightEmission(helper.getLevel(), absolute), expectedLight,
+                helper.assertValueEqual(EnderIOServices.EXTENSIONS.getLightEmission(state, helper.getLevel(), absolute), expectedLight,
                     "light emission of " + block);
 
                 if (id.explosionResistance()) {

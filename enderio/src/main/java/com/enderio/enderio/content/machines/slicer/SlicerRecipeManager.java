@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.slicer;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.platform.Services;
 import com.enderio.enderio.init.EIORecipes;
 import net.minecraft.util.Util;
@@ -77,7 +78,7 @@ public class SlicerRecipeManager {
         for (RecipeHolder<SlicingRecipe> slicingRecipe : recipes.byType(EIORecipes.SLICING.type().get())) {
             for (int i = 0; i < 6; i++) {
                 Ingredient ingredient = slicingRecipe.value().inputs().get(i);
-                if (!ingredient.isCustom()) {
+                if (!EnderIOServices.EXTENSIONS.isCustom(ingredient)) {
                     Set<Item> itemset = ITEMS.get(i);
                     ingredient.items().map(Holder::value).forEach(itemset::add);
                 } else {

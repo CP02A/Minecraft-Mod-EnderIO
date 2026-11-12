@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.facades;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -73,7 +74,7 @@ public class ConduitFacadeItem extends BlockItem {
                 && (facade.type().isBlastResistant() || facade.type().doesHideConduits());
 
         if (hasFacadeTooltip) {
-            if (tooltipFlag.hasShiftDown()) {
+            if (EnderIOServices.EXTENSIONS.hasShiftDown(tooltipFlag)) {
                 if (facade.type().doesHideConduits()) {
                     tooltipComponents.accept(ConduitLang.TRANSPARENT_FACADE_TOOLTIP);
                 }

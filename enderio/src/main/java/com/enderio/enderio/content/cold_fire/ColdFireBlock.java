@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.cold_fire;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -45,7 +46,7 @@ public class ColdFireBlock extends FireBlock {
             return;
         }
 
-        if (age == 15 && random.nextInt(4) == 0 && !this.canCatchFire(level, pos.below(), Direction.UP)) {
+        if (age == 15 && random.nextInt(4) == 0 && !EnderIOServices.EXTENSIONS.canCatchFire(level, pos.below(), Direction.UP)) {
             level.removeBlock(pos, false);
         }
     }
@@ -56,7 +57,7 @@ public class ColdFireBlock extends FireBlock {
 
     private boolean isValidFireLocation(BlockGetter level, BlockPos pos) {
         for(Direction direction : Direction.values()) {
-            if (this.canCatchFire(level, pos.relative(direction), direction.getOpposite())) {
+            if (EnderIOServices.EXTENSIONS.canCatchFire(level, pos.relative(direction), direction.getOpposite())) {
                 return true;
             }
         }

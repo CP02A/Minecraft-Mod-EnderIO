@@ -7,7 +7,6 @@ import com.enderio.enderio.init.EIOFluids;
 import net.neoforged.testframework.gametest.GameTest;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;

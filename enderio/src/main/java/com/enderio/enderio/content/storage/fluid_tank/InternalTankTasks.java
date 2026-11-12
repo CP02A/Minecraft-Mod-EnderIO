@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.common.capability.EnderFluidUtil;
 import com.enderio.enderio.foundation.attachment.FluidTankUser;
@@ -124,16 +125,16 @@ public class InternalTankTasks {
             var enchantmentsRecipe = blockEntity.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             var mendingEnchantment = enchantmentsRecipe.getOrThrow(Enchantments.MENDING);
 
-            if (tool.isDamageableItem() && tool.getEnchantmentLevel(mendingEnchantment) > 0) {
+            if (tool.isDamageableItem() && EnderIOServices.EXTENSIONS.getEnchantmentLevel(tool, mendingEnchantment) > 0) {
 
                 ItemStack repairedTool = tool.copy();
 
                 int damage = tool.getDamageValue();
-                int xpAmount = (int) Math.floor(damage / tool.getXpRepairRatio());
+                int xpAmount = (int) Math.floor(damage / EnderIOServices.EXTENSIONS.getXpRepairRatio(tool));
                 int fluidAmount = xpAmount * ExperienceUtil.EXP_TO_FLUID;
 
                 FluidStack drainedXp = tank.drain(blockEntity, fluidAmount, IFluidHandler.FluidAction.EXECUTE);
-                int repairAmount = (int) Math.floor(drainedXp.getAmount() * tool.getXpRepairRatio() / ExperienceUtil.EXP_TO_FLUID);
+                int repairAmount = (int) Math.floor(drainedXp.getAmount() * EnderIOServices.EXTENSIONS.getXpRepairRatio(tool) / ExperienceUtil.EXP_TO_FLUID);
                 repairedTool.setDamageValue(Math.max(0, damage - repairAmount));
 
                 fluidDrainInput.setStackInSlot(blockEntity, ItemStack.EMPTY);

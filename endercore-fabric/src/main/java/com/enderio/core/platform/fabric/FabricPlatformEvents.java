@@ -38,15 +38,18 @@ public final class FabricPlatformEvents implements PlatformEvents {
     private static final List<Consumer<Player>> PLAYER_TICK_END = new CopyOnWriteArrayList<>();
 
     /**
-     * Ender IO's own teleport hook, fired by {@link #fireEntityTeleport} (Fabric API has no teleport event; NeoForge
-     * posts {@code EntityTeleportEvent}). Callbacks run in order; each gets the target the previous one returned, and
-     * returning null cancels the teleport. Listeners such as the inhibitor obelisk register here.
+     * Teleport hook (NeoForge: {@code EntityTeleportEvent}; Fabric API has no teleport event). Fired by
+     * {@link #fireEntityTeleport} for Ender IO's own teleports and by endercore's teleport mixins
+     * ({@code ThrownEnderpearlTeleportMixin}, {@code LivingEntityTeleportMixin},
+     * {@code TeleportCommandMixin}) for vanilla's: ender pearls, chorus fruit and other random teleports (endermen),
+     * and {@code /tp}. Callbacks run in order; each gets the target the previous one returned, and returning null
+     * cancels the teleport. Listeners such as the inhibitor obelisk register here.
      */
     public static final Event<EntityTeleport> ENTITY_TELEPORT = EventFactory.createArrayBacked(EntityTeleport.class,
-        callbacks -> (entity, level, target) -> {
+        callbacks -> (entity, level, target, cause) -> {
             Vec3 current = target;
             for (EntityTeleport callback : callbacks) {
-                current = callback.onTeleport(entity, level, current);
+                current = callback.onTeleport(entity, level, current, cause);
                 if (current == null) {
                     return null;
                 }
@@ -61,7 +64,28 @@ public final class FabricPlatformEvents implements PlatformEvents {
          * @return the (possibly changed) target, or null to cancel the teleport.
          */
         @Nullable
-        Vec3 onTeleport(Entity entity, ServerLevel level, Vec3 target);
+        Vec3 onTeleport(Entity entity, ServerLevel level, Vec3 target, TeleportCause cause);
+    }
+
+    /** What started a teleport (NeoForge: the {@code EntityTeleportEvent} subclass). */
+    public enum TeleportCause {
+        /** A mod teleport ({@link #fireEntityTeleport}; NeoForge: the base event). */
+        MOD,
+        /** A thrown ender pearl ({@code EntityTeleportEvent.EnderPearl}). */
+        ENDER_PEARL,
+        /** {@code LivingEntity#randomTeleport}: chorus fruit, endermen ({@code ItemConsumption}, {@code EnderEntity}). */
+        RANDOM,
+        /** {@code /tp} ({@code EntityTeleportEvent.TeleportCommand}). */
+        COMMAND;
+
+        public boolean isCommand() {
+            return this == COMMAND;
+        }
+    }
+
+    /** Fires {@link #ENTITY_TELEPORT}; used by the vanilla teleport mixins. */
+    public static @Nullable Vec3 fireTeleport(Entity entity, ServerLevel level, Vec3 target, TeleportCause cause) {
+        return ENTITY_TELEPORT.invoker().onTeleport(entity, level, target, cause);
     }
 
     /**
@@ -162,6 +186,6 @@ public final class FabricPlatformEvents implements PlatformEvents {
 
     @Override
     public @Nullable Vec3 fireEntityTeleport(Entity entity, ServerLevel level, Vec3 target) {
-        return ENTITY_TELEPORT.invoker().onTeleport(entity, level, target);
+        return fireTeleport(entity, level, target, TeleportCause.MOD);
     }
 }

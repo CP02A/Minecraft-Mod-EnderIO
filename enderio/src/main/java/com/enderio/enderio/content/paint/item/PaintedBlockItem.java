@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint.item;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.enderio.content.paint.PaintUtils;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.init.EIODataComponents;
@@ -24,7 +25,7 @@ public class PaintedBlockItem extends BlockItem {
     @Override
     protected SoundEvent getPlaceSound(BlockState state, Level level, BlockPos pos, Player player) {
         return PaintUtils.getPlaceSound(state, level, pos, player, PaintedBlockItem.class)
-            .orElseGet(() -> super.getPlaceSound(state, level, pos, player));
+            .orElseGet(() -> EnderIOServices.EXTENSIONS.getSoundType(state, level, pos, player).getPlaceSound());
     }
 
     // BlockItem#updateCustomBlockEntityTag is static in 26.3, so the paint is applied in the post-placement hook.

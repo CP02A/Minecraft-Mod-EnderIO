@@ -27,6 +27,6 @@ public class YetaWrenchItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
-        return super.onItemUseFirst(stack, context);
+        return InteractionResult.PASS;
     }
 }

@@ -5,9 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "IngredientCodecMixin",
+    "LivingEntityTeleportMixin",
     "MenuTypeAccessor",
     "PlayerTickMixin",
-    "RecipeManagerMixin"
+    "RecipeManagerMixin",
+    "TeleportCommandMixin",
+    "ThrownEnderpearlTeleportMixin"
   ],
   "client": [
     "client.AbstractContainerScreenMixin",

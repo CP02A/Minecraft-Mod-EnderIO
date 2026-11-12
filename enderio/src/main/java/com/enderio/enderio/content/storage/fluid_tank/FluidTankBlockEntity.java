@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.transfer.ItemTransfer;
@@ -149,7 +150,7 @@ public abstract class FluidTankBlockEntity extends MachineBlockEntity implements
             var enchantmentsRecipe = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             var mendingEnchantment = enchantmentsRecipe.getOrThrow(Enchantments.MENDING);
 
-            if (item.getEnchantmentLevel(mendingEnchantment) > 0) {
+            if (EnderIOServices.EXTENSIONS.getEnchantmentLevel(item, mendingEnchantment) > 0) {
                 return true;
             }
         }

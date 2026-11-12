@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.farming_station;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.platform.Services;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponentGetter;
@@ -233,7 +234,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
         if (soulData != null) {
             var enchantmentsRecipe = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             var fortuneEnchantment = enchantmentsRecipe.getOrThrow(Enchantments.FORTUNE);
-            dummy.enchant(fortuneEnchantment, dummy.getEnchantmentLevel(fortuneEnchantment) + soulData.seeds());
+            dummy.enchant(fortuneEnchantment, EnderIOServices.EXTENSIONS.getEnchantmentLevel(dummy, fortuneEnchantment) + soulData.seeds());
         }
         List<ItemStack> drops = Block.getDrops(plant, (ServerLevel) this.level, pos, blockEntity, getPlayer(), dummy);
         return collectDrops(drops, soil);

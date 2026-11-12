@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.storage.fluid_tank;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.enderio.foundation.block.MachineBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -43,9 +44,9 @@ public class FluidTankBlock extends MachineBlock<FluidTankBlockEntity> {
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof FluidTankBlockEntity tank) {
-            return FluidTankBlockEntity.TANK.getFluid(tank).getFluid().getFluidType().getLightLevel();
+            return EnderIOServices.EXTENSIONS.getFluidLightLevel(FluidTankBlockEntity.TANK.getFluid(tank).getFluid());
         }
 
-        return super.getLightEmission(state, level, pos);
+        return state.getLightEmission();
     }
 }

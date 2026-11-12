@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.powered_spawner;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.platform.Services;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import net.minecraft.core.BlockPos;
@@ -113,7 +114,7 @@ public class MobSpawnTask extends PoweredSpawnerTask {
                 if (entity instanceof Mob mob) { // based on vanilla spawner
                     if (blockEntity.hasMindKiller()) {
                         mob.setNoAi(true);
-                        mob.getPersistentData().putBoolean("enderio:movable", true);
+                        EnderIOServices.EXTENSIONS.getPersistentData(mob).putBoolean("enderio:movable", true);
                     }
                     // NeoForge fires FinalizeSpawnEvent with this spawner as owner (see PlatformGameplay).
                     if (!Services.GAMEPLAY.finalizeSpawnerSpawn(mob, level, level.getCurrentDifficultyAt(pos),
@@ -147,7 +148,7 @@ public class MobSpawnTask extends PoweredSpawnerTask {
      */
     public static void tickNoAIMobs(Entity entity) {
         if (entity instanceof Mob mob) {
-            if (!mob.level().isClientSide() && mob.isNoAi() && mob.getPersistentData().getBooleanOr("enderio:movable", false)) {
+            if (!mob.level().isClientSide() && mob.isNoAi() && EnderIOServices.EXTENSIONS.getPersistentData(mob).getBooleanOr("enderio:movable", false)) {
                 mob.setNoAi(false);
                 mob.travel(new Vec3(mob.xxa, mob.yya, mob.zza));
                 mob.setNoAi(true);

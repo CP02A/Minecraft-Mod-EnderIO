@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.paint;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.common.util.LegacyDataFixer;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
 import com.enderio.enderio.init.EIODataComponents;
@@ -38,13 +39,13 @@ public class PaintUtils {
                 .map(stack -> stack.get(EIODataComponents.BLOCK_PAINT))
                 .filter(Objects::nonNull)
                 .map(BlockPaintData::paint)
-                .map(block -> block.getSoundType(block.defaultBlockState(), level, pos, player))
+                .map(block -> EnderIOServices.EXTENSIONS.getSoundType(block.defaultBlockState(), level, pos, player))
                 .map(SoundType::getPlaceSound)
                 .findFirst()
                 .orElse(SoundType.WOOD.getPlaceSound()));
         }
         if (state.getBlock() instanceof PaintedBlock paintedBlock) {
-            return Optional.of(paintedBlock.getPaintState(level, pos).getSoundType(level, pos, player).getPlaceSound());
+            return Optional.of(EnderIOServices.EXTENSIONS.getSoundType(paintedBlock.getPaintState(level, pos), level, pos, player).getPlaceSound());
         } else {
             return Optional.empty();
         }

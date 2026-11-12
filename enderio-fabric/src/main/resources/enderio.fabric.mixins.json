@@ -5,13 +5,18 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockItemMixin",
+    "BlockLightEngineMixin",
+    "ChunkAccessLightMixin",
     "EntityStepSoundMixin",
     "ExperienceOrbMixin",
     "ItemEntityFrictionMixin",
+    "LevelNeighborChangeMixin",
+    "LightEngineAccessor",
     "LivingEntityFrictionMixin",
     "MobMixin",
     "PlayerAdvancementsMixin",
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "ServerPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

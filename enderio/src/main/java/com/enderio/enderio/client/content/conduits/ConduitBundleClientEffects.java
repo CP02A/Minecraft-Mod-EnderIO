@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.conduits;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.Direction;
 import com.enderio.enderio.api.conduits.bundle.ConduitBundle;
 import com.enderio.enderio.client.content.conduits.model.facades.ClientFacadeVisibility;
@@ -62,13 +63,13 @@ public final class ConduitBundleClientEffects {
         if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity conduitBundle) {
             // Get default conduit sound
             var player = Minecraft.getInstance().player;
-            SoundType soundType = state.getSoundType(level, pos, player);
+            SoundType soundType = EnderIOServices.EXTENSIONS.getSoundType(state, level, pos, player);
 
             // Get facade sound.
             if (conduitBundle.hasFacade()) {
                 var facadeBlock = conduitBundle.getFacadeBlock();
                 if (ClientFacadeVisibility.areFacadesVisible()) {
-                    soundType = facadeBlock.getSoundType(facadeBlock.defaultBlockState(), level, pos, player);
+                    soundType = EnderIOServices.EXTENSIONS.getSoundType(facadeBlock.defaultBlockState(), level, pos, player);
                 }
             }
 

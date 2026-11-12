@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -49,6 +50,15 @@ public abstract class BlockItemMixin {
             return original.call(state);
         }
 
-        return FabricExtensions.getSoundType(state, context.getLevel(), context.getClickedPos(), context.getPlayer());
+        return FabricExtensions.soundType(state, context.getLevel(), context.getClickedPos(), context.getPlayer());
+    }
+
+    @WrapOperation(method = "place", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/item/BlockItem;getPlaceSound(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/sounds/SoundEvent;"))
+    private SoundEvent enderio$placeSound(BlockItem item, BlockState state, Operation<SoundEvent> original,
+        @Local(argsOnly = true) BlockPlaceContext context) {
+        SoundEvent sound = FabricExtensions.placeSound(item, state, context.getLevel(), context.getClickedPos(),
+            context.getPlayer());
+        return sound != null ? sound : original.call(item, state);
     }
 }

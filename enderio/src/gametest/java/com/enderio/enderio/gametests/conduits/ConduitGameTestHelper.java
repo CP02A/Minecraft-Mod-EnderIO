@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import com.enderio.core.platform.Services;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -34,7 +34,7 @@ public class ConduitGameTestHelper extends EnderGameTestHelper {
 
     public ConduitGameTestHelper(GameTestInfo info) {
         super(info);
-        fakePlayer = FakePlayerFactory.get(info.getLevel(), new GameProfile(DEFAULT_FAKE_PLAYER_UUID, "[EnderIO]"));
+        fakePlayer = Services.GAMEPLAY.createFakePlayer(info.getLevel(), new GameProfile(DEFAULT_FAKE_PLAYER_UUID, "[EnderIO]"));
     }
 
     public Holder<Conduit<?, ?>> getConduit(ResourceKey<Conduit<?, ?>> conduitType) {

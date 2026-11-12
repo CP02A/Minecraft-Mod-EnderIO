@@ -627,7 +627,7 @@ publishing {
     }
 }
 
-// region Compat launch test (isolation rule 8, docs/fabric-port-plan.md section 12.2)
+// region Compat launch test (isolation rule 8, docs/fabric-port-plan.md section 12.3)
 
 // A dedicated server with Ender IO (its usual dev runtime mods: JEI, Jade, CC: Tweaked, Curios, the modded conduits
 // addon) plus popular 26.3 NeoForge mods that touch the same areas: AE2 (with GuideME; the ME conduit becomes

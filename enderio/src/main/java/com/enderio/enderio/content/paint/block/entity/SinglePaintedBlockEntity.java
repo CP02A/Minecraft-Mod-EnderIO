@@ -67,7 +67,7 @@ public class SinglePaintedBlockEntity extends BlockEntity implements PaintedBloc
     public void onDataPacket(Connection net, ValueInput input) {
         Block oldPaint = paint;
 
-        handleUpdateTag(input);
+        loadWithComponents(input);
         if (oldPaint != paint) {
             Services.BLOCK_ENTITIES.requestModelDataUpdate(this);
             if (level != null) {

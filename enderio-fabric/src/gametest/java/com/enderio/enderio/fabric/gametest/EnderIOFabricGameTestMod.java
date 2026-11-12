@@ -30,6 +30,8 @@ public final class EnderIOFabricGameTestMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        com.enderio.enderio.gametests.EnderIOTests.register();
+
         ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id("tr_sink"));
         trSinkBlock = Registry.register(BuiltInRegistries.BLOCK, blockKey,
             new TrSinkBlock(BlockBehaviour.Properties.of().setId(blockKey)));

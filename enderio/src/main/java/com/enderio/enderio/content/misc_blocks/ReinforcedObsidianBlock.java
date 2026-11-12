@@ -42,7 +42,7 @@ public class ReinforcedObsidianBlock extends Block {
     }
 
     @Override
-    public boolean canDropFromExplosion(BlockState state, BlockGetter world, BlockPos pos, Explosion explosion) {
+    public boolean dropFromExplosion(Explosion explosion) {
         return false;
     }
 

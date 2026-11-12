@@ -1,11 +1,12 @@
 package com.enderio.enderio.platform.fabric;
 
 import com.enderio.enderio.EnderIO;
-import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlock;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
+import com.enderio.enderio.platform.PlatformExtensions;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
@@ -13,9 +14,19 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlag;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -31,126 +42,294 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.invoke.MethodHandle;
+import java.util.List;
+
 /**
- * Fabric stand-ins for the NeoForge extension methods shared code calls (IBlockExtension, IItemStackExtension,
- * IEntityExtension, ...). The {@code sharedSourcePatches} in {@code enderio-fabric/build.gradle.kts} point those calls
- * here. Each method has NeoForge's default behaviour and dispatches to Ender IO's own overrides where a block of ours
- * implements the hook (painted blocks and conduit bundles), so the Fabric mixins and the shared code see the same
- * values as on NeoForge.
+ * Fabric implementation of {@link PlatformExtensions} (listed in {@code META-INF/services}), and the static hooks the
+ * Fabric mixins and event listeners call.
+ * <p>
+ * NeoForge's extension methods do not exist on Fabric. Each method here has NeoForge's default behaviour and calls
+ * Ender IO's own override of the extension method where a shared class has one ({@link ExtensionOverride}), so shared
+ * code, the mixins and vanilla see the same values as on NeoForge. Painted blocks get their friction and sound from
+ * the paint (NeoForge: {@code platform.neoforge.mixin.PaintedBlockExtensionMixin}).
  */
-public final class FabricExtensions {
+public final class FabricExtensions implements PlatformExtensions {
     /** NeoForge: {@code IEntityExtension#getPersistentData}. Persistent, not synced (same as NeoForge). */
     private static final AttachmentType<CompoundTag> PERSISTENT_DATA = AttachmentRegistry.create(
         EnderIO.rl("persistent_data"), builder -> builder.persistent(CompoundTag.CODEC).initializer(CompoundTag::new));
 
-    private FabricExtensions() {
+    // region Extension method overrides in shared classes
+
+    private static final ExtensionOverride SOUND_TYPE = new ExtensionOverride("getSoundType", SoundType.class,
+        BlockState.class, LevelReader.class, BlockPos.class, Entity.class);
+    private static final ExtensionOverride FRICTION = new ExtensionOverride("getFriction", float.class,
+        BlockState.class, LevelReader.class, BlockPos.class, Entity.class);
+    private static final ExtensionOverride LIGHT_EMISSION = new ExtensionOverride("getLightEmission", int.class,
+        BlockState.class, BlockGetter.class, BlockPos.class);
+    private static final ExtensionOverride CLONE_ITEM_STACK = new ExtensionOverride("getCloneItemStack",
+        ItemStack.class, LevelReader.class, BlockPos.class, BlockState.class, boolean.class, Player.class);
+    private static final ExtensionOverride DESTROYED_BY_PLAYER = new ExtensionOverride("onDestroyedByPlayer",
+        boolean.class, BlockState.class, Level.class, BlockPos.class, Player.class, ItemStack.class, boolean.class,
+        FluidState.class);
+    private static final ExtensionOverride NEIGHBOR_CHANGE = new ExtensionOverride("onNeighborChange", void.class,
+        BlockState.class, LevelReader.class, BlockPos.class, BlockPos.class);
+    private static final ExtensionOverride PLACE_SOUND = new ExtensionOverride("getPlaceSound", SoundEvent.class,
+        BlockState.class, Level.class, BlockPos.class, Player.class);
+
+    // endregion
+
+    /** Called by the entry point so the attachment type is registered during mod initialisation. */
+    static void init() {
     }
 
-    // region Blocks
+    // region Blocks (static hooks)
 
-    /** Whether vanilla's friction must be replaced by {@link #getFriction} (Ender IO blocks that implement it). */
+    /** Whether vanilla's friction must be replaced by {@link #friction}. */
     public static boolean hasPositionalFriction(Block block) {
-        return block instanceof PaintedBlock || block instanceof ConduitBundleBlock;
+        return block instanceof PaintedBlock || FRICTION.isOverriddenBy(block);
     }
 
-    /** Whether vanilla's sound type must be replaced by {@link #getSoundType} (Ender IO blocks that implement it). */
+    /** Whether vanilla's sound type must be replaced by {@link #soundType}. */
     public static boolean hasPositionalSound(Block block) {
-        return block instanceof PaintedBlock || block instanceof ConduitBundleBlock;
+        return block instanceof PaintedBlock || SOUND_TYPE.isOverriddenBy(block);
+    }
+
+    /** Whether vanilla's light emission must be replaced by {@link #lightEmission} (light engine mixins). */
+    public static boolean hasPositionalLight(Block block) {
+        return LIGHT_EMISSION.isOverriddenBy(block);
     }
 
     /** NeoForge: {@code IBlockStateExtension#getSoundType(level, pos, entity)}. */
-    public static SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        if (state.getBlock() instanceof PaintedBlock paintedBlock) {
-            BlockState paint = paintedBlock.getPaintState(level, pos);
-            if (paint.getBlock() != state.getBlock()) {
-                return getSoundType(paint, level, pos, entity);
+    public static SoundType soundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        Block block = state.getBlock();
+        MethodHandle override = SOUND_TYPE.handle(block);
+        if (override != null) {
+            try {
+                return (SoundType) override.invoke(block, state, level, pos, entity);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
             }
-        } else if (state.getBlock() instanceof ConduitBundleBlock bundle) {
-            return bundle.getSoundType(state, level, pos, entity);
+        }
+
+        if (block instanceof PaintedBlock paintedBlock) {
+            BlockState paint = paintedBlock.getPaintState(level, pos);
+            if (paint.getBlock() != block) {
+                return soundType(paint, level, pos, entity);
+            }
         }
 
         return state.getSoundType();
     }
 
-    /** NeoForge: {@code IBlockExtension#getFriction(state, level, pos, entity)}. */
-    public static float getFriction(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        if (state.getBlock() instanceof PaintedBlock paintedBlock) {
-            BlockState paint = paintedBlock.getPaintState(level, pos);
-            if (paint.getBlock() != state.getBlock()) {
-                return getFriction(paint, level, pos, entity);
+    /** NeoForge: {@code IBlockStateExtension#getFriction(level, pos, entity)}. */
+    public static float friction(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        Block block = state.getBlock();
+        MethodHandle override = FRICTION.handle(block);
+        if (override != null) {
+            try {
+                return (float) override.invoke(block, state, level, pos, entity);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
             }
-        } else if (state.getBlock() instanceof ConduitBundleBlock bundle) {
-            return bundle.getFriction(state, level, pos, entity);
         }
 
-        return state.getBlock().getFriction();
+        if (block instanceof PaintedBlock paintedBlock) {
+            BlockState paint = paintedBlock.getPaintState(level, pos);
+            if (paint.getBlock() != block) {
+                return friction(paint, level, pos, entity);
+            }
+        }
+
+        return block.getFriction();
     }
 
-    /**
-     * NeoForge: {@code IBlockExtension#getLightEmission(state, level, pos)}. Vanilla's light engine only asks the
-     * state, so position-dependent light (facades, fluid tanks) is not applied on Fabric yet.
-     */
-    public static int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+    /** NeoForge: {@code IBlockStateExtension#getLightEmission(level, pos)}. */
+    public static int lightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        Block block = state.getBlock();
+        MethodHandle override = LIGHT_EMISSION.handle(block);
+        if (override != null) {
+            try {
+                return (int) override.invoke(block, state, level, pos);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
+            }
+        }
+
         return state.getLightEmission();
     }
 
-    /** NeoForge: {@code FireBlock#canCatchFire} (the block's flammability, Fabric's flammable block registry). */
-    public static boolean canCatchFire(BlockGetter level, BlockPos pos, Direction face) {
-        BlockState state = level.getBlockState(pos);
-        FlammableBlockRegistry.Entry entry = FlammableBlockRegistry.getDefaultInstance().get(state.getBlock());
-        return entry != null && entry.getIgniteOdds() > 0;
+    /** Whether the block has a player-aware pick block result ({@link #cloneItemStack}). */
+    public static boolean hasPlayerCloneItemStack(Block block) {
+        return CLONE_ITEM_STACK.isOverriddenBy(block);
     }
 
-    /** NeoForge's {@code IBlockExtension#onDestroyedByPlayer} default. */
-    public static boolean onDestroyedByPlayer(Level level, BlockPos pos, FluidState fluid) {
+    /** NeoForge: {@code IBlockExtension#getCloneItemStack(level, pos, state, includeData, player)}. */
+    public static ItemStack cloneItemStack(BlockState state, LevelReader level, BlockPos pos, boolean includeData,
+        Player player) {
+        Block block = state.getBlock();
+        MethodHandle override = CLONE_ITEM_STACK.handle(block);
+        if (override != null) {
+            try {
+                return (ItemStack) override.invoke(block, level, pos, state, includeData, player);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
+            }
+        }
+
+        return state.getCloneItemStack(level, pos, includeData);
+    }
+
+    /** Whether the block decides itself how a player removes it ({@link #destroyedByPlayer}). */
+    public static boolean hasDestroyedByPlayer(Block block) {
+        return DESTROYED_BY_PLAYER.isOverriddenBy(block);
+    }
+
+    /**
+     * NeoForge: {@code IBlockExtension#onDestroyedByPlayer}, which replaces {@code Level#removeBlock} when a player
+     * breaks a block. Returns whether the block was removed (then the block drops its items).
+     */
+    public static boolean destroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+        ItemStack tool, boolean willHarvest, FluidState fluid) {
+        Block block = state.getBlock();
+        MethodHandle override = DESTROYED_BY_PLAYER.handle(block);
+        if (override != null) {
+            try {
+                return (boolean) override.invoke(block, state, level, pos, player, tool, willHarvest, fluid);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
+            }
+        }
+
         if (level.isClientSide()) {
-            return level.setBlock(pos, fluid.createLegacyBlock(), 11);
+            return level.setBlock(pos, fluid.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
         }
 
         return level.removeBlock(pos, false);
     }
 
+    /**
+     * NeoForge: {@code IBlockExtension#onNeighborChange}, called for the blocks around a block whose block entity
+     * changed ({@code Level#updateNeighbourForOutputSignal}). No-op for blocks without an override.
+     */
+    public static void neighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
+        Block block = state.getBlock();
+        MethodHandle override = NEIGHBOR_CHANGE.handle(block);
+        if (override != null) {
+            try {
+                override.invoke(block, state, level, pos, neighbor);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
+            }
+        }
+    }
+
+    /**
+     * NeoForge: {@code BlockItem#getPlaceSound(state, level, pos, player)}: the item's override, else the
+     * position-aware sound type's place sound. Null if neither the item nor the block changes vanilla's sound.
+     */
+    public static @Nullable SoundEvent placeSound(BlockItem item, BlockState state, Level level, BlockPos pos,
+        @Nullable Player player) {
+        MethodHandle override = PLACE_SOUND.handle(item);
+        if (override != null) {
+            try {
+                return (SoundEvent) override.invoke(item, state, level, pos, player);
+            } catch (Throwable t) {
+                throw ExtensionOverride.rethrow(t);
+            }
+        }
+
+        return hasPositionalSound(state.getBlock()) ? soundType(state, level, pos, player).getPlaceSound() : null;
+    }
+
     // endregion
 
-    // region Items
+    // region PlatformExtensions
 
-    /** NeoForge: {@code IItemStackExtension#getEnchantmentLevel} (no per-item override on Fabric). */
-    public static int getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
+    @Override
+    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        return soundType(state, level, pos, entity);
+    }
+
+    @Override
+    public float getFriction(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        return friction(state, level, pos, entity);
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        return lightEmission(state, level, pos);
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, LevelReader level, BlockPos pos, boolean includeData,
+        Player player) {
+        return cloneItemStack(state, level, pos, includeData, player);
+    }
+
+    /** NeoForge: {@code FireBlock#canCatchFire} (the block's flammability, Fabric's flammable block registry). */
+    @Override
+    public boolean canCatchFire(BlockGetter level, BlockPos pos, Direction face) {
+        BlockState state = level.getBlockState(pos);
+        FlammableBlockRegistry.Entry entry = FlammableBlockRegistry.getDefaultInstance().get(state.getBlock());
+        return entry != null && entry.getIgniteOdds() > 0;
+    }
+
+    /** Fabric's block particles have no position (no model data). */
+    @Override
+    public BlockParticleOption blockParticle(BlockState state, BlockPos pos) {
+        return new BlockParticleOption(ParticleTypes.BLOCK, state);
+    }
+
+    /** No per-item override or event on Fabric: the stack's enchantments. */
+    @Override
+    public int getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
         return EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
     }
 
-    /** NeoForge's {@code IItemExtension#getXpRepairRatio} default. */
-    public static float getXpRepairRatio(ItemStack stack) {
+    /** NeoForge's {@code IItemExtension#getXpRepairRatio} default (no Ender IO item overrides it). */
+    @Override
+    public float getXpRepairRatio(ItemStack stack) {
         return 1f;
     }
 
-    /** NeoForge: {@code Ingredient#isCustom}. */
-    public static boolean isCustom(Ingredient ingredient) {
+    @Override
+    public boolean isCustom(Ingredient ingredient) {
         return ingredient.getCustomIngredient() != null;
     }
 
-    /** NeoForge: {@code TooltipFlag#hasShiftDown}; false on a dedicated server. */
-    public static boolean hasShiftDown(TooltipFlag flag) {
+    @Override
+    public boolean hasShiftDown(TooltipFlag flag) {
         return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT && ClientAccess.hasShiftDown();
     }
 
-    // endregion
-
-    // region Entities and fluids
-
-    /** NeoForge: {@code IEntityExtension#getPersistentData}, backed by an {@code enderio:persistent_data} attachment. */
-    public static CompoundTag getPersistentData(Entity entity) {
+    /** Backed by an {@code enderio:persistent_data} attachment. */
+    @Override
+    public CompoundTag getPersistentData(Entity entity) {
         return entity.getAttachedOrCreate(PERSISTENT_DATA);
     }
 
-    /** NeoForge: {@code FluidType#getLightLevel}. */
-    public static int getFluidLightLevel(Fluid fluid) {
+    @Override
+    public int getFluidLightLevel(Fluid fluid) {
         return FluidVariantAttributes.getLuminance(FluidVariant.of(fluid));
     }
 
-    /** NeoForge: {@code FluidType#getDescription}. */
-    public static Component getFluidDescription(Fluid fluid) {
+    @Override
+    public Component getFluidDescription(Fluid fluid) {
         return FluidVariantAttributes.getName(FluidVariant.of(fluid));
+    }
+
+    /** Fabric has no custom feature flags: the flagged content (enderface, niard) is always enabled. */
+    @Override
+    public FeatureFlag customFeatureFlag(Identifier id) {
+        return FeatureFlags.VANILLA;
+    }
+
+    /** Fabric's builder (tab ordering and the search bar are NeoForge features). */
+    @Override
+    public CreativeModeTab.Builder creativeTabBuilder(List<ResourceKey<CreativeModeTab>> tabsBefore,
+        boolean searchBar) {
+        return FabricCreativeModeTab.builder();
     }
 
     // endregion

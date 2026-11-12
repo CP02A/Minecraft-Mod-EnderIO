@@ -116,7 +116,7 @@ public abstract class PoweredToggledItem extends Item implements AdvancedTooltip
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         if (slotChanged) {
-            return super.shouldCauseReequipAnimation(oldStack, newStack, true);
+            return oldStack != newStack;
         }
         return oldStack.getItem() != newStack.getItem() || isEnabled(oldStack) != isEnabled(newStack);
     }
