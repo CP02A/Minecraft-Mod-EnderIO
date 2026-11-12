@@ -1,5 +1,6 @@
 package com.enderio.enderio.init;
 
+import com.enderio.core.common.registries.ItemDeferredRegister;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.soul.Soul;
 import com.enderio.enderio.content.cold_fire.ColdFireBlock;
@@ -598,13 +599,16 @@ public class EIOBlocks {
 
     private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props) {
         var blockHolder = BLOCKS.<B>registerBlock(name, func, () -> props);
-        ITEMS.registerSimpleBlockItem(blockHolder);
+        // The item carries the block's feature flags, as vanilla's block items do.
+        ITEMS.registerItem(name, itemProps -> new BlockItem(blockHolder.get(), itemProps),
+            () -> ItemDeferredRegister.blockItemProperties(blockHolder.get(), new Item.Properties()));
         return blockHolder;
     }
 
     private static <B extends Block> DeferredBlock<B> registerWithItem(String name, Function<BlockBehaviour.Properties, ? extends B> func, BlockBehaviour.Properties props, BiFunction<Supplier<B>, Item.Properties, Item> itemFactory) {
         var blockHolder = BLOCKS.<B>registerBlock(name, func, () -> props);
-        ITEMS.registerItem(name, itemProps -> itemFactory.apply(blockHolder, itemProps), Item.Properties::useBlockDescriptionPrefix);
+        ITEMS.registerItem(name, itemProps -> itemFactory.apply(blockHolder, itemProps),
+            () -> ItemDeferredRegister.blockItemProperties(blockHolder.get(), new Item.Properties()));
         return blockHolder;
     }
 

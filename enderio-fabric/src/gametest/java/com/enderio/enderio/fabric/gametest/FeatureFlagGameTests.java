@@ -72,7 +72,9 @@ public class FeatureFlagGameTests {
         helper.assertFalse(enabled.contains(EIOFeatureFlags.NIARD), "niard enabled in a new world");
         helper.assertFalse(EIOBlocks.ENDERFACE.get().isEnabled(enabled), "the enderface block is enabled");
         helper.assertFalse(EIOBlocks.NIARD.get().isEnabled(enabled), "the niard block is enabled");
-        // The block items carry no flag (registerSimpleBlockItem does not copy the block's; same on NeoForge).
+        // The block items carry their block's flag, as vanilla's do.
+        helper.assertFalse(EIOBlocks.ENDERFACE.asItem().isEnabled(enabled), "the enderface item is enabled");
+        helper.assertFalse(EIOBlocks.NIARD.asItem().isEnabled(enabled), "the niard item is enabled");
         helper.assertTrue(EIOBlocks.PAINTED_FENCE.get().isEnabled(enabled), "unflagged blocks stay enabled");
         for (String name : List.of("farming_station", "enderface", "niard")) {
             String id = EnderIO.rl(name).toString();
@@ -97,6 +99,7 @@ public class FeatureFlagGameTests {
         helper.assertTrue(enabled.contains(EIOFeatureFlags.ENDERFACE), "enderface enabled by its pack");
         helper.assertFalse(enabled.contains(EIOFeatureFlags.NIARD), "niard enabled by the enderface pack");
         helper.assertTrue(EIOBlocks.ENDERFACE.get().isEnabled(enabled), "the enderface block is enabled");
+        helper.assertTrue(EIOBlocks.ENDERFACE.asItem().isEnabled(enabled), "the enderface item is enabled");
         helper.succeed();
     }
 

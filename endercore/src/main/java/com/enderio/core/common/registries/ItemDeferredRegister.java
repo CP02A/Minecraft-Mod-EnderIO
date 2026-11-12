@@ -4,7 +4,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -38,6 +40,24 @@ public class ItemDeferredRegister extends DeferredRegister.Items {
      */
     public ResourceKey<Item> itemKey(String name) {
         return ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(getNamespace(), name));
+    }
+
+    /**
+     * The properties of a block's item, as vanilla's {@code Items.registerBlock} makes them: the block's description id,
+     * and the block's required features, so an item whose block is behind a feature flag is behind it too (hidden
+     * from the creative tabs, not craftable and not dropped while the flag is off).
+     * NeoForge's {@code registerSimpleBlockItem} copies neither the features nor, on the Fabric shim, the prefix by
+     * itself, so every Ender IO block item goes through here.
+     */
+    public static Item.Properties blockItemProperties(Block block, Item.Properties properties) {
+        return properties.useBlockDescriptionPrefix().requiredFeatures(block.requiredFeatures());
+    }
+
+    @Override
+    public DeferredItem<BlockItem> registerSimpleBlockItem(String name, Supplier<? extends Block> block,
+        Supplier<Item.Properties> properties) {
+        return registerItem(name, props -> new BlockItem(block.get(), props),
+            () -> blockItemProperties(block.get(), properties.get()));
     }
 
     @Override

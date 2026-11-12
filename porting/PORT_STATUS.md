@@ -16,6 +16,18 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**Block items follow their block's feature flag** (branch `worktree-agent-a83bbf49262af627f`, on top of 12.3): not a
+port regression (1.21.1 also used `registerSimpleBlockItem`, which copies no flags; 1.21.1 vanilla set item flags by
+hand, 26.3 vanilla's `Items.registerBlock` copies `block.requiredFeatures()`). `EIOBlocks.registerWithItem` (both
+overloads) now builds the item properties with endercore's `ItemDeferredRegister.blockItemProperties` (description
+prefix + block features, like vanilla), and `ItemDeferredRegister` overrides `registerSimpleBlockItem` the same way.
+The Fabric shim's `registerSimpleBlockItem` now applies `useBlockDescriptionPrefix` like NeoForge's. With the flag off,
+enderface/niard items are disabled: hidden from the creative tab, recipe displays filtered, `CraftingMenu` gives no
+result, loot drops filtered (all vanilla runtime gates on the item's flags). Data unchanged (no datagen re-run
+needed): vanilla 26.3 relies on those gates for main-pack data; moving the niard recipes into the feature pack would
+be optional polish. The farming station's block has no flag (as in 1.21.1), so its item has none either. Test:
+shared `content/FeatureFlagItemTests` (both loaders).
+
 **enderio on Fabric, teleport parity, feature flags, landing effects** (plan section 12.3, branch
 `worktree-agent-ae9068a3bc1be8be2`, on top of the 12.2 branch; server side only, no client launched):
 endercore-fabric fires `ENTITY_TELEPORT` for exactly NeoForge 26.3's `EntityTeleportEvent` set, one `TeleportCause`
@@ -28,8 +40,7 @@ niard/farming station are off by default, the feature packs are registered again
 `initial-enabled-packs` on servers), and worlds keep their experiments when moved between loaders (same flag ids in
 `level.dat`). `addLandingEffects` is server-side and wired (`LivingEntityLandingEffectsMixin`). Shared fix:
 `ConduitBundleBlock` landing/running effects no longer call client particle code from the server (dedicated-server
-`NoClassDefFoundError`). Found, not fixed: block items of flagged blocks carry no flag on either loader
-(`registerSimpleBlockItem`). Checkpoints: `./gradlew build --max-workers=2` green, `:enderio-fabric:runGametest`
+`NoClassDefFoundError`). Block items of flagged blocks carried no flag on either loader (fixed in the next entry above). Checkpoints: `./gradlew build --max-workers=2` green, `:enderio-fabric:runGametest`
 **112/112**, `:enderio:runGameTestServer` **93/93**.
 
 **enderio on Fabric, server-side gaps and shared game tests** (plan section 12.2, branch
