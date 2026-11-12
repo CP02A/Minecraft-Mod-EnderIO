@@ -1,6 +1,7 @@
 package com.enderio.enderio.content.filters;
 
 import com.enderio.core.platform.BlockLookup;
+import com.enderio.core.platform.Services;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import net.minecraft.world.InteractionResult;
@@ -49,7 +50,9 @@ public abstract class AbstractFilterItem<T> extends Item implements FilterMenuPr
             if (player instanceof ServerPlayer serverPlayer) {
                 var itemInHand = player.getItemInHand(usedHand);
 
-                serverPlayer.openMenu(new MenuProvider() {
+                // The filter menu types are created through Services.MENUS, so they are opened through it too (Fabric:
+                // extended menu types refuse vanilla's openMenu). No extra data: the client factories read none.
+                Services.MENUS.openMenu(serverPlayer, new MenuProvider() {
                     @Override
                     public Component getDisplayName() {
                         return getName(itemInHand);
@@ -59,7 +62,7 @@ public abstract class AbstractFilterItem<T> extends Item implements FilterMenuPr
                     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
                         return AbstractFilterItem.this.createMenu(containerId, inventory, new AbstractFilterMenu.HandFilterAccess(player, itemInHand));
                     }
-                });
+                }, buf -> {});
             }
         }
 
@@ -70,7 +73,7 @@ public abstract class AbstractFilterItem<T> extends Item implements FilterMenuPr
     public void openMenu(ServerPlayer player, IItemHandlerModifiable itemHandler, int slot, @Nullable Runnable goBackRunnable) {
         var filterStack = itemHandler.getStackInSlot(slot);
 
-        player.openMenu(new MenuProvider() {
+        Services.MENUS.openMenu(player, new MenuProvider() {
             @Override
             public Component getDisplayName() {
                 return getName(filterStack);
@@ -86,7 +89,7 @@ public abstract class AbstractFilterItem<T> extends Item implements FilterMenuPr
                 // Prevents the mouse from jumping when moving between menus
                 return false;
             }
-        });
+        }, buf -> {});
     }
 
     @Override

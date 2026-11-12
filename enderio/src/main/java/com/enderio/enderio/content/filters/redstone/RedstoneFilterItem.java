@@ -1,6 +1,8 @@
 package com.enderio.enderio.content.filters.redstone;
 
 import com.enderio.core.platform.BlockLookup;
+import com.enderio.core.platform.PlatformMenus;
+import com.enderio.core.platform.Services;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import net.minecraft.world.InteractionResult;
@@ -78,7 +80,8 @@ public class RedstoneFilterItem extends Item {
     }
 
     private void openMenu(ServerPlayer player) {
-        player.openMenu(new MenuProvider() {
+        // Opened through Services.MENUS like every menu type it created; no extra data, the factories read none.
+        Services.MENUS.openMenu(player, new MenuProvider() {
             @Override
             public Component getDisplayName() {
                 return Component.literal("");
@@ -86,9 +89,9 @@ public class RedstoneFilterItem extends Item {
 
             @Override
             public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-                return type.menu().create(containerId, inventory);
+                return type.menuFactory.create(containerId, inventory, null);
             }
-        });
+        }, buf -> {});
     }
 
     @Override
@@ -111,26 +114,35 @@ public class RedstoneFilterItem extends Item {
     }
 
     public enum Type {
-        NOT(p -> p, null),
-        OR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        AND(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        NOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        NAND(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        XOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        XNOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get),
-        TLATCH(p -> p.component(EIODataComponents.REDSTONE_TLATCH_FILTER, RedstoneTLatchFilter.INSTANCE), null),
-        COUNT(p -> p.component(EIODataComponents.REDSTONE_COUNT_FILTER, RedstoneCountFilter.INSTANCE), EIOMenus.REDSTONE_COUNT_FILTER::get),
-        SENSOR(p -> p, null),
-        TIMER(p -> p.component(EIODataComponents.REDSTONE_TIMER_FILTER, RedstoneTimerFilter.INSTANCE), EIOMenus.REDSTONE_TIMER_FILTER::get);
+        NOT(p -> p, null, null),
+        OR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        AND(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        NOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        NAND(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        XOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        XNOR(p -> p.component(EIODataComponents.REDSTONE_FILTER_DOUBLE_CHANNEL, DoubleRedstoneChannel.INSTANCE), EIOMenus.REDSTONE_DOUBLE_CHANNEL_FILTER::get, RedstoneDoubleChannelFilterMenu::factory),
+        TLATCH(p -> p.component(EIODataComponents.REDSTONE_TLATCH_FILTER, RedstoneTLatchFilter.INSTANCE), null, null),
+        COUNT(p -> p.component(EIODataComponents.REDSTONE_COUNT_FILTER, RedstoneCountFilter.INSTANCE), EIOMenus.REDSTONE_COUNT_FILTER::get, RedstoneCountFilterMenu::factory),
+        SENSOR(p -> p, null, null),
+        TIMER(p -> p.component(EIODataComponents.REDSTONE_TIMER_FILTER, RedstoneTimerFilter.INSTANCE), EIOMenus.REDSTONE_TIMER_FILTER::get, RedstoneTimerFilterMenu::factory);
 
         private UnaryOperator<Item.Properties> componentApplicator;
 
         @Nullable
         private Supplier<MenuType<?>> menu;
 
-        Type(UnaryOperator<Item.Properties> componentApplicator, @Nullable Supplier<MenuType<?>> menu) {
+        /**
+         * The menu type's factory, called directly on the server: Fabric's extended menu types refuse
+         * {@code MenuType#create(int, Inventory)} (NeoForge calls this factory with a null buffer there).
+         */
+        @Nullable
+        private PlatformMenus.MenuFactory<?> menuFactory;
+
+        Type(UnaryOperator<Item.Properties> componentApplicator, @Nullable Supplier<MenuType<?>> menu,
+            @Nullable PlatformMenus.MenuFactory<?> menuFactory) {
             this.componentApplicator = componentApplicator;
             this.menu = menu;
+            this.menuFactory = menuFactory;
         }
 
         public UnaryOperator<Item.Properties> componentApplicator() {
