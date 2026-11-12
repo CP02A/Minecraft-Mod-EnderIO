@@ -2,6 +2,7 @@ package com.enderio.enderio.platform.fabric;
 
 import com.enderio.core.platform.fabric.FabricPlatformEvents;
 import com.enderio.enderio.content.capacitors.CapacitorItem;
+import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlock;
 import com.enderio.enderio.content.conduits.bundle.ConduitSpectatorOpenScreenEvent;
 import com.enderio.enderio.content.conduits.network.ConduitNetworkSavedData;
 import com.enderio.enderio.content.conduits.probe.ConduitProbeItem;
@@ -21,6 +22,8 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.PlayerPickItemEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,8 +47,8 @@ import org.jetbrains.annotations.Nullable;
  *     <li>{@code PlayerXpEvent.PickupXp} (void vial): {@code ExperienceOrbMixin}</li>
  *     <li>{@code AdvancementEvent.AdvancementEarnEvent} (glider): {@code PlayerAdvancementsMixin}</li>
  * </ul>
- * Not ported: {@code BreakBlockEvent} at {@code LOWEST} for cancelled breaks (never reached on NeoForge either, see
- * the plan, section 10).
+ * Position-aware block hooks (pick block, breaking one conduit, light, neighbour changes) are in
+ * {@link FabricExtensions} and its mixins.
  */
 final class FabricEnderIOEvents {
     private FabricEnderIOEvents() {
@@ -77,12 +80,22 @@ final class FabricEnderIOEvents {
         // that order).
         UseBlockCallback.EVENT.register(FabricEnderIOEvents::onUseBlock);
 
-        // Entities (NeoForge: EntityTeleportEvent; Ender IO's own teleports fire this through
-        // Services.EVENTS.fireEntityTeleport). Vanilla teleports (ender pearls, chorus fruit, commands) do not reach
-        // it on Fabric yet.
-        FabricPlatformEvents.ENTITY_TELEPORT.register((entity, level, target) ->
-            InhibitorObeliskManager.shouldCancelTeleport(entity, false, entity.getX(), entity.getY(), entity.getZ(),
-                target.x, target.y, target.z) ? null : target);
+        // Blocks: pick block (NeoForge: the player-aware IBlockExtension#getCloneItemStack, which the conduit bundle
+        // and painted blocks override) and cancelled breaks (NeoForge: BreakBlockEvent; the conduit bundle resends
+        // its block entity so the client shows the conduits again).
+        PlayerPickItemEvents.BLOCK.register((player, pos, state, includeData) ->
+            FabricExtensions.hasPlayerCloneItemStack(state.getBlock())
+                ? FabricExtensions.cloneItemStack(state, player.level(), pos, includeData, player)
+                : null);
+        PlayerBlockBreakEvents.CANCELED.register((level, player, pos, state, blockEntity) ->
+            ConduitBundleBlock.handleCancelledBlockBreak(player, pos, state));
+
+        // Entities (NeoForge: EntityTeleportEvent). Ender IO's own teleports fire this through
+        // Services.EVENTS.fireEntityTeleport, vanilla's (ender pearls, chorus fruit, endermen, /tp) through
+        // endercore-fabric's teleport mixins. The inhibitor ignores command teleports, as on NeoForge.
+        FabricPlatformEvents.ENTITY_TELEPORT.register((entity, level, target, cause) ->
+            InhibitorObeliskManager.shouldCancelTeleport(entity, cause.isCommand(), entity.getX(), entity.getY(),
+                entity.getZ(), target.x, target.y, target.z) ? null : target);
     }
 
     private static void onDataReloadStarting() {

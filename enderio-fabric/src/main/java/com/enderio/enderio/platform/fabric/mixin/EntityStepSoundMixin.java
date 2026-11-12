@@ -26,6 +26,6 @@ public abstract class EntityStepSoundMixin {
         }
 
         Entity self = (Entity) (Object) this;
-        return FabricExtensions.getSoundType(state, self.level(), pos, self);
+        return FabricExtensions.soundType(state, self.level(), pos, self);
     }
 }

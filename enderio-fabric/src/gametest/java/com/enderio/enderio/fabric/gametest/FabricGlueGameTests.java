@@ -51,9 +51,9 @@ public class FabricGlueGameTests {
 
         helper.assertValueEqual(paintedEntity.getPrimaryPaint().orElse(null), Blocks.PACKED_ICE, "paint");
         var state = helper.getLevel().getBlockState(pos);
-        helper.assertValueEqual(FabricExtensions.getFriction(state, helper.getLevel(), pos, null),
+        helper.assertValueEqual(FabricExtensions.friction(state, helper.getLevel(), pos, null),
             Blocks.PACKED_ICE.getFriction(), "friction of a packed-ice painted block");
-        helper.assertValueEqual(FabricExtensions.getSoundType(state, helper.getLevel(), pos, null), SoundType.GLASS,
+        helper.assertValueEqual(FabricExtensions.soundType(state, helper.getLevel(), pos, null), SoundType.GLASS,
             "sound of a packed-ice painted block");
         helper.succeed();
     }

@@ -67,7 +67,6 @@ public abstract class EIOEntityBlock<T extends EIOBlockEntity> extends BaseEntit
 
     @Override
     public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
-        super.onNeighborChange(state, level, pos, neighbor);
         if (level.getBlockEntity(pos) instanceof EIOBlockEntity blockEntity) {
             blockEntity.neighborChanged(level.getBlockState(neighbor).getBlock(), neighbor);
         }

@@ -1,14 +1,14 @@
 package com.enderio.enderio.init;
 
 import com.enderio.enderio.EnderIO;
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlag;
-import net.minecraft.world.flag.FeatureFlags;
 
 public class EIOFeatureFlags {
-    public static final FeatureFlag ENDERFACE = FeatureFlags.REGISTRY
-        .getFlag(Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "enderface"));
+    public static final FeatureFlag ENDERFACE = EnderIOServices.EXTENSIONS
+        .customFeatureFlag(Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "enderface"));
 
-    public static final FeatureFlag NIARD = FeatureFlags.REGISTRY
-        .getFlag(Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "niard"));
+    public static final FeatureFlag NIARD = EnderIOServices.EXTENSIONS
+        .customFeatureFlag(Identifier.fromNamespaceAndPath(EnderIO.MOD_ID, "niard"));
 }

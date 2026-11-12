@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.platform.Services;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -146,7 +147,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         if (!(level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity blockEntity)) {
-            return super.getCloneItemStack(level, pos, state, includeData, player);
+            return state.getCloneItemStack(level, pos, includeData);
         }
 
         if (blockEntity.hasFacade() && FacadeUtil.areFacadesVisible(player)) {
@@ -168,7 +169,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             } else {
                 // Pass through to the block that the player is actually looking at.
                 var targetState = level.getBlockState(newTarget.getBlockPos());
-                return targetState.getBlock().getCloneItemStack(level, newTarget.getBlockPos(), targetState, includeData, player);
+                return EnderIOServices.EXTENSIONS.getCloneItemStack(targetState, level, newTarget.getBlockPos(), includeData, player);
             }
         }
 
@@ -314,7 +315,8 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             }
 
             // When the block entity is removed, it will drop all necessary resources.
-            return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
+            // NeoForge's IBlockExtension#onDestroyedByPlayer default.
+            return level.isClientSide() ? level.setBlock(pos, fluid.createLegacyBlock(), 11) : level.removeBlock(pos, false);
         }
 
         // Remove facade, if visible
@@ -325,11 +327,11 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 }
             }
 
-            int lightLevelBefore = level.getLightEmission(pos);
+            int lightLevelBefore = EnderIOServices.EXTENSIONS.getLightEmission(level, pos);
             conduitBundle.setFacadeProvider(ItemStack.EMPTY);
 
             // Handle light update
-            if (lightLevelBefore != level.getLightEmission(pos)) {
+            if (lightLevelBefore != EnderIOServices.EXTENSIONS.getLightEmission(level, pos)) {
                 level.getLightEngine().checkBlock(pos);
             }
         } else {
@@ -435,7 +437,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         BlockState blockState = level.getBlockState(pos);
-        SoundType soundtype = blockState.getSoundType(level, pos, player);
+        SoundType soundtype = EnderIOServices.EXTENSIONS.getSoundType(blockState, level, pos, player);
         level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS,
                 (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, blockState));
@@ -454,7 +456,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
-        int lightLevelBefore = level.getLightEmission(pos);
+        int lightLevelBefore = EnderIOServices.EXTENSIONS.getLightEmission(level, pos);
 
         conduitBundle.setFacadeProvider(stack);
         if (!player.getAbilities().instabuild) {
@@ -462,13 +464,13 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         // Handle light change
-        if (lightLevelBefore != level.getLightEmission(pos)) {
+        if (lightLevelBefore != EnderIOServices.EXTENSIONS.getLightEmission(level, pos)) {
             level.getLightEngine().checkBlock(pos);
         }
 
         // Block place effects
         BlockState blockState = level.getBlockState(pos);
-        SoundType soundtype = blockState.getSoundType(level, pos, player);
+        SoundType soundtype = EnderIOServices.EXTENSIONS.getSoundType(blockState, level, pos, player);
         level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS,
                 (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, blockState));
@@ -612,7 +614,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 d0 = (double)pos.getX() + (double)0.5F + d3 / d6 * (double)0.5F;
                 d2 = (double)pos.getZ() + (double)0.5F + d5 / d6 * (double)0.5F;
             }
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState(), pos), d0, d1, d2,
+            level.sendParticles(EnderIOServices.EXTENSIONS.blockParticle(conduitBundle.getFacadeBlock().defaultBlockState(), pos), d0, d1, d2,
                 numberOfParticles, 0.0F, 0.0F, 0.0F, 0.15F);
             return true;
         }
@@ -643,7 +645,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         if (conduitBundle.hasFacade()) {
-            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, conduitBundle.getFacadeBlock().defaultBlockState(), blockpos), d0,
+            level.addParticle(EnderIOServices.EXTENSIONS.blockParticle(conduitBundle.getFacadeBlock().defaultBlockState(), blockpos), d0,
                 entity.getY() + 0.1, d1, vec3.x * (double)-4.0F, 1.5F, vec3.z * (double)-4.0F);
         } else {
             ConduitBreakParticle.spawnParticle(blockpos, conduitBundle.getConduits().getFirst().value(), d0, entity.getY() + 0.1, d1,
@@ -677,15 +679,15 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         Optional<Block> facade = getFacadeBlock(level, pos);
-        return facade.map(block -> block.getLightEmission(block.defaultBlockState(), level, pos)).orElseGet(() -> super.getLightEmission(state, level, pos));
+        return facade.map(block -> EnderIOServices.EXTENSIONS.getLightEmission(block.defaultBlockState(), level, pos)).orElseGet(() -> state.getLightEmission());
     }
 
     @Override
     public float getFriction(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
         Optional<Block> facade = getFacadeBlock(level, pos);
         return facade
-            .map(block -> block.getFriction(block.defaultBlockState(), level, pos, entity))
-            .orElseGet(() -> super.getFriction(state, level, pos, entity));
+            .map(block -> EnderIOServices.EXTENSIONS.getFriction(block.defaultBlockState(), level, pos, entity))
+            .orElseGet(() -> getFriction());
     }
 
     @Override
@@ -693,11 +695,11 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         Optional<Block> facade = getFacadeBlock(level, pos);
         if (facade.isPresent()) {
             if (!(entity instanceof Player) || FacadeUtil.areFacadesVisible((Player) entity)) {
-                return facade.get().getSoundType(facade.get().defaultBlockState(), level, pos, entity);
+                return EnderIOServices.EXTENSIONS.getSoundType(facade.get().defaultBlockState(), level, pos, entity);
             }
         }
 
-        return super.getSoundType(state, level, pos, entity);
+        return state.getSoundType();
     }
 
     @Override

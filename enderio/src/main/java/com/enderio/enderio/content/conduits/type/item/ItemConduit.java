@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.type.item;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.util.TooltipUtil;
 import com.enderio.enderio.api.EnderIOCapabilities;
@@ -94,7 +95,7 @@ public record ItemConduit(Identifier texture, Component description, int transfe
         tooltipAdder.accept(
                 TooltipUtil.styledWithArgs(ConduitLang.ITEM_EFFECTIVE_RATE_TOOLTIP, calculatedTransferLimitFormatted));
 
-        if (tooltipFlag.hasShiftDown()) {
+        if (EnderIOServices.EXTENSIONS.hasShiftDown(tooltipFlag)) {
             String transferLimitFormatted = String.format("%,d", transferRatePerCycle());
             tooltipAdder.accept(TooltipUtil.styledWithArgs(ConduitLang.ITEM_RAW_RATE_TOOLTIP, transferLimitFormatted));
         }

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
@@ -123,10 +124,10 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
         if (conduit != null) {
             conduit.value().addToTooltip(context, tooltipComponents, tooltipFlag, stack);
 
-            boolean showDetailTooltip = !tooltipFlag.hasShiftDown()
+            boolean showDetailTooltip = !EnderIOServices.EXTENSIONS.hasShiftDown(tooltipFlag)
                     && (conduit.value().hasAdvancedTooltip() || conduit.value().showDebugTooltip());
 
-            if (conduit.value().showDebugTooltip() && tooltipFlag.hasShiftDown()) {
+            if (conduit.value().showDebugTooltip() && EnderIOServices.EXTENSIONS.hasShiftDown(tooltipFlag)) {
                 if (conduit.value().type().ticker() != null) {
                     tooltipComponents.accept(TooltipUtil.styledWithArgs(ConduitLang.GRAPH_TICK_RATE_TOOLTIP,
                         20 / conduit.value().type().getTickRate(conduit)));

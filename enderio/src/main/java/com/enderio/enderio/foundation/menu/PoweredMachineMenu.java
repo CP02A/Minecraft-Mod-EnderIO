@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.menu;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.foundation.block.entity.PoweredMachineBlockEntity;
 import com.enderio.enderio.foundation.energy.EnergyStorageInfo;
@@ -52,6 +53,6 @@ public class PoweredMachineMenu<T extends PoweredMachineBlockEntity> extends Mac
             throw new IllegalStateException("Unable to get capacitor slot index, inventory has no capacitor slot.");
         }
 
-        addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y)).setBackground(EMPTY_CAPACITOR_SLOT);
+        EnderIOServices.EXTENSIONS.setSlotBackground(addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y)), EMPTY_CAPACITOR_SLOT);
     }
 }

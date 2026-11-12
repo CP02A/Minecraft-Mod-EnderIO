@@ -73,127 +73,15 @@ val excludedSharedFiles = listOf(
     "com/enderio/enderio/foundation/integrations/EnderIOSelfClientIntegration.java",
 )
 
-// Source patches applied to the copy before the rewrite: the smallest Fabric-only changes for NeoForge API *calls*
-// in shared code that are not decoupled yet (NeoForge-patched vanilla overloads, extension methods without an
-// import). Each entry is a regex (literal text through lit()) and its replacement, applied to the whole file; each
-// must match at least once in the shared original, so the build fails as soon as the shared code changes (then
-// update or delete the entry). Most calls go to platform.fabric.FabricExtensions (NeoForge's default behaviour plus
-// Ender IO's own overrides). This list is the decoupling inventory for shared server code (plan section 12).
+// Source patches applied to the copy before the rewrite: regex (literal text through lit()) and replacement per file,
+// applied to the whole file; each must match at least once in the shared original, so the build fails as soon as the
+// shared code changes (then update or delete the entry). Empty: every NeoForge extension call in shared server code
+// now goes through com.enderio.enderio.platform.EnderIOServices.EXTENSIONS (NeoForge: the same call; Fabric:
+// platform.fabric.FabricExtensions) or a vanilla equivalent. Keep it that way: add a PlatformExtensions method
+// instead of a patch.
+@Suppress("unused")
 fun lit(text: String) = Regex.escape(text)
-val FX = "com.enderio.enderio.platform.fabric.FabricExtensions"
-val sharedSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
-    // Custom feature flags are NeoForge only (META-INF/feature_flags.json): the content is always enabled on Fabric.
-    "com/enderio/enderio/init/EIOFeatureFlags.java" to listOf(
-        "FeatureFlags\\.REGISTRY\\s*\\.getFlag\\(Identifier\\.fromNamespaceAndPath\\(EnderIO\\.MOD_ID, \"(\\w+)\"\\)\\)" to
-            "FeatureFlags.VANILLA /* enderio-fabric patch: no custom feature flags, \"\$1\" always enabled */",
-    ),
-    // NeoForge's creative tab builder (no-arg builder, tab ordering, search bar) -> Fabric's.
-    "com/enderio/enderio/init/EIOCreativeTabs.java" to listOf(
-        lit("CreativeModeTab.builder()") to "net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder()",
-        lit(".withTabsBefore(CreativeModeTabs.SPAWN_EGGS)") to "",
-        lit(".withSearchBar()") to "",
-    ),
-    // Position-aware block hooks (IBlockExtension / IBlockStateExtension).
-    "com/enderio/enderio/content/conduits/bundle/ConduitBundleBlock.java" to listOf(
-        lit("super.getCloneItemStack(level, pos, state, includeData, player)") to
-            "super.getCloneItemStack(level, pos, state, includeData)",
-        lit("targetState.getBlock().getCloneItemStack(level, newTarget.getBlockPos(), targetState, includeData, player)") to
-            "targetState.getCloneItemStack(level, newTarget.getBlockPos(), includeData)",
-        lit("super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid)") to
-            "$FX.onDestroyedByPlayer(level, pos, fluid)",
-        lit("blockState.getSoundType(level, pos, player)") to "$FX.getSoundType(blockState, level, pos, player)",
-        lit("conduitBundle.getFacadeBlock().defaultBlockState(), pos)") to "conduitBundle.getFacadeBlock().defaultBlockState())",
-        lit("conduitBundle.getFacadeBlock().defaultBlockState(), blockpos)") to "conduitBundle.getFacadeBlock().defaultBlockState())",
-        lit("block.getLightEmission(block.defaultBlockState(), level, pos)") to "block.defaultBlockState().getLightEmission()",
-        lit("super.getLightEmission(state, level, pos)") to "state.getLightEmission()",
-        lit("block.getFriction(block.defaultBlockState(), level, pos, entity)") to
-            "$FX.getFriction(block.defaultBlockState(), level, pos, entity)",
-        lit("super.getFriction(state, level, pos, entity)") to "super.getFriction()",
-        lit("facade.get().getSoundType(facade.get().defaultBlockState(), level, pos, entity)") to
-            "$FX.getSoundType(facade.get().defaultBlockState(), level, pos, entity)",
-        lit("super.getSoundType(state, level, pos, entity)") to "state.getSoundType()",
-    ),
-    "com/enderio/enderio/content/paint/PaintUtils.java" to listOf(
-        lit("block.getSoundType(block.defaultBlockState(), level, pos, player)") to
-            "$FX.getSoundType(block.defaultBlockState(), level, pos, player)",
-        lit("paintedBlock.getPaintState(level, pos).getSoundType(level, pos, player)") to
-            "$FX.getSoundType(paintedBlock.getPaintState(level, pos), level, pos, player)",
-    ),
-    "com/enderio/enderio/content/paint/item/PaintedBlockItem.java" to listOf(
-        lit("super.getPlaceSound(state, level, pos, player)") to "super.getPlaceSound(state)",
-    ),
-    // NeoForge's default handleUpdateTag body (the block entity is not an EnderBlockEntity).
-    "com/enderio/enderio/content/paint/block/entity/SinglePaintedBlockEntity.java" to listOf(
-        lit("handleUpdateTag(input);") to "loadWithComponents(input);",
-    ),
-    "com/enderio/enderio/content/cold_fire/ColdFireBlock.java" to listOf(
-        "this\\.canCatchFire\\(" to "$FX.canCatchFire(",
-    ),
-    "com/enderio/enderio/content/storage/fluid_tank/FluidTankBlock.java" to listOf(
-        lit("FluidTankBlockEntity.TANK.getFluid(tank).getFluid().getFluidType().getLightLevel()") to
-            "$FX.getFluidLightLevel(FluidTankBlockEntity.TANK.getFluid(tank).getFluid())",
-        lit("super.getLightEmission(state, level, pos)") to "state.getLightEmission()",
-    ),
-    "com/enderio/enderio/foundation/block/legacy/LegacyMachineBlock.java" to listOf(
-        lit("super.getLightEmission(state, level, pos)") to "state.getLightEmission()",
-        lit("super.onNeighborChange(state, level, pos, neighbor);") to "",
-    ),
-    "com/enderio/enderio/foundation/block/EIOEntityBlock.java" to listOf(
-        lit("super.onNeighborChange(state, level, pos, neighbor);") to "",
-    ),
-    "com/enderio/enderio/content/storage/fluid_tank/FluidTankBlockItem.java" to listOf(
-        lit("fluid.getFluid().getFluidType().getDescription()") to "$FX.getFluidDescription(fluid.getFluid())",
-    ),
-    // Item hooks (IItemExtension / IItemStackExtension).
-    "com/enderio/enderio/content/capacitors/CapacitorItem.java" to listOf(
-        lit("super.onItemUseFirst(stack, context)") to "net.minecraft.world.InteractionResult.PASS",
-    ),
-    "com/enderio/enderio/content/conduits/probe/ConduitProbeItem.java" to listOf(
-        lit("super.onItemUseFirst(stack, context)") to "net.minecraft.world.InteractionResult.PASS",
-    ),
-    "com/enderio/enderio/content/tools/YetaWrenchItem.java" to listOf(
-        lit("super.onItemUseFirst(stack, context)") to "net.minecraft.world.InteractionResult.PASS",
-    ),
-    "com/enderio/enderio/content/tools/PoweredToggledItem.java" to listOf(
-        lit("super.shouldCauseReequipAnimation(oldStack, newStack, true)") to "oldStack != newStack",
-    ),
-    "com/enderio/enderio/content/machines/farming_station/FarmingStationBlockEntity.java" to listOf(
-        lit("dummy.getEnchantmentLevel(fortuneEnchantment)") to "$FX.getEnchantmentLevel(dummy, fortuneEnchantment)",
-    ),
-    "com/enderio/enderio/content/storage/fluid_tank/FluidTankBlockEntity.java" to listOf(
-        lit("item.getEnchantmentLevel(mendingEnchantment)") to "$FX.getEnchantmentLevel(item, mendingEnchantment)",
-    ),
-    "com/enderio/enderio/content/storage/fluid_tank/InternalTankTasks.java" to listOf(
-        lit("tool.getEnchantmentLevel(mendingEnchantment)") to "$FX.getEnchantmentLevel(tool, mendingEnchantment)",
-        lit("tool.getXpRepairRatio()") to "$FX.getXpRepairRatio(tool)",
-    ),
-    "com/enderio/enderio/content/machines/slicer/SlicerRecipeManager.java" to listOf(
-        lit("ingredient.isCustom()") to "$FX.isCustom(ingredient)",
-    ),
-    "com/enderio/enderio/content/conduits/ConduitBlockItem.java" to listOf(
-        lit("tooltipFlag.hasShiftDown()") to "$FX.hasShiftDown(tooltipFlag)",
-    ),
-    "com/enderio/enderio/content/conduits/facades/ConduitFacadeItem.java" to listOf(
-        lit("tooltipFlag.hasShiftDown()") to "$FX.hasShiftDown(tooltipFlag)",
-    ),
-    "com/enderio/enderio/content/conduits/type/fluid/FluidConduit.java" to listOf(
-        lit("tooltipFlag.hasShiftDown()") to "$FX.hasShiftDown(tooltipFlag)",
-    ),
-    "com/enderio/enderio/content/conduits/type/item/ItemConduit.java" to listOf(
-        lit("tooltipFlag.hasShiftDown()") to "$FX.hasShiftDown(tooltipFlag)",
-    ),
-    // Entity hooks (IEntityExtension#getPersistentData).
-    "com/enderio/enderio/content/machines/powered_spawner/MobSpawnTask.java" to listOf(
-        lit("mob.getPersistentData()") to "$FX.getPersistentData(mob)",
-    ),
-    // Slot#setBackground (NeoForge): empty-slot icons are client-only, left out until the Fabric client phase.
-    "com/enderio/enderio/foundation/menu/PoweredMachineMenu.java" to listOf(
-        lit(".setBackground(EMPTY_CAPACITOR_SLOT)") to "",
-    ),
-    "com/enderio/enderio/content/machines/wired_charger/WiredChargerMenu.java" to listOf(
-        lit(".setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD)") to "",
-    ),
-)
+val sharedSourcePatches: Map<String, List<Pair<String, String>>> = mapOf()
 
 // NeoForge extension methods that shared classes override (IBlockExtension, IItemExtension, IMenuExtension,
 // IBlockEntityExtension). Not called on Fabric unless the Fabric glue (mixins in platform.fabric) calls them; the
@@ -343,6 +231,8 @@ tasks.processResources {
     // own), the access transformer (Fabric: enderio.classtweaker) and NeoForge-only data (loot modifiers, rule 3).
     from(sharedProjectDir.dir("src/main/resources")) {
         exclude("META-INF/accesstransformer.cfg", "enderio.mixins.json", "enderio.neoforge.mixins.json")
+        // The NeoForge implementation of enderio's own services; Fabric lists its own (src/main/resources).
+        exclude("META-INF/services/com.enderio.enderio.platform.PlatformExtensions")
     }
     from(translateSharedData)
     from(rootProject.layout.projectDirectory.file("docs/img/logo.png"))

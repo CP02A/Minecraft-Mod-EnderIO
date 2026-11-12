@@ -29,6 +29,6 @@ public abstract class ItemEntityFrictionMixin extends Entity {
         }
 
         BlockPos pos = this.getBlockPosBelowThatAffectsMyMovement();
-        return FabricExtensions.getFriction(this.level().getBlockState(pos), this.level(), pos, this);
+        return FabricExtensions.friction(this.level().getBlockState(pos), this.level(), pos, this);
     }
 }

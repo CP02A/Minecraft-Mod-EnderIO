@@ -6,6 +6,7 @@ import com.enderio.enderio.content.broken_spawner.BrokenSpawnerItem;
 import com.enderio.enderio.content.paint.block.PaintedBlock;
 import com.enderio.enderio.content.tools.vials.SoulVialItem;
 import com.enderio.enderio.foundation.lang.EIOCommonLang;
+import com.enderio.enderio.platform.EnderIOServices;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.resources.ResourceKey;
@@ -29,11 +30,9 @@ public class EIOCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, EnderIO.MOD_ID);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = CREATIVE_MODE_TABS.register("enderio", () ->
-        CreativeModeTab.builder()
+        EnderIOServices.EXTENSIONS.creativeTabBuilder(List.of(CreativeModeTabs.SPAWN_EGGS), true)
             .title(EIOCommonLang.CREATIVE_TAB_TITLE)
             .icon(() -> new ItemStack(EIOItems.CREATIVE_ICON.get()))
-            .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-            .withSearchBar()
             .displayItems((CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) -> {
                 addAll(EIOItems.ITEMS, parameters, output);
                 addAll(EIOFluids.FLUIDS.itemsRegister(), parameters, output);

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.wired_charger;
 
+import com.enderio.enderio.platform.EnderIOServices;
 import com.enderio.core.common.network.menu.FloatSyncSlot;
 import com.enderio.enderio.foundation.menu.MachineSlot;
 import com.enderio.enderio.foundation.menu.PoweredMachineMenu;
@@ -38,7 +39,7 @@ public class WiredChargerMenu extends PoweredMachineMenu<WiredChargerBlockEntity
         addArmorSlots(6, 12);
 
         // Add offhand slot
-        addSlot(new Slot(getPlayerInventory(), 40, 6, 84).setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
+        addSlot(EnderIOServices.EXTENSIONS.setSlotBackground(new Slot(getPlayerInventory(), 40, 6, 84), InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
     }
 
     public float getChargeProgress() {

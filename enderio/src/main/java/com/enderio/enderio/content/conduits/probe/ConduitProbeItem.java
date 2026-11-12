@@ -52,13 +52,13 @@ public class ConduitProbeItem extends Item {
         BlockEntity block = context.getLevel().getBlockEntity(context.getClickedPos());
         Player player = context.getPlayer();
         if (player == null) {
-            return super.onItemUseFirst(stack, context);
+            return InteractionResult.PASS;
         }
         if (context.getLevel().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!(block instanceof ConduitBundleBlockEntity conduit)) {
-            return super.onItemUseFirst(stack, context);
+            return InteractionResult.PASS;
         }
 
         var conduitConnection = conduit.getShape().getConnectionFromHit(context.getClickedPos(), context.getHitResult());

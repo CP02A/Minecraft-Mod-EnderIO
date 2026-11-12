@@ -144,7 +144,7 @@ public class LegacyMachineBlock extends BaseEntityBlock {
         if (blockEntity instanceof LegacyMachineBlockEntity machineBlock) {
             return machineBlock.getLightEmission();
         }
-        return super.getLightEmission(state, level, pos);
+        return state.getLightEmission();
     }
 
     @Override
@@ -158,7 +158,6 @@ public class LegacyMachineBlock extends BaseEntityBlock {
 
     @Override
     public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
-        super.onNeighborChange(state, level, pos, neighbor);
         if (level.getBlockEntity(pos) instanceof LegacyMachineBlockEntity machineBlock) {
             machineBlock.neighborChanged(state, level, pos, neighbor);
         }

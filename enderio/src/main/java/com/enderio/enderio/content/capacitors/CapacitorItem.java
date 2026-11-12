@@ -24,6 +24,6 @@ public class CapacitorItem extends Item {
             return equippable.tryItemInstall(stack, context);
         }
 
-        return super.onItemUseFirst(stack, context);
+        return InteractionResult.PASS;
     }
 }
