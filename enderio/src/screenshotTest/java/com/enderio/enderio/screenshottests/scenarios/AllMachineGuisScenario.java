@@ -85,7 +85,11 @@ public final class AllMachineGuisScenario implements ScreenshotScenario {
         new Gui("gui_fluid_tank", EIOBlocks.FLUID_TANK, p -> p.fill(new FluidStack(Fluids.LAVA, 8_000))),
         new Gui("gui_enchanter", EIOBlocks.ENCHANTER));
 
-    /** Machines per row: x from -13 to 14 in steps of 3 stays inside the scene area. */
+    /**
+     * Machines per row: x from -9 to 9 in steps of 2. The cameras must not see past the scene area (|x| <= 16): the
+     * decoration scenario's glass row reaches x = +-18, which {@code Scene#reset} does not clear, so wider rows made
+     * the shots depend on whether that scenario ran before.
+     */
     private static final int BATCH = 10;
 
     @Override
@@ -135,6 +139,6 @@ public final class AllMachineGuisScenario implements ScreenshotScenario {
     }
 
     private static int x(int index) {
-        return -13 + index * 3;
+        return -9 + index * 2;
     }
 }

@@ -75,7 +75,9 @@ public final class ItemBarsScenario implements ScreenshotScenario {
         });
 
         Scene scene = context.computeOnServer(Scene::of);
-        Shots.camera(context, scene.center(0, 1.62, 3), scene.center(0, 0.5, -3), "creative");
+        // Feet on the floor (eye 1.12 above the scene's centre, like ItemsScenario): a player hovering above it may
+        // or may not keep flying during the 200 tick wait, which moved the camera between runs.
+        Shots.camera(context, scene.center(0, 1.12, 3), scene.center(0, 0, -3), "creative");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(8));
         Shots.hud(context, true);
         // Let the HUD vignette settle, see ItemsScenario.

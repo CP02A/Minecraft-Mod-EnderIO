@@ -50,7 +50,8 @@ public final class ConduitProbeScenario implements ScreenshotScenario {
         });
 
         Scene scene = context.computeOnServer(Scene::of);
-        Shots.camera(context, scene.center(0.5, 1.4, 2), scene.center(-0.3, 0, 0), "creative");
+        // Feet on the floor, see ItemBarsScenario.
+        Shots.camera(context, scene.center(0.5, 1.12, 2), scene.center(-0.3, -0.2, 0), "creative");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(PROBE_SLOT));
         context.waitFor(mc -> mc.player.getMainHandItem().is(EIOItems.CONDUIT_PROBE.get()), 100, "probe in hand");
         Shots.hud(context, true);
