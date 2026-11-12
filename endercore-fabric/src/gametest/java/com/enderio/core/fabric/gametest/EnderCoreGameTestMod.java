@@ -1,6 +1,8 @@
 package com.enderio.core.fabric.gametest;
 
 import com.enderio.core.common.fluid.FluidBehaviour;
+import com.enderio.core.common.recipes.EnderIngredient;
+import com.enderio.core.common.recipes.EnderIngredientType;
 import com.enderio.core.common.registries.BlockEntityTypeDeferredRegister;
 import com.enderio.core.common.registries.FluidDeferredHolders;
 import com.enderio.core.common.registries.FluidDeferredRegister;
@@ -19,6 +21,9 @@ import com.enderio.core.shim.neoforged.neoforge.registries.DeferredHolder;
 import com.enderio.core.shim.neoforged.neoforge.registries.DeferredItem;
 import com.enderio.core.shim.neoforged.neoforge.registries.DeferredRegister;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Holder;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -28,6 +33,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -39,6 +45,7 @@ import org.jetbrains.annotations.Nullable;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Test content for the Fabric game tests, registered through endercore's shared registration helpers and the shim
@@ -54,6 +61,8 @@ import java.util.List;
  *     {@code FluidDeferredRegister} (phase 3c).</li>
  *     <li>{@link #TEST_VALUES}: a data map read from NeoForge-format JSON; {@link #SYNCED_REGISTRY} and
  *     {@link #LOCAL_REGISTRY}: custom registries.</li>
+ *     <li>{@link #MIN_COUNT}: a custom ingredient type ({@code Services.INGREDIENTS}), used in NeoForge's JSON format by
+ *     {@code data/endercore_gametest/recipe/min_count_ingredient.json}.</li>
  * </ul>
  */
 public final class EnderCoreGameTestMod implements ModInitializer {
@@ -125,7 +134,39 @@ public final class EnderCoreGameTestMod implements ModInitializer {
     public record TestEntry(int value) {
     }
 
+    /** A custom ingredient: an item with at least {@code count} items in the stack (not simple). */
+    public record MinCountIngredient(Holder<Item> item, int count) implements EnderIngredient {
+        public static final MapCodec<MinCountIngredient> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Item.CODEC.fieldOf("item").forGetter(MinCountIngredient::item),
+                Codec.INT.fieldOf("count").forGetter(MinCountIngredient::count))
+            .apply(instance, MinCountIngredient::new));
+
+        @Override
+        public boolean test(ItemStack stack) {
+            return stack.is(item) && stack.getCount() >= count;
+        }
+
+        @Override
+        public Stream<Holder<Item>> items() {
+            return Stream.of(item);
+        }
+
+        @Override
+        public boolean isSimple() {
+            return false;
+        }
+
+        @Override
+        public EnderIngredientType<?> type() {
+            return MIN_COUNT;
+        }
+    }
+
+    public static final EnderIngredientType<MinCountIngredient> MIN_COUNT = EnderIngredientType.of(
+        Identifier.fromNamespaceAndPath(MOD_ID, "min_count"), MinCountIngredient.CODEC);
+
     static {
+        Services.INGREDIENTS.register(MIN_COUNT);
         // Registered before the items exist: exercises the deferred registration on Fabric.
         Services.TRANSFER.exposeItemEnergy(ENERGY, stack -> 1000, List.of(BATTERY));
         Services.TRANSFER.exposeItemFluids(FLUID, stack -> 2000, List.of(CANISTER));

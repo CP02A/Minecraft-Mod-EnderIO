@@ -12,21 +12,22 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
+import com.enderio.core.common.recipes.EnderIngredient;
+import com.enderio.core.common.recipes.EnderIngredientType;
+import com.enderio.enderio.api.EnderIOAPI;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.stream.Stream;
 
 @ApiStatus.AvailableSince("8.0.5")
 @ApiStatus.Experimental
-public class ConduitIngredient implements ICustomIngredient {
+public class ConduitIngredient implements EnderIngredient {
 
     public static final MapCodec<ConduitIngredient> CODEC = RecordCodecBuilder.mapCodec(
             builder -> builder.group(Conduit.CODEC.fieldOf("conduit_type").forGetter(ConduitIngredient::conduit))
                     .apply(builder, ConduitIngredient::new));
 
-    public static final IngredientType<ConduitIngredient> TYPE = new IngredientType<>(CODEC);
+    public static final EnderIngredientType<ConduitIngredient> TYPE = EnderIngredientType.of(EnderIOAPI.rl("conduit"), CODEC);
 
     private final Holder<Conduit<?, ?>> conduit;
 
@@ -86,7 +87,7 @@ public class ConduitIngredient implements ICustomIngredient {
     }
 
     @Override
-    public IngredientType<?> getType() {
+    public EnderIngredientType<?> type() {
         return TYPE;
     }
 }

@@ -32,6 +32,11 @@ public final class NeoForgeModBusHooks {
             event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, helper -> NeoForgePlatformAttachments.ATTACHMENTS
                 .replay(attachment -> helper.register(attachment.id(), NeoForgePlatformAttachments.type(attachment))));
         }
+
+        if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.INGREDIENT_TYPES)) {
+            event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, helper -> NeoForgePlatformIngredients.TYPES
+                .replay(registered -> helper.register(registered.type().id(), registered.nativeType())));
+        }
     }
 
     @SubscribeEvent
