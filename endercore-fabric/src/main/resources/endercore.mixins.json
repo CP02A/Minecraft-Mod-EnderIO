@@ -4,6 +4,7 @@
   "package": "com.enderio.core.platform.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "IngredientCodecMixin",
     "MenuTypeAccessor",
     "PlayerTickMixin",
     "RecipeManagerMixin"

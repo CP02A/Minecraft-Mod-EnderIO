@@ -227,7 +227,7 @@ public final class NeoForgePlatformClient implements PlatformClient {
 
     @Override
     public void registerItemDecorator(Supplier<? extends ItemLike> item, ItemDecorator decorator) {
-        IItemDecorator adapted = decorator instanceof IItemDecorator neoForgeDecorator ? neoForgeDecorator : decorator::render;
+        IItemDecorator adapted = decorator::render;
         ITEM_DECORATORS.add(event -> event.register(item.get(), adapted));
     }
 

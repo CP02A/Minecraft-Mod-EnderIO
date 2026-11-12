@@ -14,7 +14,30 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the decoupling pass 2 + Fabric fluids + real-world migration test merges, 2026-11-12)
+## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
+
+**shimReport is 0** (plan section 10.4): `:enderio:shimReport` 0 (client and non-client, 931 files),
+`:endercore:shimReport` 0. The last six enderio references (`IClientFluidTypeExtensions`) were unused imports; the
+bar decorators only implement endercore's `ItemDecorator`; `FluidModelRegistration`'s `RegisterFluidModelsEvent`
+overload and the last two Fabric compile stubs are deleted (`ShimAllowList.FABRIC_COMPILE_STUBS` empty). Both
+`shared-sources-baseline.txt` files are empty and both `checkSharedSources` tasks run in `check`. Verified (server
+side only): `./gradlew build` (unit tests endercore 73, enderio 778, endercore-fabric 52),
+`:enderio:runGameTestServer` **83/83**, `:endercore-fabric:runGametest` **23/23** (22 endercore + vanilla's).
+
+**Still needs a client run** (no client launched since ea048c300): `./gradlew :enderio:runClientScreenshotTests`
+(41 scenarios; risk list in plan section 10.2, plus glass/staff item bars after the decorator change),
+`runClientData` (must write 0 files: client pass block state model wrapping, pass 3 ingredient JSON/recipe builder),
+`:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest`.
+
+Decoupling pass 3 (`docs/fabric-port-plan.md` section 10.3): custom ingredients via `Services.INGREDIENTS` (Fabric
+reads Ender IO's types in NeoForge's `"neoforge:ingredient_type"` JSON), fire water as a `FluidBehaviour`, the
+deprecated endercore fluid bridges and three Fabric compile stubs removed, `MutableComponentAccess` in the soul API,
+painted sand paint as synched entity data, `PlatformGameplay#onFluidPlaceBlock/isIgnitedByLava/withQueriedStack`,
+recipe builder moved to datagen, and `:enderio:checkSharedSources` (in `check`). On its own branch: enderio
+non-client shimReport 39 -> 19 (the 19 were model data / client API events, done by the client pass), endercore
+6 -> 3. Merged without code conflicts (docs only: the plan's pass-3 section became 10.3).
+
+### Before pass 3 (decoupling pass 2 + Fabric fluids + real-world migration test + client pass merges)
 
 Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
 networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`),
@@ -40,7 +63,7 @@ client handler; pass 2 changed the data map lookups in `TooltipHandler` and the 
 `runClientData` (should still write 0 files; pass 2 moved chest loot injections to `init.EIOChestLoot`),
 `:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest` (never run).
 
-**enderio client decoupling pass** (branch `worktree-agent-a573d34d44ad7ed73`, plan section 10.2, not merged yet):
+**enderio client decoupling pass** (branch `worktree-agent-a573d34d44ad7ed73`, plan section 10.2, merged in df17bb47a):
 client registrations and client event subscribers go through `ClientServices.CLIENT` (`EnderIOClient.init()`, called
 by `platform.neoforge.client.NeoForgeEnderIOClient`), model data through `EnderModelData` (+ NeoForge
 `ModelDataBlockEntityMixin`), level-aware models implement `LevelAwareBlockStateModel`, quads are built through
@@ -56,7 +79,7 @@ the risk list is in plan section 10.2.
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
 | `enderio-modded-conduits` | **Runs** (server game test with AE2). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Bundled into `enderio` (Jar-in-Jar) again. Datagen run (`runClientData`), output committed. See "Integrations". |
-| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 20 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
+| Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 22 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay, custom ingredients) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: shared sources have 0 unshimmed references; `enderio-fabric` in progress. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
 

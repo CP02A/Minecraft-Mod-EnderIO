@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "endercore_gametest:min_count",
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    "minecraft:stone"
+  ],
+  "result": {
+    "id": "minecraft:diamond"
+  }
+}

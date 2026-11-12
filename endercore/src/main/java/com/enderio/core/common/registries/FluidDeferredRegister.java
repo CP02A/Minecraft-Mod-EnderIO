@@ -15,15 +15,12 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -93,21 +90,11 @@ public class FluidDeferredRegister {
         return List.copyOf(registers);
     }
 
-    /**
-     * @deprecated NeoForge-only. Register each of {@link #registers()} with the loader instead.
-     */
-    @Deprecated
-    public void register(IEventBus bus) {
-        registers().forEach(register -> register.register(bus));
-    }
-
     public class Builder {
         private final String name;
 
         private FluidProperties properties = new FluidProperties();
         private @Nullable FluidBehaviour behaviour;
-        private @Nullable Function<BaseFlowingFluid.Properties, BaseFlowingFluid> legacySourceFactory;
-        private @Nullable Function<BaseFlowingFluid.Properties, BaseFlowingFluid> legacyFlowingFactory;
         private BiFunction<FlowingFluid, BlockBehaviour.Properties, ? extends LiquidBlock> blockFactory;
         private BlockBehaviour.Properties blockProperties;
 
@@ -129,18 +116,6 @@ public class FluidDeferredRegister {
          */
         public Builder behaviour(FluidBehaviour behaviour) {
             this.behaviour = behaviour;
-            return this;
-        }
-
-        /**
-         * @deprecated NeoForge-only. Use {@link #behaviour(FluidBehaviour)}; this throws on other loaders.
-         */
-        @Deprecated
-        public Builder customFluid(
-            Function<BaseFlowingFluid.Properties, BaseFlowingFluid> sourceFluidFactory,
-            Function<BaseFlowingFluid.Properties, BaseFlowingFluid> flowingFluidFactory) {
-            this.legacySourceFactory = sourceFluidFactory;
-            this.legacyFlowingFactory = flowingFluidFactory;
             return this;
         }
 
@@ -181,17 +156,11 @@ public class FluidDeferredRegister {
             var fluid = new FluidDeferredHolders();
             var definition = new FluidDefinition(Identifier.fromNamespaceAndPath(namespace, name), properties.copy(),
                 behaviour, fluid);
-            fluid.definition(definition, platform);
+            fluid.definition(definition);
 
             // Register everything.
-            var sourceFactory = legacySourceFactory;
-            var flowingFactory = legacyFlowingFactory;
-            fluid.source(fluids.register("fluid_" + name + "_still", () -> sourceFactory != null
-                ? sourceFactory.apply(legacyProperties(definition))
-                : platform.createSource(definition)));
-            fluid.flowing(fluids.register("fluid_" + name + "_flowing", () -> flowingFactory != null
-                ? flowingFactory.apply(legacyProperties(definition))
-                : platform.createFlowing(definition)));
+            fluid.source(fluids.register("fluid_" + name + "_still", () -> platform.createSource(definition)));
+            fluid.flowing(fluids.register("fluid_" + name + "_flowing", () -> platform.createFlowing(definition)));
             fluid.block(blocks.registerBlock(name, properties -> blockFactory.apply(fluid.flowing().get(), properties), () -> blockProperties));
 
             if (bucketFactory != null) {
@@ -208,11 +177,6 @@ public class FluidDeferredRegister {
                 tintColor));
 
             return fluid;
-        }
-
-        @SuppressWarnings("deprecation")
-        private BaseFlowingFluid.Properties legacyProperties(FluidDefinition definition) {
-            return (BaseFlowingFluid.Properties) platform.nativeFluidProperties(definition);
         }
     }
 }

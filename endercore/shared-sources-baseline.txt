@@ -2,18 +2,4 @@
 # Used by :endercore:checkSharedSources. Format: <path relative to src/main/java>: <referenced name>  # reason
 # Remove an entry when the reference is gone; never add one without a reason (docs/fabric-port-plan.md, section 9).
 
-# --- Deprecated NeoForge bridges kept so enderio compiles unchanged. Delete each once enderio has migrated
-# --- (phase 3b), and before phase 4 (they also import com.enderio.core.platform.neoforge).
-com/enderio/core/client/fluid/FluidModelRegistration.java: net.neoforged.neoforge.client.event.RegisterFluidModelsEvent    # event overload; use register(FluidDeferredRegister)
-
-# --- Client: decorators also implement IItemDecorator because enderio registers them in RegisterItemDecorationsEvent
-# --- directly. Drop the interface once it uses ClientServices.CLIENT.registerItemDecorator.
-com/enderio/core/client/item/EnergyBarDecorator.java: net.neoforged.neoforge.client.IItemDecorator
-com/enderio/core/client/item/FluidBarDecorator.java: net.neoforged.neoforge.client.IItemDecorator
-
-# --- Fluids: deprecated NeoForge bridges of FluidDeferredRegister (Builder#customFluid, register(IEventBus)) and
-# --- FluidDeferredHolders#type(). The loader-neutral API is FluidProperties/FluidBehaviour/registers()/definition().
-# --- Delete once enderio's EIOFluids, FireWaterFluid and datagen have migrated.
-com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.bus.api.IEventBus
-com/enderio/core/common/registries/FluidDeferredRegister.java: net.neoforged.neoforge.fluids.BaseFlowingFluid
-com/enderio/core/common/registries/FluidDeferredHolders.java: net.neoforged.neoforge.fluids.FluidType
+# Empty: endercore's shared sources have no loader references left (part of :endercore:check).

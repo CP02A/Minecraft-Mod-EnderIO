@@ -34,7 +34,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.DyeColor;
 import net.neoforged.neoforge.common.data.LanguageProvider;
-import net.neoforged.neoforge.fluids.FluidType;
 
 import java.util.Locale;
 
@@ -801,10 +800,6 @@ public class EIOLanguageProvider extends LanguageProvider {
         }
 
         add(key.block().get(), name);
-        add(key.type().get(), name);
-    }
-
-    public void add(FluidType key, String name) {
-        this.add(key.getDescriptionId(), name);
+        add(key.descriptionId(), name);
     }
 }

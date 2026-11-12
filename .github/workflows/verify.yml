@@ -1,5 +1,13 @@
 name: Game and Unit Tests
 
+# Jobs (see docs/testing.md, "CI"):
+# - build:              ./gradlew build (unit tests, isolation checks, jar checks) + buildSrc tests
+# - neoforge-gametests: NeoForge server game tests (enderio without AE2, enderio with AE2, modded conduits)
+# - fabric-gametests:   Fabric server game tests (endercore-fabric, enderio-fabric once it exists)
+# - client-tests:       NeoForge client screenshot tests and the Fabric client game tests under Xvfb + Mesa llvmpipe
+#
+# Every job uploads its JUnit XML as a "test-results-<job>" artifact; the "Test Report" workflow publishes them.
+
 permissions:
   contents: read
 
@@ -23,46 +31,252 @@ on:
       - reopened
     paths:
       - '**.java'
+      - '**.kt'
+      - '**.kts'
+      - '**/src/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '**/shared-sources-baseline.txt'
+      - '.github/workflows/verify.yml'
+  workflow_dispatch:
+    inputs:
+      update_screenshot_references:
+        description: 'Write CI screenshot references (uploaded as the "screenshot-references" artifact) instead of comparing'
+        type: boolean
+        default: false
+
+# Prevent doubling up of test runs
+concurrency:
+  group: test_build-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: 25
 
 jobs:
-  test:
-    name: Run Tests
+  build:
+    name: Build and Unit Tests
     timeout-minutes: 60
     runs-on: ubuntu-latest
-
-    # Prevent doubling up of test runs
-    concurrency:
-      group: test_build-${{ github.head_ref || github.run_id }}
-      cancel-in-progress: true
 
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 21
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v6
         with:
-          java-version: 21
+          java-version: ${{ env.JAVA_VERSION }}
           distribution: 'temurin'
-          
+
       - uses: gradle/actions/wrapper-validation@v6
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Pushes to the version branches fill the cache; pull requests only read it.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Run Game Tests with Gradle
-        run: ./gradlew runGameTestServer
+      # Unit tests of every project, checkJarPackages, checkInjectedInterfaces, checkSharedSources,
+      # screenshotCheckTest and the Fabric project's checks.
+      - name: Build
+        run: ./gradlew build
 
-      - name: Run Unit Tests with Gradle
-        # Run even if game tests failed so both reports are produced
+      # buildSrc's own tests are not part of the root build.
+      - name: buildSrc Tests
         if: ${{ !cancelled() }}
-        run: ./gradlew test
+        run: ./gradlew -p buildSrc test
 
       # Upload for test-report to pick up
       - name: Upload Test Results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: test-results
+          name: test-results-build
           path: '**/build/test-results/**/*.xml'
           if-no-files-found: warn
+
+  neoforge-gametests:
+    name: NeoForge Game Tests (${{ matrix.name }})
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ender IO with the bundled modded conduits addon but without AE2 (the addon must be harmless without it).
+          - name: enderio
+            task: ':enderio:runGameTestServer'
+            results: 'enderio/build/test-results/gameTestServer'
+          # The same tests with AE2 and GuideME loaded.
+          - name: enderio-ae2
+            task: ':enderio:runGameTestServer -PgametestWithAe2'
+            results: 'enderio/build/test-results/gameTestServer'
+          # The addon's own tests (ME conduit joins AE2 grids).
+          - name: modded-conduits
+            task: ':enderio-modded-conduits:runGameTestServer'
+            results: 'enderio-modded-conduits/build/test-results/gameTestServer'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v6
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Run Game Tests
+        run: ./gradlew ${{ matrix.task }}
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-gametests-${{ matrix.name }}
+          path: '${{ matrix.results }}/**/*.xml'
+          if-no-files-found: warn
+
+  fabric-gametests:
+    name: Fabric Game Tests
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v6
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Run endercore-fabric Game Tests
+        run: ./gradlew :endercore-fabric:runGametest
+
+      # enderio-fabric is being written; run its game tests once the project and its gametest run exist.
+      - name: Run enderio-fabric Game Tests
+        if: ${{ !cancelled() }}
+        run: |
+          if ./gradlew -q help --task :enderio-fabric:runGametest > /dev/null 2>&1; then
+            ./gradlew :enderio-fabric:runGametest
+          else
+            echo "::notice::enderio-fabric:runGametest does not exist yet, skipped"
+          fi
+
+      # Fabric API writes JUnit XML to the report file set in the run config.
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-gametests-fabric
+          path: |
+            endercore-fabric/build/gametest/*.xml
+            enderio-fabric/build/gametest/*.xml
+          if-no-files-found: warn
+
+  client-tests:
+    name: Client Tests (Xvfb, llvmpipe)
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    # The committed screenshot references were taken on a GPU; llvmpipe renders a little differently, so reference
+    # comparisons may fail until references made on CI are committed (workflow_dispatch with
+    # update_screenshot_references). Until then this job reports but does not block. See docs/testing.md.
+    continue-on-error: true
+
+    env:
+      # Software OpenGL through Mesa llvmpipe on the Xvfb display. Minecraft 26.3 asks for an OpenGL 3.3 core context
+      # (falls back to Vulkan 1.2 only if that fails); llvmpipe provides OpenGL 4.5 core.
+      LIBGL_ALWAYS_SOFTWARE: 'true'
+      GALLIUM_DRIVER: llvmpipe
+      # Minecraft 26.x creates its window through SDL3; make it use the Xvfb X server.
+      SDL_VIDEO_DRIVER: x11
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v6
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Install Xvfb and Mesa
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl1 mesa-utils
+
+      # 24-bit screen: the default Xvfb screen (8 bit) has no visual for an OpenGL core context.
+      - name: Start Xvfb
+        run: |
+          Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      - name: Show OpenGL Renderer
+        run: |
+          sleep 2
+          glxinfo -B | grep -E 'OpenGL (core profile )?(renderer|version)|Device|Mesa' || true
+
+      - name: Run NeoForge Screenshot Tests
+        run: ./gradlew :enderio:runClientScreenshotTests ${{ inputs.update_screenshot_references && '-PupdateScreenshotReferences' || '' }}
+
+      - name: Run Fabric Client Game Tests
+        if: ${{ !cancelled() }}
+        run: |
+          ./gradlew :endercore-fabric:runClientGametest
+          if ./gradlew -q help --task :enderio-fabric:runClientGametest > /dev/null 2>&1; then
+            ./gradlew :enderio-fabric:runClientGametest
+          else
+            echo "::notice::enderio-fabric:runClientGametest does not exist yet, skipped"
+          fi
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-client
+          path: |
+            enderio/build/test-results/clientScreenshotTests/*.xml
+            enderio/build/screenshots/junit.xml
+          if-no-files-found: warn
+
+      # Captures, diff/ images (differing pixels in red), report.txt, result.txt and the game logs.
+      - name: Upload Screenshots
+        uses: actions/upload-artifact@v7
+        if: ${{ failure() || inputs.update_screenshot_references }}
+        with:
+          name: screenshots
+          path: |
+            enderio/build/screenshots/
+            enderio/run/screenshot-tests/logs/
+            endercore-fabric/runs/clientGametest/screenshots/
+            endercore-fabric/runs/clientGametest/logs/
+            enderio-fabric/runs/clientGametest/screenshots/
+            enderio-fabric/runs/clientGametest/logs/
+          if-no-files-found: warn
+
+      - name: Upload CI Screenshot References
+        uses: actions/upload-artifact@v7
+        if: ${{ inputs.update_screenshot_references }}
+        with:
+          name: screenshot-references
+          path: enderio/src/screenshotTest/resources/references/

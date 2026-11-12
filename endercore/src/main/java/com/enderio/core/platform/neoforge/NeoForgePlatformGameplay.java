@@ -3,15 +3,23 @@ package com.enderio.core.platform.neoforge;
 import com.enderio.core.platform.PlatformGameplay;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Either;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.neoforged.neoforge.common.SpecialPlantable;
 import net.neoforged.neoforge.common.extensions.IOwnedSpawner;
+import net.neoforged.neoforge.common.loot.NeoForgeLootContextParams;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
@@ -42,5 +50,20 @@ public final class NeoForgePlatformGameplay implements PlatformGameplay {
         }
 
         return true;
+    }
+
+    @Override
+    public BlockState onFluidPlaceBlock(LevelAccessor level, BlockPos pos, BlockPos liquidPos, BlockState state) {
+        return EventHooks.fireFluidPlaceBlockEvent(level, pos, liquidPos, state);
+    }
+
+    @Override
+    public boolean isIgnitedByLava(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
+        return state.ignitedByLava(level, pos, face);
+    }
+
+    @Override
+    public LootParams.Builder withQueriedStack(LootParams.Builder builder, ItemStack stack) {
+        return builder.withOptionalParameter(NeoForgeLootContextParams.QUERIED_STACK, stack);
     }
 }

@@ -6,12 +6,9 @@ import com.direwolf20.laserio.setup.LaserIODataComponents;
 import com.enderio.enderio.api.filter.FluidFilter;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
 import com.enderio.core.common.transfer.IFluidHandler;
-import com.enderio.core.common.transfer.IFluidHandlerItem;
+import com.enderio.core.platform.Services;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Optional;
 
 public class LaserFluidFilter implements FluidFilter {
 
@@ -32,10 +29,9 @@ public class LaserFluidFilter implements FluidFilter {
             ItemStack itemStack = filterSlotHandler.getStackInSlot(i);
 
             if (!itemStack.isEmpty()) {
-                Optional<IFluidHandlerItem> fluidHandlerLazyOptional = FluidUtil.getFluidHandler(itemStack);
-                if (fluidHandlerLazyOptional.isPresent()) {
-                    IFluidHandler fluidHandler = fluidHandlerLazyOptional.get();
-
+                // Read only, so the slot's stack can be looked up directly.
+                IFluidHandler fluidHandler = Services.TRANSFER.findFluids(itemStack);
+                if (fluidHandler != null) {
                     for (int tank = 0; tank < fluidHandler.getTanks(); ++tank) {
                         FluidStack fluidStack = fluidHandler.getFluidInTank(tank);
                         if (!fluidStack.isEmpty()) {
