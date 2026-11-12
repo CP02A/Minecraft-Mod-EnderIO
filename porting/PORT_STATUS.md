@@ -14,7 +14,7 @@ Delete the `porting/` folder before merging.
 Versions: Minecraft 26.3, NeoForge 26.3.0.102, Java 25, MDG 2.0.148, Gradle 9.8.2, JEI 31.17.0.109.
 Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daemon). No Parchment (26.x is unobfuscated).
 
-## Current state (as of the decoupling pass 2 + Fabric fluids merges, 2026-11-12)
+## Current state (as of the decoupling pass 2 + Fabric fluids + real-world migration test merges, 2026-11-12)
 
 Merged into `port/26.3`: enderio decoupling pass 1 (`docs/fabric-port-plan.md` section 10: events, capabilities,
 networking, attachments, menus behind `Services.*`; `@Mod` class is `platform.neoforge.NeoForgeEnderIO`),
@@ -26,9 +26,12 @@ not run yet). The Fabric implementations of every service method both passes add
 (`FabricPlatformDataMaps`, `FabricPlatformGameplay`, `FabricPlatformRegistries`; plan section 11).
 
 Verified after the merges (server side only; the machine was needed elsewhere, so **no client was launched**):
-`./gradlew build` (incl. `check`, isolation checks, `endercore-fabric`) passes; `-p buildSrc test` 14/14. Unit tests:
-endercore 72/72, enderio 776/776, endercore-fabric 52/52. Game tests (`:enderio:runGameTestServer`): 79/79. Fabric
-(`:endercore-fabric:runGametest`): 20/20 endercore tests (incl. 5 new data map/registry/gameplay tests).
+`./gradlew build` (incl. `check`, isolation checks, `endercore-fabric`) passes. Game tests
+(`:enderio:runGameTestServer`): 81/81 (incl. `RealWorldMigrationTests`; also 81/81 with `-PgametestWithAe2`).
+`:enderio-modded-conduits:runGameTestServer` (AE2 loaded): passes (ME conduit joins two AE2 grids). Fabric
+(`:endercore-fabric:runGametest`): 21/21 endercore tests. The real-world migration test merge only needed its
+`TransferAdapters` calls moved to `NeoForgeTransferAdapters` (removed by pass 2). Unit tests: endercore 72/72, enderio
+776/776, endercore-fabric 52/52 (`-p buildSrc test` 14/14, not re-run).
 
 **Needs a client run once the machine is free** (last verified at ea048c300, before these merges): screenshot tests
 (41 incl. JEI; pass 1 touched `TooltipHandler`, `ConduitScreen`, the client payload/menu registration, client event
@@ -43,7 +46,7 @@ client handler; pass 2 changed the data map lookups in `TooltipHandler` and the 
 | `enderio` common code | **Runs** (dev server, game tests). |
 | `enderio` client code | **Runs** (dev client, screenshot tests); see "Client port" for what is not visually covered yet. |
 | `enderio` datagen (`src/datagen`) | **Runs** (`runClientData` only); output committed. See "Datagen". |
-| `enderio-modded-conduits` | **Compiles** (main + datagen, gradle). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Not bundled into `enderio` yet. Datagen run (`runClientData`), output committed. See "Integrations". |
+| `enderio-modded-conduits` | **Runs** (server game test with AE2). AE2 module live; Mekanism and Refined Storage modules excluded (no 26.3 builds). Bundled into `enderio` (Jar-in-Jar) again. Datagen run (`runClientData`), output committed. See "Integrations". |
 | Fabric | `endercore-fabric` builds, launches (server + client smoke test), passes 20 server game tests (transfer bridges, fluids, menus/network versions, data maps/registries/gameplay) and 52 unit tests (`Tags` and `fluids.crafting` shims, codecs against NeoForge's JSON); built from the unmoved shared sources incl. the fluid API (`FluidProperties`/`Services.FLUIDS`). Client game test with screenshot check written, not run yet. See `docs/fabric-port-plan.md` section 11. enderio: not started. |
 
 javac only reports later-phase errors once earlier ones are fixed, so counts can rise as files start resolving.
@@ -202,8 +205,18 @@ live stacks), so the loop is unchanged.
   from the `CompoundTag` our conduit codecs store (same layout). Loading now needs registries
   (`loadMainNode(HolderLookup.Provider)`). `registryOrThrow` -> `lookupOrThrow`, `BuiltInRegistries.ITEM.get` ->
   `getValue`. AE2 has no transfer code in the addon, so `TransferAdapters` is not involved.
-- Not yet bundled into `enderio` (`jarJar`/`localRuntime` stay commented in `enderio/build.gradle.kts`): bundling also
-  puts AE2 alpha on enderio's run and gametest classpath. Re-enable after an in-game test with AE2.
+- Bundled into `enderio` again (`jarJar`). AE2 stays optional at runtime: `ModdedConduits` only initializes the AE2
+  module (registries, facade provider) when `ModList.isLoaded("ae2")`, the conduit datapack entries and recipes carry
+  `ModLoadedCondition("ae2")`, and nothing else references AE2 classes. Ender IO's own runs load the addon
+  non-transitively (`localRuntime`/`gametestRuntimeOnly` with `isTransitive = false`), i.e. **without AE2**, so the
+  normal `:enderio:runGameTestServer` checks that the addon does not break Ender IO when AE2 is missing;
+  `-PgametestWithAe2` adds AE2 + GuideME to that run (81/81 too). Dev `runClient`/`runServer` of `enderio` therefore
+  have no AE2 any more.
+- Game tests: `enderio-modded-conduits/src/gametest` (test mod `enderio_modded_conduits_tests`), run
+  `./gradlew :enderio-modded-conduits:runGameTestServer` (AE2 + GuideME on the classpath).
+  `AE2ConduitTests.meConduitJoinsGrids`: two ME interfaces are separate grids; an ME conduit placed between them (as a
+  player places it) joins them into one grid of 3 nodes. Passes. Not covered: dense ME conduit channels, AE2 facades,
+  client rendering of the ME conduit (needs a client run).
 - The addon has no client code left to adapt to the client API changes (only the excluded Mekanism screens).
 
 ### Availability of stubbed integrations (checked 2026-11-11)
@@ -443,21 +456,26 @@ Bugs found with the real world:
 - `CapacitorBankNetwork.init` added each node position a second time for networks loaded from saved data (the
   constructor already lists them): a 4-block bank reported 8 positions after every world load (also on 1.21.1). Fixed.
 
+- Conduit bundles placed from a structure template (also schematics, mods placing block entities with NBT) got no
+  network nodes: `ConduitBundleBlockEntity` built them in `setLevel`, before the data was loaded into the block entity
+  (also on 1.21.1). Fixed: `loadAdditional` creates the nodes when the bundle is already in a server level; they are
+  recovered nodes (`lazyNodes`), which `onLoad` (NeoForge runs it on the next tick, after the template data) connects.
+  `legacyStructureLoads` now checks the networks and item/fluid/energy transfer through the placed template.
+- Loading the legacy bare-string `enderio:redstone_control` attachment made NeoForge log "Failed to deserialize data
+  attachment" (ERROR with stack trace) before our raw-tag migration read it. Fixed: `EnderBlockEntity.loadAdditional`
+  hands NeoForge a copy without non-compound attachment values (NeoForge 26.x can only read compounds there);
+  subclasses still get the raw tag.
+
 Found, not migration bugs, left as is:
-- Conduit bundles placed from a structure template get no network nodes (`ConduitBundleBlockEntity` builds them in
-  `setLevel`, before the template data is loaded into the block entity); same on 1.21.1.
 - Capacitor banks never push upwards and energy conduits do not pull, so a bank directly below a conduit cannot feed
   it (same on 1.21.1).
-- Loading the legacy bare-string `enderio:redstone_control` attachment makes NeoForge log "Failed to deserialize data
-  attachment" (ERROR with stack trace) before our raw-tag migration reads it. Cosmetic; only `CreativePowerBlockEntity`
-  (dev tool) is a legacy machine.
 
 | Format change in the port | Handling |
 | --- | --- |
 | Saved data path: `<dim>/data/enderio_<name>.dat` -> `dimensions/<ns>/<path>/data/enderio/<name>.dat` (conduit networks, travel targets, capacitor bank networks). Overworld/nether/end also moved from the world root, `DIM-1`, `DIM1`; vanilla's `DimensionStorageFileFix` only moves vanilla files and leaves ours behind. | `foundation/migration/LegacySavedDataMigration` moves the files on `ServerAboutToStartEvent` (after vanilla's file fixer, before any level loads). Never overwrites an existing new file. Contents unchanged (same NBT, the file keeps its `DataVersion`; our `SavedDataType`s have no `DataFixTypes`, so no DFU runs, and none is needed: no stacks inside). |
 | NeoForge attachments are read as a child compound per key; the 7.0 `enderio:redstone_control` attachment was a bare string. | `EIOAttachments.migrateLegacyRedstoneControl` reads the string from the raw block entity tag (`MachineBlockEntity`, `CapacitorBankBlockEntity`, `LegacyMachineBlockEntity`). `io_config`/`action_range` were compounds and still load. |
 | Vanilla formats changed since 1.21.1 (item components, e.g. `stored_enchantments`/`enchantments` lost `levels`; text components are NBT instead of JSON strings; `chain` -> `iron_chain`). Vanilla's DataFixer does not look inside modded block entities, our data components or stored souls; a stack that fails to parse is silently dropped by our inventories. | endercore `LegacyDataFixer`: (1) `EnderBlockEntity` stamps `enderio:data_version` on save/update tags; unstamped data = 1.21.1, and every nested `{id, count[, components][, Slot]}` stack (inventories, conduit inventories, facades, stacks inside `enderio:*` components) goes through `References.ITEM_STACK`. (2) `Soul` codec writes `data_version`; unversioned entity tags go through `References.ENTITY_TREE`. (3) Item filter components use `withLegacyFallback(ItemStack.OPTIONAL_CODEC)` (upgrade + retry when a stack fails to parse). (4) Paint (`PaintUtils.getBlockFromRL`, `BlockPaintData`) and travel anchor icons fall back to vanilla's block/item rename fixes for unknown ids. |
-| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). Dropped Mekanism/RS conduits and their items are lost until those modules return; ME conduits load as long as the addon and AE2 are installed (the addon is not bundled into `enderio` yet). |
+| `enderio-modded-conduits`: only AE2 (ME conduits) is ported; Mekanism/RS conduits are not. A bundle with an unknown conduit used to fail to load entirely. | `ConduitBundleBlockEntity` drops unknown conduits and keeps the rest (logged). Dropped Mekanism/RS conduits and their items are lost until those modules return; ME conduits load as long as AE2 is installed (the addon is bundled into `enderio`). |
 | Painted block entities moved to `ValueInput/ValueOutput` "with the same keys"; `ItemStackHandler`/energy/UUID/owner NBT rewritten. | Checked: same keys and layouts (`Items:{Items:[{Slot,..stack}],Size}`, UUID int arrays, `Paint`/`Paint2`). No migration needed. |
 | Registry ids. | Compared all literal registration names 1.21.1 vs port: identical. The JEI plugin uid (`enderio:machines` -> `enderio:base`) is not world data. No aliases needed (NeoForge has `DeferredRegister#addAlias` if one is ever needed). |
 
@@ -499,8 +517,8 @@ always starts a fresh world, so the chunks and data files are injected into the 
    validation failures (missing blockstates/item definitions), review and commit the regenerated output.
 4. ~~Re-enable and port JEI; reconsider CC: Tweaked.~~ Done (compiles); needs in-game testing, see "Integrations".
 5. Run unit tests and gametests, then launch the client.
-6. ~~Port `enderio-modded-conduits`~~ (AE2 done; Mekanism/RS/LaserIO wait for 26.3 builds). Datagen done;
-   bundle it into `enderio`, test the ME conduit in game.
+6. ~~Port `enderio-modded-conduits`~~ (AE2 done; Mekanism/RS/LaserIO wait for 26.3 builds). Datagen done, bundled
+   into `enderio`, ME conduit server game test passes. Still to check in a client: ME conduit rendering, AE2 facades.
 7. **Multiloader restructure** and Fabric (`TransferAdapters` equivalent over Fabric Transfer API, registration,
    networking, menus, client hooks, config via Forge Config API Port).
 

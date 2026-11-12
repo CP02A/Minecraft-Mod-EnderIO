@@ -4,6 +4,7 @@
 | --- | --- | --- | --- |
 | Unit tests | `*/src/test` | `./gradlew test` | nothing |
 | Server game tests | `enderio/src/gametest` | `./gradlew :enderio:runGameTestServer` | nothing (headless) |
+| Modded conduit game tests | `enderio-modded-conduits/src/gametest` | `./gradlew :enderio-modded-conduits:runGameTestServer` | nothing (loads AE2) |
 | Client screenshot tests | `enderio/src/screenshotTest` | `./gradlew :enderio:runClientScreenshotTests` | a GPU / display |
 | Screenshot check unit tests | `enderio/src/screenshotCheckTest` | `./gradlew :enderio:screenshotCheckTest` | nothing |
 | Jar package check | `buildSrc/.../CheckJarPackagesTask.kt` | `./gradlew checkJarPackages` | a built jar |
@@ -20,7 +21,8 @@ or directly an `EnderGameTestHelper` together with `@GameTest(template = ...)`.
 
 `./gradlew :enderio:runGameTestServer` starts a game test server with only Ender IO and the `enderio_tests` mod,
 runs every test and exits non-zero if a required test fails. Results: `enderio/build/test-results/gameTestServer/`
-(JUnit XML, also published by CI). `./gradlew :enderio:runGameTestClient` opens a client with the tests loaded; use
+(JUnit XML, also published by CI). The bundled `enderio-modded-conduits` addon is loaded too, without AE2, so the run
+also checks that the addon is harmless when AE2 is missing; `-PgametestWithAe2` adds AE2 and GuideME to the run. `./gradlew :enderio:runGameTestClient` opens a client with the tests loaded; use
 `/test` in game and `O`/`M` for the test overlay and manager.
 
 Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
@@ -38,6 +40,10 @@ Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
   (`src/gametest/resources/enderio_tests/legacy_1_21_1/world`, how it was made: PORT_STATUS "World migration").
 
 Test-only data (recipes, tags) lives in `enderio/src/gametest/resources/data/enderio_test`.
+
+`./gradlew :enderio-modded-conduits:runGameTestServer` runs the addon's tests (test mod `enderio_modded_conduits_tests`)
+with AE2 and GuideME loaded: `AE2ConduitTests` checks that an ME conduit joins two AE2 grid nodes (ME interfaces) into
+one grid. Results: `enderio-modded-conduits/build/test-results/gameTestServer/`.
 
 ## Client screenshot tests
 
