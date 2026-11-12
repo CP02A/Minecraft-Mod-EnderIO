@@ -3,7 +3,7 @@
 The `enderio-modded-conduits` addon has three integrations: AE2 (ME conduits, live on 26.3), Mekanism (chemical
 conduits, heat conduit, basic chemical filter, LaserIO chemical filter compat) and Refined Storage (RS conduit). The last
 two are **disabled on 26.3** because Mekanism and Refined Storage had no 26.3 builds when the port was done. This is
-the step-by-step guide to bring them back. Read `porting/PORT_STATUS.md` ("Integrations", "World migration") first.
+the step-by-step guide to bring them back. Read `docs/port-26.3-notes.md` ("Integrations", "World migration") first.
 
 Players do not lose these conduits in the meantime: bundles keep them as **hidden conduits** (see
 [How hidden-data restoration works](#how-hidden-data-restoration-works)). Re-enabling a module is all it takes to get
@@ -179,5 +179,5 @@ loaded on 26.3 and are stamped; the chemical filter's data component is not touc
 - `./gradlew :enderio-modded-conduits:runClientData` (step 5).
 - A client run for the Mekanism screens (`ChemicalConduitScreenType`, `HeatConduitScreenType`, the chemical filter
   screen and tooltip) and the conduit textures.
-- Update `porting/PORT_STATUS.md` ("Integrations", "World migration"), `docs/release-notes-26.3.md` (integrations
+- Update `docs/port-26.3-notes.md` ("Integrations", "World migration"), `docs/release-notes-26.3.md` (integrations
   table, "Updating a 1.21.1 world") and the release workflow's optional dependencies.

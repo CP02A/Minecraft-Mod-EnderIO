@@ -29,11 +29,6 @@ sourceSets {
             listOf("laserio", "ftb_ultimine").forEach {
                 exclude("com/enderio/enderio/compat/$it/**")
             }
-            // TODO(26.3): Porting aid. `-PeioDatagenInMain` compiles the datagen sources together with main so datagen
-            //  errors can be counted while main does not compile yet (see porting/tools/compile_datagen.sh).
-            if (project.hasProperty("eioDatagenInMain")) {
-                srcDir("src/datagen/java")
-            }
         }
     }
 

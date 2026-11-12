@@ -84,7 +84,7 @@ Coverage (`enderio/src/gametest/java/com/enderio/enderio/gametests`):
 - `regressions`: one class per fixed GitHub issue.
 - `migration`: 1.21.1 data upgrading to 26.x. `WorldMigrationTests` uses handcrafted SNBT; `RealWorldMigrationTests`
   loads saved data files and chunks from a world saved by Ender IO on 1.21.1
-  (`src/gametest/resources/enderio_tests/legacy_1_21_1/world`, how it was made: PORT_STATUS "World migration").
+  (`src/gametest/resources/enderio_tests/legacy_1_21_1/world`, how it was made: `docs/port-26.3-notes.md` "World migration").
 
 Test-only data (recipes, tags) lives in `enderio/src/gametest/resources/data/enderio_test`.
 
@@ -317,7 +317,7 @@ GitHub Actions, `.github/workflows`. All jobs run on `ubuntu-latest` with Temuri
 requests only read it).
 
 `verify.yml` ("Game and Unit Tests") runs on pushes to and pull requests against the version branches (`1.21.1`,
-`26.3`, `26.1-snapshot-1`, ...; not `port/26.3`), and by hand ("Run workflow"):
+`26.3`, `26.1-snapshot-1`, ...), and by hand ("Run workflow"):
 
 | Job | Runs | Artifacts |
 | --- | --- | --- |

@@ -10,7 +10,7 @@
   <h3 align="center">EnderIO</h3>
 
   <p align="center">
-    The full-fat tech mod for Minecraft 1.21.1
+    The full-fat tech mod for Minecraft 26.3
     <br />
     <a href="https://github.com/SleepyTrousers/EnderIO-Rewrite/wiki"><strong>Browse the Wiki »</strong></a>
     <br />
@@ -75,6 +75,7 @@ The Ender IO Team are official Akliz partners! Akliz provides high-performance g
 
 | Minecraft Version | Ender IO Version(s) | Support Status |
 |-------------------|---------------------| -------------- |
+| 26.3              | 8.3                 | 🚧             |
 | 26.1              | 9.x                 | 🚧             |
 | 1.21.1            | 8.x                 | ✅             |
 | 1.21.1            | 7.x                 | ❌             |

@@ -7,7 +7,7 @@ endercore parts of phases 6 and 7 (all platform services implemented, transfer b
 **enderio runs on a Fabric server** (`enderio-fabric`, section 12): 16 server game tests incl. Transfer API/TR Energy
 interop on real machines; client and integrations still excluded. Revised estimate: about 8–10 agent-sessions left
 (section 12). Nothing is moved. Read together with
-`porting/PORT_STATUS.md` (NeoForge 26.3 port), `docs/Isolation-rules.md` (the eight isolation rules) and
+`docs/port-26.3-notes.md` (NeoForge 26.3 port), `docs/Isolation-rules.md` (the eight isolation rules) and
 `docs/testing.md`.
 
 Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Loom **1.19.4** (1.20.0-alpha.28
@@ -18,7 +18,7 @@ there is no Parchment, no intermediary remapping and no refmaps.
 
 Two plans pulled in different directions:
 
-- `PORT_STATUS.md` agreed on a **MultiLoader-Template layout**: `common` (vanilla) + `neoforge` + `fabric`, with all
+- The NeoForge port's status notes (now `docs/port-26.3-notes.md`) agreed on a **MultiLoader-Template layout**: `common` (vanilla) + `neoforge` + `fabric`, with all
   loader calls behind platform services.
 - `Isolation-rules.md` rule 1 describes a **shim**: shared source keeps its `net.neoforged.*` imports, and the Fabric
   build copies it and rewrites them to a mod-specific shim package.
@@ -27,7 +27,7 @@ Two plans pulled in different directions:
 that has behaviour. Use import rewriting only for a short allow-list of NeoForge *value types and thin facades*. On
 Fabric these are cheap to write, they hold no hooks, and they are used everywhere. The numbers below explain why.
 
-### Survey: NeoForge API use (port/26.3 at 5c32585e9)
+### Survey: NeoForge API use (`26.3` at 5c32585e9)
 
 Files in `src/main/java` that import `net.neoforged.*`: **endercore 41 of 150**, **enderio 274 of 926** (57 of the
 185 files in `client` packages). Other source sets: datagen 32/54, gametest 33/41 (NeoForge test framework), unit tests
@@ -217,7 +217,7 @@ it depends on how much of the NeoForge client rewrite lands on vanilla 26.x mode
    client-rewrite and modded-conduits agents.
 2. Phase 3 runs package by package after that package is stable on NeoForge (common/server code first, client
    last). Each PR keeps the NeoForge game tests green and lowers the unshimmed count. Never edit a file another agent
-   has open; coordinate through `PORT_STATUS.md`.
+   has open; coordinate through the port's status notes (retired since).
 3. Phase 4 (the physical move) happens once, in a freeze window after all NeoForge branches are merged. One commit
    with only `git mv` + build files, so later rebases stay easy.
 4. Phases 5–11 run in their own `fabric` projects and only add files there, except small shared-hook fixes, so the
@@ -327,7 +327,7 @@ Rules for using them:
 
 ## 8. How to migrate a call site (recipe for phase 3)
 
-1. Pick a package nobody else is working on (check `porting/PORT_STATUS.md`) and run
+1. Pick a package nobody else is working on and run
    `./gradlew :enderio:shimReport -PshimReportDepth=0`. The full list of references is in
    `enderio/build/reports/shimReport/report.txt`.
 2. Find the service for each unshimmed reference in section 7. If none fits, add a method to the service interface
@@ -528,7 +528,7 @@ Service methods added (the Fabric implementations must add them): `PlatformTrans
 `PlatformEvents#onDatapackSync(DatapackSync)` (Fabric: `ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS`, once per
 player) and `PlatformEvents#fireEntityTeleport(Entity, ServerLevel, Vec3)` (Fabric: Ender IO's own teleport callback
 list, which the inhibitor obelisk hook also needs; return the target unchanged when nothing cancels).
-**Done** in `endercore-fabric` (merge into `port/26.3`, 2026-11-12): `FabricTransferAdapters.unwrapEnergyStorage`,
+**Done** in `endercore-fabric` (merge into `26.3`, 2026-11-12): `FabricTransferAdapters.unwrapEnergyStorage`,
 `SYNC_DATA_PACK_CONTENTS`, and `FabricPlatformEvents.ENTITY_TELEPORT` (a Fabric `Event`; callbacks get the previous
 callback's target and cancel with null).
 
@@ -1049,7 +1049,7 @@ the client packages are still left out.
 | Compile | `./gradlew :enderio-fabric:compileJava` | 0 errors; 724 shared files copied, 103 of them rewritten (149 shim references) |
 | Isolation | `./gradlew :enderio-fabric:check` | `checkJarPackages`: 941 classes, all in `com.enderio.enderio` (GraphLib relocated), one nested jar (endercore-fabric). `checkInjectedInterfaces`: 0 problems. `checkJarResources`: no `data/neoforge`, `data/fabric`, `data/forge`, loot modifiers or untranslated `neoforge:` keys |
 | Server game tests | `./gradlew :enderio-fabric:runGametest --max-workers=2` | **16/16** (`enderio-fabric/build/gametest/report.xml`), see below |
-| NeoForge unaffected | `./gradlew build :enderio:runGameTestServer` | see `PORT_STATUS.md` |
+| NeoForge unaffected | `./gradlew build :enderio:runGameTestServer` | green |
 
 ### How the build works (`enderio-fabric/build.gradle.kts`)
 
@@ -1423,7 +1423,7 @@ Decision: **NeoForge's mechanism, ported**, instead of a config option or a data
   - `FabricFeatureFlags.get(id)` replaces NeoForge's `FeatureFlagRegistry#getFlag`.
 - enderio-fabric: `FabricExtensions#customFeatureFlag` returns the real flags (`enderio:enderface`, `enderio:niard`;
   `enderio:farming_station` and its pack were removed on both loaders later: the block was never tied to it, and
-  `RetiredFeatureFlags` drops the id from old worlds' `level.dat`, see PORT_STATUS "World migration"). The blocks' `requiredFeatures` and the enderface's own check work as on
+  `RetiredFeatureFlags` drops the id from old worlds' `level.dat`, see `docs/port-26.3-notes.md` "World migration"). The blocks' `requiredFeatures` and the enderface's own check work as on
   NeoForge: unless the world enables the flag, the blocks are disabled (cannot be placed). The block items carry no
   flag on either loader (`registerSimpleBlockItem` does not copy the block's flags, unlike vanilla's
   `Items.registerBlock`), so they still show in the creative tab; a shared issue, left as is.

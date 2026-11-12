@@ -1,11 +1,11 @@
 # Fixes that also apply to 1.21.1 (not backported)
 
-The 26.3 port review found these bugs. The released `1.21.1` code has them too. They were fixed on `port/26.3` and
+The 26.3 port review found these bugs. The released `1.21.1` code has them too. They were fixed on `26.3` and
 **deliberately not backported** (decision 2026-11-12). Use this list if a 1.21.1 release is planned later.
 
 ## Exploits: a modified client can cheat
 
-| Bug | Impact | Fixed in (port/26.3) | Test |
+| Bug | Impact | Fixed in (26.3) | Test |
 | --- | --- | --- | --- |
 | `ServerboundUpdateCrafterTemplatePacket` writes every stack the client sends, starting at the crafter's ghost slots, so extra entries spill into the preview slot and the player's inventory | **Item creation** (the test created 192 diamonds) | a6441816d | `ServerboundPacketValidationTests` |
 | `MachinePayloadHandler.handleTransferItems` (JEI "+" transfer) takes items from any slot after the target range, including ghost slots, without menu or slot-range checks | **Item duplication** | a6441816d | `ServerboundPacketValidationTests` |
@@ -26,7 +26,7 @@ These are all fixed in 212f4bc01:
 
 ## Gameplay bugs
 
-| Bug | Fixed in (port/26.3) | Note |
+| Bug | Fixed in (26.3) | Note |
 | --- | --- | --- |
 | Loading data into a live conduit bundle (structures, schematics, `/data merge`) creates no network nodes, so removed conduits keep stale nodes and added conduits have none | 03060bb3d, 7665a7788 | In 1.21.1 nodes are only made in `setLevel`, so the fix needs adapting |
 | `CapacitorBankNetwork.init` adds every block position twice when a bank loads from saved data | 5041530f7 | A 4-block bank reports 8 positions |
