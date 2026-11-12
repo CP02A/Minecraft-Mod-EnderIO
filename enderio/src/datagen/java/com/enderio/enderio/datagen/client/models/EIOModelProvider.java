@@ -13,6 +13,7 @@ import com.enderio.enderio.client.content.paint.model.PaintedBlockModel;
 import com.enderio.enderio.client.content.paint.model.PaintedItemModel;
 import com.enderio.enderio.content.misc_blocks.skull.EnderSkullBlock;
 import com.enderio.enderio.datagen.client.models.block.IOOverlayModelBuilder;
+import com.enderio.enderio.datagen.client.models.item.GliderModels3D;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIODataComponents;
 import com.enderio.enderio.init.EIOFluids;
@@ -540,8 +541,9 @@ public class EIOModelProvider extends ModelProvider {
         flat(EIOItems.PLAYER_TOKEN.get());
         fakeBlock(EIOItems.BROKEN_SPAWNER.get());
 
-        // Gliders
+        // Gliders: the flat item model, and the 3D model drawn above a gliding player.
         flat(EIOItems.GLIDER.get());
+        GliderModels3D.createAll(itemModels.modelOutput);
 
         // Fun: renaming Enderios to "soiredne" flips it.
         // Was a custom item property (case-insensitive); now a vanilla component select (exact, case-sensitive match).

@@ -91,10 +91,10 @@ Other changes:
 - JEI recipe transfer fills empty machine slots and tops up partly filled ones (it skipped empty slots before).
 - Fixed: capacitor bank networks listed every block twice after a world load.
 - Fixed: conduit bundles placed from structures or schematics had no networks.
+- The hang glider is visible again: a gliding player shows a 3D glider (it was invisible in 1.21.1).
 
 ## Known issues
 
-- The hang glider has no model (invisible, no gliding pose). Same in 1.21.1.
 - IO configuration overlay: blocks without a block model (e.g. chests) are not shown as ghost neighbours. Same in 1.21.1.
 - Capacitor banks never push energy upwards and energy conduits do not pull, so a bank directly below a conduit
   cannot feed it. Same in 1.21.1.
