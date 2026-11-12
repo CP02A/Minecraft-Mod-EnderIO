@@ -16,11 +16,11 @@ import com.enderio.enderio.foundation.souldata.EngineSoul;
 import com.enderio.enderio.foundation.souldata.FarmSoul;
 import com.enderio.enderio.foundation.souldata.SolarSoul;
 import com.enderio.enderio.foundation.souldata.SpawnerSoul;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class MachinePayloadHandler {
@@ -55,25 +55,47 @@ public class MachinePayloadHandler {
             return INSTANCE;
         }
 
+        /**
+         * How far from the player IO config changes are accepted, in blocks beyond the interaction range.
+         */
+        public static final double IO_CONFIG_RANGE = 16;
+
         public void updateCrafterTemplate(ServerboundUpdateCrafterTemplatePacket packet, IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player().containerMenu instanceof CrafterMenu crafterMenu) {
-                    for (int i = 0; i < packet.recipeInputs().size(); i++) {
-                        crafterMenu.slots.get(CrafterMenu.INPUTS_INDEX + i).set(packet.recipeInputs().get(i));
-                    }
-                }
-            });
+            context.enqueueWork(() -> updateCrafterTemplate(context.player(), packet));
+        }
+
+        /**
+         * Only the crafter's nine ghost slots are written, with single items: the client decides the list's size, and
+         * slots past the ghost slots are the preview slot and the player's inventory.
+         */
+        public static void updateCrafterTemplate(Player player, ServerboundUpdateCrafterTemplatePacket packet) {
+            if (!(player.containerMenu instanceof CrafterMenu crafterMenu) || !crafterMenu.stillValid(player)) {
+                return;
+            }
+
+            for (int i = 0; i < packet.recipeInputs().size() && i < CrafterMenu.INPUT_COUNT; i++) {
+                ItemStack stack = packet.recipeInputs().get(i);
+                crafterMenu.slots.get(CrafterMenu.INPUTS_INDEX + i).set(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+            }
         }
 
         public void handleCycleIOConfigPacket(ServerboundCycleIOConfigPacket packet, IPayloadContext context) {
-            context.enqueueWork(() -> {
-                var level = context.player().level();
-                BlockEntity be = level.getBlockEntity(packet.pos());
+            context.enqueueWork(() -> cycleIOConfig(context.player(), packet));
+        }
 
-                if (be instanceof IOConfigurable ioConfigurable) {
-                    ioConfigurable.cycleIOMode(packet.side());
-                }
-            });
+        /**
+         * The IO config widget shows the machine and the blocks around it (e.g. a whole capacitor bank), so the range is
+         * generous; it stops clients from loading chunks or changing machines anywhere in the level.
+         */
+        public static void cycleIOConfig(Player player, ServerboundCycleIOConfigPacket packet) {
+            var level = player.level();
+            if (!level.isLoaded(packet.pos()) || !player.isWithinBlockInteractionRange(packet.pos(), IO_CONFIG_RANGE)) {
+                return;
+            }
+
+            if (level.getBlockEntity(packet.pos()) instanceof IOConfigurable ioConfigurable) {
+                ioConfigurable.cycleIOMode(packet.side());
+            }
         }
 
         public void handleEnderfaceInteract(ServerboundEnderfaceInteractPacket packet, IPayloadContext context) {
@@ -88,53 +110,72 @@ public class MachinePayloadHandler {
         }
 
         public void handleTransferItems(ServerboundTransferItemsPacket packet, IPayloadContext context) {
-            context.enqueueWork(() -> {
-                AbstractContainerMenu menu = context.player().containerMenu;
-                for (int i = packet.endslot(); i < menu.slots.size(); i++) {
-                    Slot invSlot = menu.getSlot(i);
+            context.enqueueWork(() -> transferItems(context.player(), packet));
+        }
 
-                    for (int j = packet.startslot(); j < packet.endslot(); j++) {
-                        int relative = j - packet.startslot();
-                        Slot recipeSlot = menu.getSlot(j);
-                        ItemStack invStack = invSlot.getItem();
+        /**
+         * Moves items from the player's inventory into the recipe slots {@code [startslot, endslot)} of the open menu.
+         * Everything the client sends is checked: the slot range must lie inside the menu, items only come from the
+         * player's own inventory slots that allow pickup (not ghost, preview or machine slots), and only go into
+         * non-inventory slots that accept them.
+         */
+        public static void transferItems(Player player, ServerboundTransferItemsPacket packet) {
+            AbstractContainerMenu menu = player.containerMenu;
+            if (packet.startslot() < 0 || packet.startslot() > packet.endslot() || packet.endslot() > menu.slots.size()
+                || !menu.stillValid(player)) {
+                return;
+            }
 
-                        if (invStack.isEmpty()) {
-                            break;
-                        }
+            for (int i = packet.endslot(); i < menu.slots.size(); i++) {
+                Slot invSlot = menu.getSlot(i);
+                if (invSlot.container != player.getInventory() || !invSlot.mayPickup(player)) {
+                    continue;
+                }
 
-                        ItemStack recipeStack = recipeSlot.getItem();
-                        // An empty recipe slot takes anything matching the slot's ingredient; a filled one only tops up
-                        // with the same item.
-                        boolean matches = recipeStack.isEmpty()
-                            ? relative < packet.stacks().size()
-                                && Ingredient.testOptionalIngredient(packet.stacks().get(relative), invStack)
-                                && recipeSlot.mayPlace(invStack)
-                            : ItemStack.isSameItemSameComponents(invStack, recipeStack);
+                for (int j = packet.startslot(); j < packet.endslot(); j++) {
+                    int relative = j - packet.startslot();
+                    Slot recipeSlot = menu.getSlot(j);
+                    ItemStack invStack = invSlot.getItem();
 
-                        if (!matches) {
+                    if (invStack.isEmpty()) {
+                        break;
+                    }
+
+                    if (recipeSlot.container == player.getInventory() || !recipeSlot.mayPlace(invStack)) {
+                        continue;
+                    }
+
+                    ItemStack recipeStack = recipeSlot.getItem();
+                    // An empty recipe slot takes anything matching the slot's ingredient; a filled one only tops up
+                    // with the same item.
+                    boolean matches = recipeStack.isEmpty()
+                        ? relative < packet.stacks().size()
+                            && Ingredient.testOptionalIngredient(packet.stacks().get(relative), invStack)
+                        : ItemStack.isSameItemSameComponents(invStack, recipeStack);
+
+                    if (!matches) {
+                        continue;
+                    }
+
+                    if (packet.maxTransfer()) {
+                        int limit = Math.min(invStack.getMaxStackSize(), recipeSlot.getMaxStackSize(invStack));
+                        int toTransfer = limit - recipeStack.getCount();
+                        int actual = Math.min(invStack.getCount(), toTransfer);
+
+                        if (actual <= 0) {
                             continue;
                         }
 
-                        if (packet.maxTransfer()) {
-                            int limit = Math.min(invStack.getMaxStackSize(), recipeSlot.getMaxStackSize(invStack));
-                            int toTransfer = limit - recipeStack.getCount();
-                            int actual = Math.min(invStack.getCount(), toTransfer);
-
-                            if (actual <= 0) {
-                                continue;
-                            }
-
-                            recipeSlot.set(invStack.copyWithCount(actual + recipeStack.getCount()));
-                            invStack.shrink(actual);
-                            invSlot.setChanged();
-                        } else if (recipeStack.isEmpty()) {
-                            recipeSlot.set(invStack.copyWithCount(1));
-                            invStack.shrink(1);
-                            invSlot.setChanged();
-                        }
+                        recipeSlot.set(invStack.copyWithCount(actual + recipeStack.getCount()));
+                        invStack.shrink(actual);
+                        invSlot.setChanged();
+                    } else if (recipeStack.isEmpty()) {
+                        recipeSlot.set(invStack.copyWithCount(1));
+                        invStack.shrink(1);
+                        invSlot.setChanged();
                     }
                 }
-            });
+            }
         }
     }
 }
