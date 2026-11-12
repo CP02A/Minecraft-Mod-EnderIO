@@ -78,7 +78,7 @@ public class IOOverlayBlockStateModel implements LevelAwareBlockStateModel {
     @Override
     public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
             List<BlockStateModelPart> parts) {
-        wrapped.collectParts(level, pos, state, random, parts);
+        ClientServices.CLIENT.collectParts(wrapped, level, pos, state, random, parts);
 
         EnderModelData modelData = ClientServices.CLIENT.getModelData(level, pos);
         IOConfigurable config = modelData.get(LegacyMachineBlockEntity.IO_CONFIG_PROPERTY);

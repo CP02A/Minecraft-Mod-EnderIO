@@ -8,6 +8,10 @@
     "PlayerMixin",
     "RecipeMapMixin"
   ],
+  "client": [
+    "BlockBreakingFacadeMixin",
+    "GliderRotationMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

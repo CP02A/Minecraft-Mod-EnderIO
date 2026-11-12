@@ -41,8 +41,7 @@ val sharedProjectDir = rootProject.layout.projectDirectory.dir("enderio")
 // region Shared sources
 
 
-// Packages left out for now (plan section 12). The client packages follow the client rewrite (phase 9), the
-// integrations get Fabric builds in phase 10. compat.vanilla (spawn eggs) is not an integration and stays.
+// Packages left out for now (plan section 12). The integrations get Fabric builds in phase 10. compat.vanilla (spawn eggs) is not an integration and stays.
 val excludedSharedPackages = listOf(
     "com.enderio.enderio.platform.neoforge",
     "com.enderio.enderio.compat.almostunified",
@@ -54,23 +53,10 @@ val excludedSharedPackages = listOf(
     "com.enderio.enderio.compat.laserio",
 )
 
-// Client classes that are loader-neutral and used by shared server code: kept. Every other file in
-// com.enderio.enderio.client is left out (computed below).
-val keptClientFiles = setOf(
-    "com/enderio/enderio/client/content/conduits/model/facades/FacadeUtil.java",
-)
 val sharedJavaDir = sharedProjectDir.dir("src/main/java")
-val excludedClientFiles = sharedJavaDir.dir("com/enderio/enderio/client").asFileTree
-    .map { it.relativeTo(sharedJavaDir.asFile).invariantSeparatorsPath }
-    .filter { it !in keptClientFiles }
 
 // Single shared files left out (each needs a reason; remove an entry once the file compiles on Fabric).
-val excludedSharedFiles = listOf(
-    // Client mixins (targets are client renderers); they come back with the Fabric client (phase 9).
-    "com/enderio/enderio/mixin/GliderRotationMixin.java",
-    "com/enderio/enderio/mixin/BlockBreakingFacadeMixin.java",
-    // Client-only integration (glider models); EnderIOSelfIntegration only creates it on the physical client.
-    "com/enderio/enderio/foundation/integrations/EnderIOSelfClientIntegration.java",
+val excludedSharedFiles = listOf<String>(
 )
 
 // Source patches applied to the copy before the rewrite: the smallest Fabric-only changes for NeoForge API *calls*
@@ -186,13 +172,6 @@ val sharedSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
     "com/enderio/enderio/content/machines/powered_spawner/MobSpawnTask.java" to listOf(
         lit("mob.getPersistentData()") to "$FX.getPersistentData(mob)",
     ),
-    // Slot#setBackground (NeoForge): empty-slot icons are client-only, left out until the Fabric client phase.
-    "com/enderio/enderio/foundation/menu/PoweredMachineMenu.java" to listOf(
-        lit(".setBackground(EMPTY_CAPACITOR_SLOT)") to "",
-    ),
-    "com/enderio/enderio/content/machines/wired_charger/WiredChargerMenu.java" to listOf(
-        lit(".setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD)") to "",
-    ),
 )
 
 // NeoForge extension methods that shared classes override (IBlockExtension, IItemExtension, IMenuExtension,
@@ -206,15 +185,40 @@ val neoForgeExtensionOverrides = listOf(
     "supportsExternalFaceHiding", "handleUpdateTag",
 )
 
-// Step 0: copy the shared sources and apply sharedSourcePatches.
+// region Client sources (plan section 12.1)
+// The client packages and client mixins compile here since the Fabric client pass. NeoForge client API calls in
+// shared client code go through endercore's ClientServices (PlatformClient), so only these are left:
+
+// Client source patches (same rules as sharedSourcePatches; merged with them below).
+val clientSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
+    // Position-aware sound type (IBlockStateExtension), as the server-side conduit bundle patches.
+    "com/enderio/enderio/client/content/conduits/ConduitBundleClientEffects.java" to listOf(
+        lit("state.getSoundType(level, pos, player)") to "$FX.getSoundType(state, level, pos, player)",
+        lit("facadeBlock.getSoundType(facadeBlock.defaultBlockState(), level, pos, player)") to
+            "$FX.getSoundType(facadeBlock.defaultBlockState(), level, pos, player)",
+    ),
+)
+
+// NeoForge client extension methods that shared client classes override (IBlockEntityRendererExtension).
+// getRenderBoundingBox: the capacitor bank display is culled with the block on Fabric (vanilla culling).
+val clientExtensionOverrides = listOf("getRenderBoundingBox")
+
+val allSourcePatches: Map<String, List<Pair<String, String>>> =
+    (sharedSourcePatches.keys + clientSourcePatches.keys).associateWith {
+        sharedSourcePatches[it].orEmpty() + clientSourcePatches[it].orEmpty()
+    }
+
+// endregion
+
+// Step 0: copy the shared sources and apply sharedSourcePatches (and clientSourcePatches).
 val patchSharedSources = tasks.register<Sync>("patchSharedSources") {
     description = "Copies enderio's shared sources and applies the Fabric source patches."
     from(sharedJavaDir)
     into(layout.buildDirectory.dir("tmp/patchSharedSources"))
-    inputs.property("patches", sharedSourcePatches.toString())
-    val patches = sharedSourcePatches
+    inputs.property("patches", allSourcePatches.toString())
+    val patches = allSourcePatches
     val sourceRoot = sharedJavaDir.asFile
-    val extensionOverrides = neoForgeExtensionOverrides
+    val extensionOverrides = neoForgeExtensionOverrides + clientExtensionOverrides
     inputs.property("extensionOverrides", extensionOverrides)
     val extensionOverridesReport = layout.buildDirectory.file("reports/rewriteSharedSources/extension-overrides.txt")
     outputs.file(extensionOverridesReport)
@@ -273,7 +277,7 @@ val rewriteSharedNeoForge = tasks.register<RewriteShimImportsTask>("rewriteShare
     shimmed.set(ShimAllowList.SHIMMED + ShimAllowList.FABRIC_COMPILE_STUBS)
     passthrough.set(ShimAllowList.PASSTHROUGH)
     excludedPackages.set(excludedSharedPackages)
-    excludedFiles.set(excludedSharedFiles + excludedClientFiles)
+    excludedFiles.set(excludedSharedFiles)
     outputDir.set(layout.buildDirectory.dir("tmp/rewriteSharedNeoForge"))
     reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/neoforge.txt"))
 }
@@ -418,6 +422,92 @@ loom {
         }
     }
 }
+
+// region Client: unit tests and client game tests (plan section 12.1)
+
+// Rule 4: ModelDataBlockEntityMixin overrides Fabric API's injected RenderDataBlockEntity#getRenderData with its exact
+// signature, and only in Ender IO's own model data provider classes (plan section 12.1).
+tasks.withType<CheckInjectedInterfacesTask>().configureEach {
+    allowedMembers.addAll(listOf(
+        "com.enderio.enderio.content.paint.block.entity.SinglePaintedBlockEntity",
+        "com.enderio.enderio.foundation.block.entity.MachineBlockEntity",
+        "com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity",
+        "com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankBlockEntity",
+        "com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity",
+    ).map { "$it#getRenderData()" })
+}
+
+// The shared screenshot scenarios (enderio/src/screenshotTest) with the shim rewrite. Left out: the NeoForge driver
+// and test mod, the JEI driver and scenario (no JEI on Fabric yet), and the NeoForge runner with its scenario list
+// (Scenarios.ALL names JeiScenario); the Fabric client game test has its own list.
+val rewriteScreenshotSources = tasks.register<RewriteShimImportsTask>("rewriteScreenshotSources") {
+    description = "Copies the shared screenshot scenarios and rewrites allow-listed NeoForge references to the shim."
+    sourceDirs.from(sharedProjectDir.dir("src/screenshotTest/java"))
+    toPrefix.set(ShimAllowList.SHIM_PREFIX)
+    shimmed.set(ShimAllowList.SHIMMED + ShimAllowList.FABRIC_COMPILE_STUBS)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
+    excludedPackages.set(listOf(
+        "com.enderio.enderio.screenshottests.neoforge",
+        "com.enderio.enderio.screenshottests.jei",
+    ))
+    excludedFiles.set(listOf(
+        "com/enderio/enderio/screenshottests/scenarios/JeiScenario.java",
+        "com/enderio/enderio/screenshottests/scenarios/Scenarios.java",
+        "com/enderio/enderio/screenshottests/harness/ScreenshotTestRunner.java",
+    ))
+    outputDir.set(layout.buildDirectory.dir("generated/screenshotSources/java"))
+    reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/screenshot.txt"))
+}
+
+sourceSets {
+    // Fabric client game tests (fabric-client-gametest-api-v1): the shared screenshot scenes
+    // (enderio/src/screenshotTest, loader-neutral through ClientTestContext) run in a Fabric client and are saved as
+    // screenshots. Own mod id, never part of the published jar.
+    create("clientGametest") {
+        java.srcDir(rewriteScreenshotSources.flatMap { it.outputDir })
+        java.srcDir(sharedProjectDir.dir("src/screenshotCheck/java"))
+        compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+        runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+    }
+}
+
+dependencies {
+    // Unit tests run inside Fabric Loader as a client (fabric-loader-junit): enderio's client mixins are applied.
+    testImplementation(libs.junitJupiter)
+    testRuntimeOnly(libs.junitPlatformLauncher)
+    testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // EnderIOClientMixinTests scans the compiled mod classes for model data providers.
+    val classesDir = layout.buildDirectory.dir("classes/java/main")
+    systemProperty("enderio.test.classesDir", classesDir.get().asFile.absolutePath)
+}
+
+loom {
+    mods {
+        create("enderio_fabric_client_gametest") {
+            sourceSet(sourceSets.getByName("clientGametest"))
+        }
+    }
+
+    runs {
+        // Boots a client with the client game tests, renders a subset of the shared screenshot scenarios and exits;
+        // fails if a test fails. Needs a GPU (CI: Xvfb + Mesa). Screenshots: runs/clientGametest/screenshots.
+        create("clientGametest") {
+            client()
+            source(sourceSets.getByName("clientGametest"))
+            configName = "Fabric Client Game Test"
+            vmArg("-Dfabric.client.gametest")
+            runDir("runs/clientGametest")
+            // -PscreenshotTests=machines,guis (as :enderio:runClientScreenshotTests); "all" for every non-JEI scenario.
+            providers.gradleProperty("screenshotTests").orNull?.let { vmArg("-Denderio.screenshots.filter=$it") }
+        }
+    }
+}
+
+// endregion
 
 // region Isolation checks (docs/Isolation-rules.md)
 

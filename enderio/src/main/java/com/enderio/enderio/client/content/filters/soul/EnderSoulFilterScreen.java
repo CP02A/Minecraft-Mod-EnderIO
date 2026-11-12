@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.filters.soul;
 
+import com.enderio.core.platform.client.ClientServices;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.screen.EnderContainerScreen;
@@ -20,7 +21,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import org.apache.commons.lang3.NotImplementedException;
-import org.jetbrains.annotations.Nullable;
 
 public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterMenu> {
 
@@ -96,21 +96,27 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, backgroundTexture, getGuiLeft(), getGuiTop(), 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
+    /**
+     * Draws the filtered soul (its spawn egg or a soul vial) over the (empty) ghost slot. Loader-neutral: drawn right
+     * after the slot's contents, where an override of NeoForge's {@code renderSlotContents} used to draw it.
+     */
     @Override
-    protected void renderSlotContents(GuiGraphicsExtractor guiGraphics, ItemStack itemstack, Slot slot, @Nullable String countString) {
-        super.renderSlotContents(guiGraphics, itemstack, slot, countString);
-
+    public void extractSlotOverlay(GuiGraphicsExtractor guiGraphics, Slot slot) {
         if (slot instanceof SoulFilterSlot soulFilterSlot) {
             var soul = soulFilterSlot.getResource();
-            if (!soul.hasEntity()) {
-                return;
+            if (soul.hasEntity()) {
+                ItemStack renderStack = getRenderStack(soul);
+                int seed = slot.x + slot.y * imageWidth;
+                if (slot.isFake()) {
+                    guiGraphics.fakeItem(renderStack, slot.x, slot.y, seed);
+                } else {
+                    guiGraphics.item(renderStack, slot.x, slot.y, seed);
+                }
+                guiGraphics.itemDecorations(font, renderStack, slot.x, slot.y, null);
             }
-
-            ItemStack renderStack = getRenderStack(soul);
-            super.renderSlotContents(guiGraphics, renderStack, slot, countString);
         }
 
-        super.renderSlotContents(guiGraphics, itemstack, slot, countString);
+        super.extractSlotOverlay(guiGraphics, slot);
     }
 
     @Override
@@ -123,7 +129,8 @@ public class EnderSoulFilterScreen extends EnderContainerScreen<EnderSoulFilterM
 
             ItemStack renderStack = getRenderStack(soul);
             // TODO: Maybe add extra tooltip to show there is entity NBT?
-            guiGraphics.setTooltipForNextFrame(font, getTooltipFromContainerItem(renderStack), renderStack.getTooltipImage(), renderStack, x, y);
+            ClientServices.CLIENT.setItemTooltipForNextFrame(guiGraphics, font, getTooltipFromContainerItem(renderStack),
+                    renderStack.getTooltipImage(), renderStack, x, y);
             return true;
         }
 

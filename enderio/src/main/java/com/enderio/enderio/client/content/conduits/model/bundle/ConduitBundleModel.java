@@ -148,7 +148,7 @@ public class ConduitBundleModel implements LevelAwareBlockStateModel {
             boolean visible, List<BlockStateModelPart> parts) {
         BlockStateModel facadeModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(facade);
         List<BlockStateModelPart> facadeParts = new ArrayList<>();
-        facadeModel.collectParts(level, pos, facade, random, facadeParts);
+        ClientServices.CLIENT.collectParts(facadeModel, level, pos, facade, random, facadeParts);
 
         Quads.Transform transform = Quads.tintIndex(i -> i < 0 ? i : ConduitFacadeColor.moveTintIndex(i));
         if (!visible) {
@@ -362,7 +362,7 @@ public class ConduitBundleModel implements LevelAwareBlockStateModel {
         }
         }
         Transformation transformation = new Transformation(null, quaternion, null, null);
-        return transformation.applyOrigin(new Vector3f(.5f, .5f, .5f));
+        return Quads.applyOrigin(transformation, new Vector3f(.5f, .5f, .5f));
     }
 
     private static Transformation translateTransformation(Vec3i offset) {

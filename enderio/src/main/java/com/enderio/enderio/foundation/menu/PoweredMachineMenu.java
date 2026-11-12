@@ -52,6 +52,12 @@ public class PoweredMachineMenu<T extends PoweredMachineBlockEntity> extends Mac
             throw new IllegalStateException("Unable to get capacitor slot index, inventory has no capacitor slot.");
         }
 
-        addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y)).setBackground(EMPTY_CAPACITOR_SLOT);
+        // Empty-slot icon through vanilla's getNoItemIcon (NeoForge's Slot#setBackground is not loader-neutral).
+        addSlot(new MachineSlot(inventory, layout.getCapacitorSlot(), x, y) {
+            @Override
+            public Identifier getNoItemIcon() {
+                return EMPTY_CAPACITOR_SLOT;
+            }
+        });
     }
 }

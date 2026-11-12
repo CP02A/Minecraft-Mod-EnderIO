@@ -19,11 +19,15 @@
   "entrypoints": {
     "main": [
       "com.enderio.enderio.platform.fabric.EnderIOFabric"
+    ],
+    "client": [
+      "com.enderio.enderio.platform.fabric.client.EnderIOFabricClient"
     ]
   },
   "mixins": [
     "enderio.mixins.json",
-    "enderio.fabric.mixins.json"
+    "enderio.fabric.mixins.json",
+    "enderio.fabric.client.mixins.json"
   ],
   "accessWidener": "enderio.classtweaker",
   "depends": {

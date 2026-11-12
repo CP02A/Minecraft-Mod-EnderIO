@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.foundation.renderer;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import net.minecraft.client.Minecraft;
@@ -50,7 +51,7 @@ public final class OutlineRendering {
         BlockColors blockColors = minecraft.getBlockColors();
 
         List<BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(level, pos, state, RandomSource.create(42L), parts);
+        ClientServices.CLIENT.collectParts(model, level, pos, state, RandomSource.create(42L), parts);
 
         List<ColoredQuad> quads = new ArrayList<>();
         for (BlockStateModelPart part : parts) {

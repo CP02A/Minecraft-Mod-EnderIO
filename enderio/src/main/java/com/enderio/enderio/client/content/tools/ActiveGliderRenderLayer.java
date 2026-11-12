@@ -1,5 +1,7 @@
 package com.enderio.enderio.client.content.tools;
 
+import com.enderio.core.platform.client.RenderStateData;
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.integration.ClientIntegration;
 import com.enderio.enderio.api.integration.Integration;
@@ -16,7 +18,6 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,7 +32,8 @@ import java.util.List;
  */
 public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
-    public static final ContextKey<GliderRenderData> GLIDER_DATA = new ContextKey<>(EnderIO.rl("hang_glider"));
+    public static final RenderStateData<GliderRenderData> GLIDER_DATA =
+            ClientServices.CLIENT.renderStateData(EnderIO.rl("hang_glider"));
 
     public record GliderRenderData(List<ClientIntegration.HangGliderSubmitter> gliders, boolean gliding,
             float headYawOffset) {
@@ -47,7 +49,7 @@ public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, Play
     public static void extract(Player player, AvatarRenderState state) {
         List<ClientIntegration> clientIntegrations = getActiveGliders(player);
         if (clientIntegrations.isEmpty()) {
-            state.setRenderData(GLIDER_DATA, null);
+            GLIDER_DATA.set(state, null);
             return;
         }
 
@@ -61,7 +63,7 @@ public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, Play
         }
 
         boolean gliding = PlayerMovementHandler.isGliding(player);
-        state.setRenderData(GLIDER_DATA, new GliderRenderData(gliders, gliding,
+        GLIDER_DATA.set(state, new GliderRenderData(gliders, gliding,
                 Mth.clamp(player.yHeadRot - player.yBodyRot, -360, 360)));
 
         if (gliding) {
@@ -77,7 +79,7 @@ public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, Play
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords,
             AvatarRenderState state, float yRot, float xRot) {
-        GliderRenderData data = state.getRenderData(GLIDER_DATA);
+        GliderRenderData data = GLIDER_DATA.get(state);
         if (data == null || data.gliders().isEmpty()) {
             return;
         }
@@ -102,7 +104,7 @@ public class ActiveGliderRenderLayer extends RenderLayer<AvatarRenderState, Play
      */
     public static void setupRotations(LivingEntityRenderState state, PoseStack poseStack) {
         @Nullable
-        GliderRenderData data = state.getRenderData(GLIDER_DATA);
+        GliderRenderData data = GLIDER_DATA.get(state);
         if (data == null || data.gliders().isEmpty() || !data.gliding()) {
             return;
         }

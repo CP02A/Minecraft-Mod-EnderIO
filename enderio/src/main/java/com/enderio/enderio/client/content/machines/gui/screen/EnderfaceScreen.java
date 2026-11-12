@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.machines.gui.screen;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.enderio.client.foundation.renderer.BlockSceneRenderState;
 import com.enderio.enderio.config.machines.MachinesConfig;
 import com.enderio.enderio.content.enderface.EnderfaceBlockEntity;
@@ -209,8 +210,8 @@ public class EnderfaceScreen extends Screen {
             BlockSceneRenderState.extractBlockEntityAt(frame, world, pos, relative(pos), partialTick);
         }
 
-        graphics.submitPictureInPictureRenderState(new BlockSceneRenderState(frame,
-                getGuiWorldTransform(), 0, 0, width, height, distance, graphics.peekScissorStack()));
+        ClientServices.CLIENT.submitPictureInPicture(graphics, new BlockSceneRenderState(frame,
+                getGuiWorldTransform(), 0, 0, width, height, distance, ClientServices.CLIENT.currentScissor(graphics)));
     }
 
     private Vector3f relative(BlockPos pos) {
