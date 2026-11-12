@@ -109,6 +109,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
 import java.util.Map;
@@ -131,6 +132,8 @@ import java.util.function.Supplier;
  */
 public final class FabricPlatformClient implements PlatformClient {
     static final PendingRegistrations<Runnable> CLIENT_SETUP = new PendingRegistrations<>("client setup tasks");
+    /** NeoForge's default water tint (its water tint source without a level). */
+    private static final int DEFAULT_WATER_COLOR = 0xFF3F76E4;
     private static final Map<Item, List<ItemDecorator>> DECORATORS = new ConcurrentHashMap<>();
     private static boolean decoratorsHooked;
 
@@ -410,6 +413,12 @@ public final class FabricPlatformClient implements PlatformClient {
 
     @Override
     public OptionalInt fluidTint(Fluid fluid) {
+        if (fluid.isSame(Fluids.WATER)) {
+            // Vanilla's water tint source is white without a level (it reads the biome); NeoForge's water tint source
+            // returns the default water colour there, which is what tanks and gauges show.
+            return OptionalInt.of(DEFAULT_WATER_COLOR);
+        }
+
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
         BlockTintSource tintSource = model.tintSource();
         return tintSource != null

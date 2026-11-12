@@ -24,6 +24,7 @@
     "client.GuiScreenLayersMixin",
     "client.LevelChunkMixin",
     "client.LocalPlayerMixin",
+    "client.ModelDiscoveryMixin",
     "client.MouseHandlerMixin",
     "client.SkullBlockRendererAccessor",
     "client.SkullBlockRendererMixin"
