@@ -14,9 +14,9 @@ Before publishing:
 ---
 
 **Ender IO for Minecraft 26.3 (NeoForge).** Requires Minecraft 26.3, NeoForge 26.3 and Java 25. Worlds from Ender IO
-on 1.21.1 are upgraded automatically, **except Mekanism and Refined Storage conduits, which are removed** until those
-mods release 26.3 builds. Back up your world before updating. Fabric support is in progress and not part of this
-release.
+on 1.21.1 are upgraded automatically. **Mekanism and Refined Storage conduits are kept but inactive and invisible**
+until those mods release 26.3 builds; they come back with their settings once those mods and Ender IO's support for
+them are updated. Back up your world before updating. Fabric support is in progress and not part of this release.
 
 ## Requirements
 
@@ -37,12 +37,22 @@ Kept and upgraded:
 - Ender IO's saved data (conduit networks, travel targets, capacitor bank networks) is moved to the new location
   (`dimensions/<namespace>/<dimension>/data/enderio/`) on the first start; existing new files are never overwritten.
 
+- **Mekanism (chemical, heat) and Refined Storage conduits are kept, but inactive**: Mekanism and Refined Storage have
+  no 26.3 builds yet, so Ender IO cannot register these conduits. Conduit bundles keep their data unchanged
+  (connections, settings, chemical filters in their slots) and save it back as it was. Until the conduits return they
+  are invisible, move nothing, connect to nothing and drop nothing. They still take up their slots in the bundle (up to
+  9 conduits), so the bundle never ends up with too many. Once Mekanism / Refined Storage and an Ender IO update with
+  their conduits are installed, the conduits come back with their settings and reconnect.
+  - Breaking a bundle (or removing its last visible conduit with the wrench) removes these hidden conduits for good:
+    there is no item to drop. The server log names them.
+  - A bundle that only has hidden conduits has no collision; looking at it shows the outline of an empty conduit
+    bundle, so it can still be broken (which deletes the hidden conduits).
+  - The same applies to ME conduits when AE2 is not installed.
+
 Lost or not handled:
 
-- **Mekanism (chemical, heat) and Refined Storage conduits, and the Mekanism chemical filter, are dropped** from conduit
-  bundles when the world loads (the rest of the bundle is kept and logged). They do not come back when those modules
-  return. If you rely on them, keep playing on 1.21.1 for now.
-- ME conduits need AE2 installed; without AE2 they are dropped like the above.
+- The Mekanism chemical filter item (outside conduits) and other Mekanism/Refined Storage items behave like any item
+  of a missing mod.
 - Bundles in the old pre-7.1 conduit format that contain an unknown conduit fail to load as a whole.
 - Legacy data files of modded dimensions with nested paths (`dimensions/<ns>/<a>/<b>`) are not moved.
 - Ghost items in filters that still parse may keep 1.21.1-style values (e.g. a custom name shown as raw JSON).
@@ -65,8 +75,8 @@ Data packs and resource packs:
 | CC: Tweaked | Supported (bundled redstone). |
 | Curios | Supported (wireless charger, travel items and electromagnet in curio slots). |
 | Applied Energistics 2 | Supported: ME conduits, dense ME conduits, AE2 facades. |
-| Mekanism | **Not available** (no 26.3 build): chemical and heat conduits, chemical filter. |
-| Refined Storage | **Not available** (no 26.3 build): RS conduit. |
+| Mekanism | **Not available yet** (no 26.3 build): chemical and heat conduits, chemical filter. Existing conduits are kept (hidden) and come back with a later update. |
+| Refined Storage | **Not available yet** (no 26.3 build): RS conduit. Existing conduits are kept (hidden) and come back with a later update. |
 | LaserIO, Almost Unified, FTB Ultimine, Athena (CTM) | **Not available** (no 26.3 builds). |
 
 ## Behaviour changes
@@ -86,6 +96,12 @@ Forced by Minecraft 26.3 / NeoForge 26.3:
 - Config: the "common" configs are NeoForge `LOCAL` configs now; file names are unchanged.
 
 Other changes:
+
+- The farming station no longer has an "Ender IO: Farming Station" experiment: the station was always available
+  anyway (the experiment never controlled it, also on 1.21.1), so the experiment and its data pack are gone. Worlds
+  that had it enabled load normally and keep their other experiments; the log mentions the missing data pack once.
+- Conduit bundles keep conduits from mods that are not installed instead of failing to load (see "Updating a 1.21.1
+  world").
 
 - Soul vial: capturing a mob no longer also triggers the mob's own interaction (trading, horse inventory).
 - JEI recipe transfer fills empty machine slots and tops up partly filled ones (it skipped empty slots before).

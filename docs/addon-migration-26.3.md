@@ -454,4 +454,9 @@ MODID)` keeps working.
 Not API, but if you copied its structure: `ConduitCommonModule#buildConduitConditions` is gone (conditions are passed
 to `BootstrapContext#register(key, value, conditions...)`), and `buildRecipes(RecipeOutput)` reads registries through
 `recipeOutput.lookup(...)`. The Mekanism and Refined Storage modules are not compiled for 26.3 (no 26.3 builds of
-those mods yet).
+those mods yet); see `docs/re-enabling-mekanism-rs-conduits.md`.
+
+Conduits of an addon that is not installed are no longer dropped from bundles (and no longer fail the bundle): they
+are kept as hidden conduits and come back when the addon registers them again
+(`ConduitBundleBlockEntity#getHiddenConduitCount`). Keep your conduit ids, connection config types and their codecs
+stable, or old hidden data cannot be read back.
