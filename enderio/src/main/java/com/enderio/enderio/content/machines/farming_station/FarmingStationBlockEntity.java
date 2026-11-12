@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.farming_station;
 
+import com.enderio.core.platform.Services;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
@@ -44,9 +46,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.common.SpecialPlantable;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -82,7 +82,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
     private ActionRange actionRange = DEFAULT_RANGE;
 
     @UseOnly(LogicalSide.SERVER)
-    private FakePlayer farmPlayer;
+    private ServerPlayer farmPlayer;
 
     public FarmingStationBlockEntity(BlockPos worldPosition, BlockState blockState) {
         super(EIOBlockEntities.FARMING_STATION.get(), worldPosition, blockState, true, CapacitorSupport.REQUIRED,
@@ -246,7 +246,7 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
             if (soil != null) {
                 ItemStack seeds = getSeedForPos(soil).getItemStack(this);
                 if (seeds.isEmpty()) {
-                    if (drop.getItem() instanceof BlockItem || drop.getItem() instanceof SpecialPlantable) {
+                    if (drop.getItem() instanceof BlockItem || Services.GAMEPLAY.isSpecialPlantable(drop.getItem())) {
                         // Collect potential seeds
                         getSeedForPos(soil).setStackInSlot(this, drop);
                         continue;
@@ -333,13 +333,13 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
 
     @UseOnly(LogicalSide.SERVER)
     @Override
-    public FakePlayer getPlayer() {
+    public ServerPlayer getPlayer() {
         if (!(level instanceof ServerLevel serverLevel)) {
             throw new IllegalStateException("Level is null");
         }
 
         if (farmPlayer == null) {
-            farmPlayer = new FakePlayer(serverLevel, new GameProfile(getMachineOwnerOrRandom(), "enderio:farm:" + worldPosition));
+            farmPlayer = Services.GAMEPLAY.createFakePlayer(serverLevel, new GameProfile(getMachineOwnerOrRandom(), "enderio:farm:" + worldPosition));
             farmPlayer.setPos(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         }
 

@@ -1,5 +1,7 @@
 package com.enderio.enderio.content.machines.obelisks.attractor;
 
+import com.enderio.core.platform.Services;
+import net.minecraft.server.level.ServerPlayer;
 import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.capacitor.CapacitorModifier;
@@ -33,7 +35,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -51,7 +52,7 @@ public class AttractorObeliskBlockEntity extends ObeliskBlockEntity<AttractorObe
 
     @UseOnly(LogicalSide.SERVER)
     @Nullable
-    private FakePlayer fakePlayer;
+    private ServerPlayer fakePlayer;
 
     public AttractorObeliskBlockEntity(BlockPos worldPosition, BlockState blockState) {
         super(EIOBlockEntities.ATTRACTOR_OBELISK.get(), worldPosition, blockState, false, CapacitorSupport.REQUIRED,
@@ -60,13 +61,13 @@ public class AttractorObeliskBlockEntity extends ObeliskBlockEntity<AttractorObe
     }
 
     @UseOnly(LogicalSide.SERVER)
-    private FakePlayer getFakePlayer() {
+    private ServerPlayer getFakePlayer() {
         if (!(level instanceof ServerLevel serverLevel)) {
             throw new IllegalStateException("Level is null");
         }
 
         if (fakePlayer == null) {
-            fakePlayer = new FakePlayer(serverLevel, new GameProfile(getMachineOwnerOrRandom(), "enderio:attractor:" + worldPosition));
+            fakePlayer = Services.GAMEPLAY.createFakePlayer(serverLevel, new GameProfile(getMachineOwnerOrRandom(), "enderio:attractor:" + worldPosition));
             fakePlayer.setPos(targetPos.x, targetPos.y, targetPos.z);
         }
 

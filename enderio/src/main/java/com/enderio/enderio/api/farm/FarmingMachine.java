@@ -1,5 +1,6 @@
 package com.enderio.enderio.api.farm;
 
+import net.minecraft.server.level.ServerPlayer;
 import com.enderio.core.annotations.UseOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ public interface FarmingMachine {
     ItemStack getShears();
 
     @UseOnly(LogicalSide.SERVER)
-    FakePlayer getPlayer();
+    ServerPlayer getPlayer();
 
     BlockPos getPosition();
 

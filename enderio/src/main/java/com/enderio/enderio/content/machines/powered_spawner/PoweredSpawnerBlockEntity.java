@@ -47,12 +47,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.common.extensions.IOwnedSpawner;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
-public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity implements IOwnedSpawner, SoulBindable {
+public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity implements SoulBindable {
     public static final SingleSlotAccess INPUT = new SingleSlotAccess();
     public static final SingleSlotAccess OUTPUT = new SingleSlotAccess();
 
@@ -220,11 +219,6 @@ public class PoweredSpawnerBlockEntity extends PoweredMachineBlockEntity impleme
         super.onLoad();
         taskHost.onLevelReady();
         mindKiller = level.getBlockState(worldPosition.above()).is(EIOTags.Blocks.MIND_KILLER);
-    }
-
-    @Override
-    public @Nullable Either<BlockEntity, Entity> getOwner() {
-        return Either.left(this);
     }
 
     // region Inventory

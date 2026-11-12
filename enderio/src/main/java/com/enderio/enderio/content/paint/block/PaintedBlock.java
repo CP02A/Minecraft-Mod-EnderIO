@@ -1,50 +1,30 @@
 package com.enderio.enderio.content.paint.block;
 
-import net.minecraft.world.level.BlockAndLightGetter;
 import com.enderio.enderio.content.paint.BlockPaintData;
 import com.enderio.enderio.content.paint.block.entity.PaintedBlockEntity;
 import com.enderio.enderio.init.EIODataComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.extensions.IBlockExtension;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public interface PaintedBlock extends IBlockExtension {
+/**
+ * A block that looks (and sounds, and feels) like the block it is painted with.
+ * <p>
+ * Friction, sound type, fluid overlay and face culling follow the paint through loader block hooks that take the
+ * position: NeoForge {@code IBlockExtension} overrides added by
+ * {@code platform.neoforge.mixin.PaintedBlockExtensionMixin}. Fabric has no such hooks; it needs Ender IO mixins
+ * (entity friction and step/place sounds query {@link #getPaintState}).
+ */
+public interface PaintedBlock {
 
     //sane default (definitely not air)
     Block DEFAULT_PAINT = Blocks.OAK_PLANKS;
-
-    @Override
-    default float getFriction(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return getPaintState(level, pos).getFriction(level, pos, entity);
-    }
-
-    @Override
-    default SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return getPaintState(level, pos).getSoundType(level, pos, entity);
-    }
-
-    @Override
-    default boolean shouldDisplayFluidOverlay(BlockState state, BlockAndLightGetter level, BlockPos pos, FluidState fluidState) {
-        return getPaintState(level, pos).shouldDisplayFluidOverlay(level, pos, fluidState);
-    }
-
-    @Override
-    default boolean supportsExternalFaceHiding(BlockState state) {
-        return true;
-    }
 
     default BlockState getPaintState(BlockGetter level, BlockPos pos) {
         return getPaint(level, pos).defaultBlockState();

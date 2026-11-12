@@ -16,6 +16,10 @@ featureFlags="META-INF/feature_flags.json"
 [[mixins]]
 config="enderio.mixins.json"
 
+# NeoForge-only mixins (platform.neoforge); they move to the NeoForge project in phase 4.
+[[mixins]]
+config="enderio.neoforge.mixins.json"
+
 [[dependencies.enderio]]
 modId="minecraft"
 type="required"

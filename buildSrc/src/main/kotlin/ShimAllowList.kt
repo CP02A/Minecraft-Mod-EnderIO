@@ -18,6 +18,8 @@ object ShimAllowList {
         "net.neoforged.neoforge.registries.DeferredItem",
         "net.neoforged.neoforge.registries.DeferredBlock",
         "net.neoforged.neoforge.fluids.FluidStack",
+        // Value type (fluid holder, amount, component patch) used as a recipe output.
+        "net.neoforged.neoforge.fluids.FluidStackTemplate",
         "net.neoforged.neoforge.fluids.SimpleFluidContent",
         "net.neoforged.neoforge.fluids.crafting",
         "net.neoforged.neoforge.common.Tags",
