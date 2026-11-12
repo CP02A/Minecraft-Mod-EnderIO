@@ -88,7 +88,8 @@ abstract class GenerateSharedGametestBridgesTask : DefaultTask() {
     }
 
     companion object {
-        private val METHOD = Regex("public\\s+static\\s+void\\s+(\\w+)\\(\\s*(?:final\\s+)?\\w+\\s+\\w+\\s*\\)")
+        private val STRING = Regex("\"(?:\\\\.|[^\"\\\\\\n])*\"")
+        private val METHOD =Regex("public\\s+static\\s+void\\s+(\\w+)\\(\\s*(?:final\\s+)?\\w+\\s+\\w+\\s*\\)")
 
         fun structurePath(simpleName: String, method: String) =
             "shared/" + "$simpleName/$method".replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").lowercase()
@@ -106,7 +107,9 @@ abstract class GenerateSharedGametestBridgesTask : DefaultTask() {
                 for (match in METHOD.findAll(text)) {
                     // The annotations between the previous member and this method.
                     val header = text.substring(previousEnd, match.range.first)
-                    val annotations = header.substring(maxOf(header.lastIndexOf(';'), header.lastIndexOf('}')) + 1)
+                    // Ignore ';' and '}' inside string literals (e.g. a @TestHolder description), same length.
+                    val code = STRING.replace(header) { "\"" + "x".repeat(it.value.length - 2) + "\"" }
+                    val annotations = header.substring(maxOf(code.lastIndexOf(';'), code.lastIndexOf('}')) + 1)
                     previousEnd = match.range.last
                     val gameTest = Regex("@GameTest\\b(\\(([^)]*)\\))?").find(annotations) ?: continue
                     val args = gameTest.groupValues[2]

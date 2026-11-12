@@ -428,7 +428,7 @@ val sharedGametestRewrites = listOf(
     "net.neoforged.testframework." to "com.enderio.enderio.fabric.gametest.testframework.",
     // ConduitBreakTests: a fake player that aims at one conduit; Fabric API's FakePlayer has the same constructor.
     "net.neoforged.neoforge.common.util.FakePlayer" to "net.fabricmc.fabric.api.entity.FakePlayer",
-    // ConduitBreakTests: NeoForge's IBlockStateExtension#onDestroyedByPlayer -> the Fabric glue's dispatch.
+    // ConduitBreakTests, HiddenConduitTests: NeoForge's IBlockStateExtension#onDestroyedByPlayer -> the Fabric glue's dispatch.
     "state.onDestroyedByPlayer(helper.getLevel(), " to
         "com.enderio.enderio.platform.fabric.FabricExtensions.destroyedByPlayer(state, helper.getLevel(), ",
 )
