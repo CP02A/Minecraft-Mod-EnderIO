@@ -12,7 +12,7 @@
 | buildSrc tests | `buildSrc/src/test` | `./gradlew -p buildSrc test` | nothing |
 | Fabric server game tests | `endercore-fabric/src/gametest` | `./gradlew :endercore-fabric:runGametest` | nothing (headless) |
 | Fabric client game tests | `endercore-fabric/src/clientGametest` | `./gradlew :endercore-fabric:runClientGametest` | a GPU / display |
-| Fabric screenshot scenarios (shared scenarios, Fabric driver) | `enderio-fabric/src/clientGametest` + `enderio/src/screenshotTest` | `./gradlew :enderio-fabric:runClientGametest` (screenshots in `enderio-fabric/runs/clientGametest/screenshots/enderio`) | a GPU / display |
+| Fabric screenshot scenarios (shared scenarios, Fabric driver) | `enderio-fabric/src/clientGametest` + `enderio/src/screenshotTest` | `./gradlew :enderio-fabric:runClientGametest` (screenshots in `enderio-fabric/runs/clientGametest/screenshots/enderio`, references in `enderio-fabric/src/clientGametest/references`); `-PwithIntegrations -PscreenshotTests=jei,integrations` for JEI/Jade/Trinkets; `-PwithSodium` | a GPU / display |
 | Fabric client unit tests (client mixins applied, model logic) | `enderio-fabric/src/test` | `./gradlew :enderio-fabric:test` | nothing (headless) |
 
 `./gradlew check` runs the unit tests, the screenshot check unit tests, the jar package check and the client source
@@ -270,11 +270,23 @@ screenshots). The Fabric side then needs only a small adapter:
 
 The scenarios, `Scene`, `Shots`, the checks and `ScreenshotTestRunner` stay shared; only `neoforge/` is loader specific.
 
-Implemented (not run yet) in `enderio-fabric/src/clientGametest`: `FabricClientTestDriver` and
-`EnderIOScreenshotClientGameTest` (own scenario list without JEI, default subset
-`machines,conduits,decoration,power,items,guis,world,world_in_gui`, `-PscreenshotTests=` to change it,
-`all` for every non-JEI scenario). It writes the shared reports but has no Fabric reference images yet. See
-`docs/fabric-port-plan.md` section 12.1.
+Implemented and run (first run 2026-11-12, `docs/fabric-port-plan.md` section 12.5) in
+`enderio-fabric/src/clientGametest`: `FabricClientTestDriver` and `EnderIOScreenshotClientGameTest`.
+
+- World and player as in NeoForge's run: vanilla's test world dimensions, seed 1146, player `Dev`.
+- Scenarios: default subset `machines,conduits,decoration,power,items,guis,world,world_in_gui`; `-PscreenshotTests=`
+  to change it; `all` for every scenario. The list is the shared scenarios plus the Fabric-only `fabric_models`
+  (Ender IO buckets and NeoForge composite models), and with `-PwithIntegrations` also `jei` (the shared JEI scenario
+  with a Fabric copy of the test JEI plugin) and `integrations` (Jade tooltip on a facade, Trinkets charm slots).
+  Run `jei,integrations` on their own: with the integration mods loaded, JEI's buttons and Jade's HUD change the other
+  shots.
+- References: Fabric's own, `enderio-fabric/src/clientGametest/references` (same checks and 2 % tolerance as on
+  NeoForge); `-PupdateScreenshotReferences` rewrites them. They were checked against NeoForge's references when made
+  (all within 2 %); NeoForge's GUI shots differ by JEI's buttons, since NeoForge's run always loads JEI.
+- `-PwithSodium` adds Sodium (client renderer compat check); it shades next to light-blocking glass differently, so
+  two decoration shots exceed the tolerance under Sodium.
+- Output: `enderio-fabric/runs/clientGametest/screenshots/enderio/` (`report.txt`, `result.txt`, `junit.xml`,
+  `diff/`).
 
 ## CI
 

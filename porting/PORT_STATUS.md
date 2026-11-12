@@ -16,6 +16,21 @@ Fabric: Loader 0.20.1, Fabric API 0.166.2+26.3, Loom 1.19.4 (Java 25 Gradle daem
 
 ## Current state (as of the decoupling pass 3 merge and shimReport 0, 2026-11-12)
 
+**First Fabric client runs** (plan section 12.5, branch `worktree-agent-a4055135f30d7c08d`, on `port/26.3`
+368748818): `:endercore-fabric:runClientGametest` passes (gold model-data block, HUD layer, tinted fluid);
+`:enderio-fabric:runClientGametest -PscreenshotTests=all` passes with 79 screenshots, each within 2 % of NeoForge's
+reference where one exists; `-PwithIntegrations -PscreenshotTests=jei,integrations` passes (JEI: 10 categories with
+the server's counts, transfers, click areas, ghost handlers; JEI shots within 0.6 % of NeoForge's; Jade on a facade
+shows the facade block; Trinkets shows both charm slots); `-PwithSodium` passes (Sodium only shades next to
+light-blocking glass differently); `runClient -PendercoreStopAfterStart` clean. Fixed: range particle render type name
+(client crash), NeoForge composite block models and fluid container item models on Fabric (endercore-fabric
+`FabricCompositeModel`/`FabricFluidContainerItemModel` + `ModelDiscoveryMixin`; buildSrc `NeoForgeAssetTranslator`),
+filter menus opened through `Services.MENUS` (no filter screen opened on Fabric), water tint, the Jade soul-bound
+provider split (client crash with Jade; **also on NeoForge**), the Trinkets charm slot name, and the client test
+harness (NeoForge's test world and player name, JEI scenario on Fabric, Fabric-only `fabric_models` and
+`integrations` scenarios, a magenta false positive of the missing-texture check). Fabric has its own screenshot
+references (`enderio-fabric/src/clientGametest/references`, 95 images).
+
 **Merged tip verified and compat launch tests** (plan section 12.4, server side, no client launched): after merging
 the review follow-ups and the Fabric client pass (`7ad01ca1b`): `./gradlew build` green, `:enderio:runGameTestServer`
 92/92, `:endercore-fabric:runGametest` 27/27, `:enderio-fabric:runGametest` 17/17 (incl. the lookup invalidation

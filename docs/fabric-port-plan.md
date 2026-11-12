@@ -841,7 +841,7 @@ sources with the hybrid approach of section 1.
 | Dedicated server launch | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart` | 48 mods incl. endercore, FCAP, TR Energy; `Done (1.822s)!`, then the dev hook stops it; no ERROR lines |
 | Server game tests | `./gradlew :endercore-fabric:runGametest` | 22/22 pass: 9 transfer bridge, 4 fluid (`FluidGameTests`), 2 platform service, 5 data map/registry/gameplay (`DataMapRegistryGameTests`), 2 custom ingredient (`IngredientGameTests`, section 10.3) (report: `endercore-fabric/build/gametest/report.xml`) |
 | Unit tests (fabric-loader-junit) | `./gradlew :endercore-fabric:test` (part of `build`) | 52/52: fluid ingredient codecs against the shared fixtures and all fluid ingredients in Ender IO's datagen output, `Tags` vs Fabric convention tags |
-| Client game test | `./gradlew :endercore-fabric:runClientGametest` | written and compiling, **not run yet** (needs the GPU): renders the test block, the fluid and a level-aware model-data block, then the HUD with a test layer; screenshots checked with `enderio/src/screenshotCheck` (section 11.1) |
+| Client game test | `./gradlew :endercore-fabric:runClientGametest` | **passes** (first run in section 12.5): renders the test block, the fluid and a level-aware model-data block, then the HUD with a test layer; screenshots checked with `enderio/src/screenshotCheck` (section 11.1) |
 | Client launch smoke test | `./gradlew :endercore-fabric:runClient -PendercoreStopAfterStart` | starts (OpenGL), loads the client mixin targets, quits; no errors |
 | NeoForge unaffected | `./gradlew :endercore:check :enderio:compileJava`, `./gradlew -p buildSrc test`, `:enderio:runGameTestServer` | green (72 endercore tests, 14 buildSrc tests, 79/79 enderio game tests) |
 
@@ -907,7 +907,7 @@ bridges (section 10.3); `BlockCapability`, `BlockCapabilityCache`, `ICapabilityP
 | `GAMEPLAY` | full | `FakePlayer.get(level, profile)` (cached per profile), `isSpecialPlantable` false, `finalizeSpawnerSpawn` calls `mob.finalizeSpawn` when asked and never cancels; `onFluidPlaceBlock` returns the state, `isIgnitedByLava` is vanilla's, `withQueriedStack` adds nothing |
 | `REGISTRIES` | full | `FabricRegistryBuilder.create(key)` (+ `RegistryAttribute.SYNCED` when `sync`), `buildAndRegister()` |
 | `INGREDIENTS` | full | `FabricPlatformIngredients`: `CustomIngredientSerializer` per type, `CustomIngredient` adapter; `IngredientCodecMixin` reads/writes Ender IO's types in NeoForge's `"neoforge:ingredient_type"` format |
-| `ClientServices.CLIENT` | full (every method, section 11.1); client game test written, not run yet | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter` (level-aware models wrapped for `emitQuads`), `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback`, and the rest listed in 11.1 |
+| `ClientServices.CLIENT` | full (every method, section 11.1); client game tests pass (section 12.5) | renderer registries, `KeyMappingHelper`, `MenuScreens`, `CustomUnbakedBlockStateModel` via a `BlockStateModelAdapter` (level-aware models wrapped for `emitQuads`), `ItemModels`/`SpecialModelRenderers` id mappers, `FluidRenderingRegistry`, `ExtractItemDecorationsCallback`, and the rest listed in 11.1 |
 
 Registrations made during mod construction for objects that are not registered yet (block entity types, items, fluids,
 menu types) wait for the registry entry (`FabricRegistration`, via `RegistryEntryAddedCallback`); unresolved ones are
@@ -958,10 +958,10 @@ Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour
 2. ~~Remove the remaining deprecated client bridges and the compile stubs.~~ Done (section 10.4).
 3. Add the rule 7 `fabric.mod.json` unit test and the rule 3 `RegistryNamespaceTest`.
 4. Optional: move to Loom 1.20 together with a Gradle 9.9 upgrade.
-5. Run the client game test (`./gradlew :endercore-fabric:runClientGametest`, GPU) and look at
+5. ~~Run the client game test (`./gradlew :endercore-fabric:runClientGametest`, GPU) and look at
    `endercore-fabric/runs/clientGametest/screenshots/endercore_fabric_world.png` and `endercore_fabric_hud.png`;
-   also `runClient -PendercoreStopAfterStart`. Then port Ender IO's screenshot scenarios onto this harness (phase 9).
-   What the run must confirm is listed at the end of 11.1.
+   also `runClient -PendercoreStopAfterStart`. Then port Ender IO's screenshot scenarios onto this harness (phase 9).~~
+   Done (section 12.5).
 6. ~~enderio: migrate `FireWaterFluid` to a `FluidBehaviour`, `EIOFluids.register` to `registers()`, datagen to
    `descriptionId()`, then delete the deprecated fluid bridges and their stubs.~~ Done (section 10.3). The service
    methods added by all three enderio decoupling passes are implemented on Fabric.
@@ -1014,7 +1014,7 @@ Shared changes (NeoForge behaviour unchanged):
     `renderSlotContents` draw the overlay exactly as before.
   - Fabric: called after the item decorations in `extractSlot`.
 
-The pending client run (`runClientGametest`, then `runClient -PendercoreStopAfterStart`) must confirm:
+The client run (`runClientGametest`, then `runClient -PendercoreStopAfterStart`; done in section 12.5, all confirmed) must confirm:
 
 1. The model data block (`endercore_gametest:model_data_block`, blockstate with NeoForge's `"type"`) shows the gold
    block. This confirms the type-key rename, the adapter wrapping, `emitQuads` with the level and the render data
@@ -1171,7 +1171,7 @@ Game tests (`IntegrationGameTests`), two runs:
   classpath (`localRuntime`, dev runs only); the CC, Trinkets and Jade checks above. Mod-specific test code is in
   separate classes (`ComputerCraftTestSupport`, `TrinketsTestSupport`) so the first run never loads it.
 
-What a client run (`runClient -PwithIntegrations`, after the client merge) must confirm:
+What a client run (`runClient -PwithIntegrations`, after the client merge) must confirm (JEI, Jade and Trinkets: done in section 12.5):
 
 - JEI: the ten Ender IO categories with the server's recipe counts (as the NeoForge `jei` screenshot scenario);
   fluid gauges and amounts in the tank, VAT, soul engine and weather obelisk categories (droplet conversion: 1000 mB
@@ -1190,9 +1190,9 @@ What a client run (`runClient -PwithIntegrations`, after the client merge) must 
 
 1. ~~Wire or accept the server-side gaps; turn the source patches into platform methods~~: done (section 12.2).
 2. ~~Port the shared game tests~~: they run on Fabric from the same sources (section 12.2).
-3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); the first client run is pending.
+3. ~~Client (phase 9)~~: compiled, glued and headless-tested (section 12.1); first client runs in section 12.5.
 4. Datagen writes `fabric:load_conditions` (after that, `translateSharedData` only checks).
-5. Integrations (phase 10): built and server-tested (see "Integrations" above); JEI and Jade need the client run.
+5. Integrations (phase 10): built and server-tested (see "Integrations" above); JEI, Jade and Trinkets checked on the client in section 12.5.
    The compat launch with FCAP and Create Fly (rule 8) is done, server side (section 12.4).
 6. Server-side leftovers: ~~`/spreadplayers` and shulker teleports~~ (section 12.3); ~~dedicated-server smoke run of
    `enderio-fabric`~~ (section 12.4).
@@ -1210,7 +1210,7 @@ headlessly; the client game test is written, not run.
 | Client mixins and model logic (Fabric Loader as a client) | `./gradlew :enderio-fabric:test` | 14/14: `EnderIOClientMixinTests` 6, `ClientModelLogicTests` 8 |
 | Build, isolation checks, `checkClientSources` | `./gradlew build --max-workers=2` | green; unit tests enderio 782, endercore 73, endercore-fabric 77, enderio-fabric 14; `checkJarPackages` 1141 classes in `com.enderio.enderio` (was 941); `checkInjectedInterfaces` 0 problems; 38 files with a dropped `@Override` (was 37) |
 | Server game tests | `:enderio-fabric:runGametest`, `:enderio:runGameTestServer` | 16/16, 86/86 (NeoForge unaffected) |
-| First client run | `./gradlew :enderio-fabric:runClientGametest` | **written, not run** |
+| First client run | `./gradlew :enderio-fabric:runClientGametest` | written here, **run in section 12.5** (passes, 79 screenshots) |
 
 How the client compiles with almost no patches: NeoForge client API *calls* in shared client code (no import, so
 `shimReport` did not count them) now go through new `PlatformClient` methods (NeoForge: the old call, unchanged
@@ -1292,7 +1292,7 @@ First client run (`runClientGametest`, the task name `.github/workflows/verify.y
   `-PscreenshotTests=...` (`all` for the 16 non-JEI scenarios).
 - Output: `enderio-fabric/runs/clientGametest/screenshots/enderio/` (CI uploads `runs/clientGametest/screenshots/`).
 
-What the first run must confirm, beyond section 11.1's list:
+What the first run must confirm, beyond section 11.1's list (confirmed in section 12.5):
 
 - conduit bundles with model data: connections, cores, IO overlays, facades, the hidden facade colour;
 - painted blocks and slabs, machine IO overlays;
@@ -1526,3 +1526,83 @@ loaded by the compat game tests or not at all), and nothing client-side is cover
 
 CI: the `fabric-gametests` job runs `:enderio-fabric:runCompatServer` after the game tests (writes `eula.txt`
 first) and uploads the report and log (`compat-launch-fabric`). The NeoForge compat run is not on CI yet.
+
+### 12.5 First Fabric client runs (2026-11-12): screenshots, integrations, Sodium
+
+Result: **the Fabric client was run for the first time** (endercore-fabric and enderio-fabric client game tests,
+`runClient`, JEI/Jade/Trinkets, Sodium). Ender IO on Fabric now looks like NeoForge in every shared screenshot (all
+within the 2 % reference tolerance against NeoForge's images); nine bugs were found and fixed on the way.
+
+| Run | Result |
+| --- | --- |
+| `:endercore-fabric:runClientGametest` | passes: gold block from model data (level-aware model, `"type"` → `"fabric:type"` rename, render data), tinted test fluid, machine; the HUD shot shows the green layer square. The test's camera fell two blocks before the shot (fixed: barrier) |
+| `:enderio-fabric:runClientGametest -PscreenshotTests=all` | 79 screenshots, passes (the 16 shared non-JEI scenarios + `fabric_models`); against NeoForge's references all 29 that have one differ by at most 1.94 % (threshold 2 %) |
+| same with `-PwithIntegrations -PscreenshotTests=jei,integrations` | passes: JEI's 10 categories with the server's counts (alloy smelting 120, enchanter 108, fire crafting 2, SAG 71, slicing 5, soul binding 22, soul engine 6, tank 21, VAT 10, weather 3), transfers into alloy smelter, VAT (+max), weather obelisk and fluid tank, the four recipe click areas, 2 ghost ingredient handlers; the 12 JEI shots differ from NeoForge's by at most 0.6 % |
+| same with `-PwithSodium` (Sodium mc26.3-0.9.3-beta.5) | passes (after one retry: a load timeout while another client was running); all models render; only `decoration_glass` (3.9 %) and `decoration` (2.9 %) differ from NeoForge: Sodium's smooth lighting shades the floor next to Ender IO's light-blocking glass darker (Indigo: 0.27 %) |
+| `:enderio-fabric:runClient -PendercoreStopAfterStart` | starts and quits; no mixin, model or texture warnings (only FCAP's "recommends modmenu") |
+
+#### Bugs found and fixed
+
+| Bug | Fix |
+| --- | --- |
+| Client crash at startup: `ParticleGroupRegistry` parses `ParticleRenderType#name` as an identifier (`ENDERIO_RANGE`) | shared: name `enderio:range` (NeoForge uses it as a label) |
+| Enchanter and powered spawner invisible: their block models use NeoForge's `"loader": "neoforge:composite"` | endercore-fabric `FabricCompositeModel` (`endercore:composite`, Fabric `UnbakedModelDeserializer`; children by id or inline with NeoForge's root `"transform"`, `NeoForgeTransforms`) + `ModelDiscoveryMixin` (marks children as roots; vanilla only discovers parent chains) |
+| The 11 Ender IO buckets failed to parse (`neoforge:fluid_container`, missing model) | endercore-fabric `FabricFluidContainerItemModel` (`endercore:fluid_container`: NeoForge's layers, mask quads built as NeoForge does; mask texture derived from vanilla's buckets). Differences: the fluid always comes from the model JSON (Ender IO only uses buckets), emissive fluids use vanilla light emission instead of NeoForge's unlit render types |
+| (both) NeoForge asset keys in the Fabric jar | buildSrc `NeoForgeAssetTranslator` (in `TranslateNeoForgeDataTask`, unit tested): `loader: neoforge:composite` → `fabric:type: endercore:composite`, `neoforge:fluid_container` → `endercore:fluid_container`, the mask texture id; anything else `neoforge:` fails the build. enderio-fabric routes `src/main/resources/assets` through `translateSharedAssets`; `checkJarResources` rejects `"neoforge:` in assets |
+| No filter screen opened (sneak + use, and from a conduit's filter slot): `Extended menu ... must be opened with an ExtendedMenuProvider` | shared: `AbstractFilterItem`/`RedstoneFilterItem` open through `Services.MENUS.openMenu` (no extra data); the redstone filters call their menu factory instead of `MenuType#create(int, Inventory)` (Fabric's extended types throw there). NeoForge unchanged |
+| Water in tanks, tank items and gauges untinted (white) | endercore-fabric `fluidTint`: water → `0xFF3F76E4`, NeoForge's water tint without a level (vanilla's water tint source returns white there) |
+| Client crash with Jade: `Data providers cannot implement IComponentProvider since Minecraft 1.21.6` | shared: `SoulBoundComponentProvider.Data` is the server part (same uid). **Also a NeoForge bug** (same Jade check; no NeoForge client run loads Jade) |
+| Trinkets charm slot tooltip showed `trinkets.slot.legs.charm` | `assets/enderio_fabric/lang/en_us.json` ("Charm") |
+| endercore client game test: the player fell, so the fluid check scanned the wrong region; `tr_buffer` had no blockstate | test fixes |
+
+Test-only fixes in shared code (NeoForge harness behaviour unchanged): `Shots.openHeldItemScreen` stops sneaking
+even when `use` throws (one failing scenario no longer breaks the next one's screens); `MissingTextureDetector`
+requires green near zero (the big item filters' own `#FF26FF` texture was reported as a missing texture; a real
+missing texture, shaded or mip-mapped, has none).
+
+#### Harness changes (`enderio-fabric/src/clientGametest`)
+
+- The world is NeoForge's test world: vanilla's flat-all-dimensions dimensions (`WorldPresets.createTestWorldDimensions`)
+  and seed 1146, set through `TestWorldBuilder#adjustSettings` (Fabric's default plains superflat changed the horizon
+  and the grass tint in every world shot).
+- The player is `Dev`, as in NeoForge's run (Loom picks a random `PlayerNNN`; the default skin depends on it).
+- `jei` runs on Fabric when JEI is loaded (`-PwithIntegrations`): the shared `JeiDriver`/`JeiScenario` with a Fabric
+  copy of the test plugin (`jei_mod_plugin` entrypoint).
+- Fabric-only scenarios: `fabric_models` (all buckets next to vanilla's, the composite blocks in the inventory and
+  placed) and `integrations` (with Jade/Trinkets loaded: `fabric_jade_facade`, `fabric_jade_conduit`,
+  `fabric_trinkets_inventory`, `fabric_trinkets_charm_hover`; checks the charm slot count through Trinkets' API).
+- `-PwithSodium` adds Sodium to the dev client runs; `runClient -PendercoreStopAfterStart` now quits once started.
+
+#### Integrations on the client
+
+- JEI: see the table. Fluid amounts: the gauges in the tank, VAT and soul engine categories match NeoForge's pixel
+  for pixel, i.e. `FabricJeiFluids` converts mB to droplets (1000 mB = one bucket = 81000 droplets). The order of
+  recipes on some pages differs (fire crafting, VAT: recipe map order); the fire crafting 3D scene renders.
+- Jade: a facade-covered bundle shows the facade's block ("Stone Bricks", Minecraft) and no conduit widgets; a bare
+  bundle shows "Conduit Bundle" (Ender IO).
+- Trinkets Updated: hovering the leggings slot shows the `legs` group; hovering its charm slot shows both `legs/charm`
+  slots (electromagnet and travel staff in them). The CC: Tweaked client side was not checked (the server side is
+  covered by its game test).
+
+#### Screenshot references: Fabric has its own
+
+Decision: **`enderio-fabric/src/clientGametest/references`**, compared with the shared verifier's 2 % tolerance and
+rewritten with `-PupdateScreenshotReferences` (as on NeoForge), instead of comparing against NeoForge's references.
+
+- NeoForge's screenshot run always loads JEI, so every NeoForge GUI shot has JEI's corner buttons (about 1.1 % of the
+  image); Fabric's default run has no JEI.
+- Fabric has shots NeoForge has no references for yet (the six scenarios written without a client run, the
+  Fabric-only scenarios), and the JEI and integration shots only exist in the `-PwithIntegrations` run.
+- Cross-loader parity was checked when the references were made: every Fabric image with a NeoForge counterpart
+  differs from it by less than 2 % (largest: `decoration` 1.94 %, the glass row; GUIs about 1.1 %, JEI's buttons).
+  To repeat the check, compare the two reference folders (both 854x480).
+- Sodium is not part of the references (it shades differently next to light-blocking glass).
+
+#### What still differs from NeoForge
+
+- Fluid container models do not read a filled container's contents (only the JSON's fluid; Ender IO only uses
+  buckets).
+- The order of recipes on some JEI pages.
+- Under Sodium: ambient occlusion next to Ender IO's light-blocking glass.
+- Unchanged from 12.1: the capacitor bank display is culled with its block (`getRenderBoundingBox`), no neighbour face
+  hiding by facades and painted blocks, level-dependent quads of non-Ender IO models inside facades and block scenes.
