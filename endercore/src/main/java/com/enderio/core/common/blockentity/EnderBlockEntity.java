@@ -343,9 +343,13 @@ public class EnderBlockEntity extends BlockEntity {
     // reference NeoForge (checkSharedSources). On other loaders the key is simply absent.
     private static final String NEOFORGE_ATTACHMENTS_KEY = "neoforge:attachments";
 
-    // Keys at the root of a block entity tag that belong to vanilla/NeoForge, not to us.
-    private static final Set<String> VANILLA_ROOT_KEYS = Set.of("id", "x", "y", "z", "components",
-        NEOFORGE_ATTACHMENTS_KEY);
+    // Fabric API's AttachmentTarget.NBT_ATTACHMENT_KEY, spelled out for the same reason.
+    private static final String FABRIC_ATTACHMENTS_KEY = "fabric:attachments";
+
+    // Keys at the root of a block entity tag that belong to vanilla or the loader, not to us: other mods' attachments
+    // must not be rewritten by our nested item stack fixer.
+    static final Set<String> VANILLA_ROOT_KEYS = Set.of("id", "x", "y", "z", "components",
+        NEOFORGE_ATTACHMENTS_KEY, FABRIC_ATTACHMENTS_KEY);
 
     /**
      * NeoForge 26.x reads every attachment as a child compound. 1.21.1 could save an attachment as a bare value (Ender
