@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="enderio_modded_conduits_tests"
+displayName="Ender IO - Modded Conduits: Tests"

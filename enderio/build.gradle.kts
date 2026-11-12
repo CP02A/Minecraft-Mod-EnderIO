@@ -135,11 +135,13 @@ dependencies {
 
     // TODO(26.3): Third-party integrations are disabled until they publish 26.3 builds.
     //  Their source lives under com.enderio.enderio.compat and is excluded from compilation below.
-    // TODO(26.3): Bundle enderio-modded-conduits again after an in-game test with AE2 26.3 (alpha). Bundling also puts
-    //  AE2 on enderio's run/gametest classpath (it is runtimeOnly in the addon).
-    // // Include built-in "addons"
-    // jarJar(project(":enderio-modded-conduits"))
-    // localRuntime(project(":enderio-modded-conduits"))
+    // Include built-in "addons". The addon only registers its AE2 conduits when AE2 is installed.
+    // Non-transitive: keeps the addon's runtime-only AE2 (alpha) and GuideME off Ender IO's own runs, so they run the
+    // addon without AE2. The addon's game test run (`:enderio-modded-conduits:runGameTestServer`) loads AE2.
+    jarJar(project(":enderio-modded-conduits"))
+    localRuntime(project(":enderio-modded-conduits")) {
+        isTransitive = false
+    }
 
     // // Almost Unified
     // compileOnly(variantOf(libs.almostUnified) {
@@ -214,6 +216,17 @@ dependencies {
     val gametestImplementation by configurations.getting
     gametestImplementation(libs.neoforgeTestFramework) {
         isTransitive = false
+    }
+
+    // The game test run loads the bundled addon too, without AE2 by default (the addon must not break Ender IO when
+    // AE2 is missing). `-PgametestWithAe2` adds AE2 and GuideME to check the same tests with AE2 installed.
+    val gametestRuntimeOnly by configurations.getting
+    gametestRuntimeOnly(project(":enderio-modded-conduits")) {
+        isTransitive = false
+    }
+    if (project.hasProperty("gametestWithAe2")) {
+        gametestRuntimeOnly(libs.ae2)
+        gametestRuntimeOnly(libs.guideme)
     }
 
     // Also allow running gametests in client+server but don't declare as a dependency

@@ -133,7 +133,7 @@ neoForge {
     }
 
     addModdingDependenciesTo(sourceSets.getByName("datagen"))
-//    addModdingDependenciesTo(sourceSets.getByName("gametest"))
+    addModdingDependenciesTo(sourceSets.getByName("gametest"))
 
     mods {
         create("enderio_modded_conduits") {
@@ -141,9 +141,9 @@ neoForge {
             sourceSet(sourceSets.getByName("main"))
         }
 
-//        create("enderio_modded_conduits_tests") {
-//            sourceSet(sourceSets.getByName("gametest"))
-//        }
+        create("enderio_modded_conduits_tests") {
+            sourceSet(sourceSets.getByName("gametest"))
+        }
     }
 
     runs {
@@ -168,18 +168,21 @@ neoForge {
             loadedMods.set(listOf(mods.getByName("enderio_modded_conduits")))
         }
 
-        // TODO: When we add gametests for modded conduits...
-//        create("gameTestServer") {
-//            type = "gameTestServer"
-//
-//            sourceSet = sourceSets.getByName("gametest")
-//            loadedMods.set(listOf(mods.getByName("enderio_modded_conduits"), mods.getByName("enderio_modded_conduits_tests")))
-//        }
+        // Game tests with AE2 (and GuideME, which AE2 needs) loaded: `./gradlew :enderio-modded-conduits:runGameTestServer`.
+        // Ender IO and EnderCore come from the classpath, as in clientData.
+        create("gameTestServer") {
+            type = "gameTestServer"
+
+            sourceSet = sourceSets.getByName("gametest")
+            loadedMods.set(listOf(mods.getByName("enderio_modded_conduits"), mods.getByName("enderio_modded_conduits_tests")))
+            systemProperty("enderio.gametest.junit_dir", layout.buildDirectory.dir("test-results/gameTestServer").get().asFile.absolutePath)
+        }
     }
 
     unitTest {
         enable()
         testedMod = mods["enderio_modded_conduits"]
+        loadedMods = listOf(mods["enderio_modded_conduits"])
     }
 }
 
