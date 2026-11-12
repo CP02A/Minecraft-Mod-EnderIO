@@ -3,7 +3,7 @@ package com.enderio.enderio.init;
 import com.enderio.core.common.registries.FluidDeferredHolders;
 import com.enderio.core.common.registries.FluidDeferredRegister;
 import com.enderio.enderio.EnderIO;
-import com.enderio.enderio.content.misc_blocks.FireWaterFluid;
+import com.enderio.enderio.content.misc_blocks.FireWaterBehaviour;
 import java.util.function.Consumer;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -47,7 +47,7 @@ public class EIOFluids {
 
     public static final FluidDeferredHolders FIRE_WATER = FLUIDS
         .builder("fire_water")
-        .customFluid(FireWaterFluid.Source::new, FireWaterFluid.Flowing::new)
+        .behaviour(FireWaterBehaviour.INSTANCE)
         .fluidProperties(p -> p.lightLevel(5).density(900).viscosity(1000).temperature(2000))
         .blockProperties(p -> p.lightLevel((state) -> 5))
         .defaultBucket()

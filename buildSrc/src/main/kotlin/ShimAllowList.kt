@@ -46,11 +46,8 @@ object ShimAllowList {
     val FABRIC_COMPILE_STUBS = listOf(
         // EnergyBarDecorator/FluidBarDecorator still implement it; Fabric registers them as ItemDecorators.
         "net.neoforged.neoforge.client.IItemDecorator",
-        // FluidDeferredRegister#register(IEventBus), Builder#customFluid, FluidDeferredHolders#type(),
-        // FluidModelRegistration.register(RegisterFluidModelsEvent, ...): deprecated fluid bridges (plan phase 3c).
-        "net.neoforged.bus.api.IEventBus",
-        "net.neoforged.neoforge.fluids.BaseFlowingFluid",
-        "net.neoforged.neoforge.fluids.FluidType",
+        // FluidModelRegistration.register(RegisterFluidModelsEvent, ...): deprecated client fluid bridge, still used
+        // by enderio's EnderIOClient (client rewrite in progress).
         "net.neoforged.neoforge.client.event.RegisterFluidModelsEvent",
     )
 
