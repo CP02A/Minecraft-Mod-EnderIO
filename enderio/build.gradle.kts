@@ -397,12 +397,11 @@ tasks.named<CheckJarPackagesTask>("checkJarPackages") {
     allowedPackages.set(listOf("com.enderio.enderio"))
 }
 
-// region Shared sources guard (docs/fabric-port-plan.md, section 10.2)
+// region Shared sources guard (docs/fabric-port-plan.md, section 10.3)
 
 // Like endercore's checkSharedSources: fails on NeoForge references in src/main/java (outside the NeoForge-only
 // com.enderio.enderio.platform.neoforge) that the Fabric shim does not cover, and on shared code importing a NeoForge
-// platform package, unless the reference is in shared-sources-baseline.txt. The baseline holds the client packages
-// (client rewrite in progress) and the model data / client API event references that go with it. Fixed references
+// platform package, unless the reference is in shared-sources-baseline.txt (should stay empty). Fixed references
 // only produce a "stale baseline entries" warning; remove them from the file.
 val sharedSourcesBaseline = layout.projectDirectory.file("shared-sources-baseline.txt")
 

@@ -165,7 +165,7 @@ Adding an entry needs a reason: it must be a value type or a thin facade with no
 
 | Rule | Enforcement | Status |
 | --- | --- | --- |
-| 1. Mod-specific shim package | `RewriteShimImportsTask` (buildSrc) rewrites `net.neoforged.X` to `com.enderio.core.shim.neoforged.X` for allow-listed names only and fails on everything else. `checkJarPackages` on the Fabric jars fails on any class in `net.neoforged.*`. | **In use** by `endercore-fabric` (section 11); 4 compile stubs for deprecated bridges listed separately (`ShimAllowList.FABRIC_COMPILE_STUBS`). |
+| 1. Mod-specific shim package | `RewriteShimImportsTask` (buildSrc) rewrites `net.neoforged.X` to `com.enderio.core.shim.neoforged.X` for allow-listed names only and fails on everything else. `checkJarPackages` on the Fabric jars fails on any class in `net.neoforged.*`. | **In use** by `endercore-fabric` (section 11); no compile stubs left (`ShimAllowList.FABRIC_COMPILE_STUBS` empty since section 10.4). |
 | 2. Relocate bundled libraries | GraphLib3 is Jar-in-Jar on NeoForge. On Fabric it is shaded and relocated to `com.enderio.enderio.shadow.graph3` (Shadow plugin `relocate`), so `checkJarPackages` passes without an exception. Team Reborn Energy is a mod with its own id, so it goes in as a nested jar via Loom `include`, which rule 8 allows. FCAP is a dependency, not bundled. | TR Energy nested in `endercore-fabric` and declared in `checkJarPackages.allowedNestedJars`; GraphLib: plan (enderio). |
 | 3. No shared registry names | The shim registers nothing by default. If it ever must, use the `endercore_shim:` namespace through one helper that asserts the namespace. A Fabric game test `RegistryNamespaceTest` lists every registry entry and fails if `enderio`/`endercore` added one in `minecraft`, `c`, `neoforge`, `forge` or `fabric`. The Fabric jar excludes `data/neoforge/**`, and a jar resource check (extend `CheckJarPackagesTask` with `forbiddenResources`) fails if any is left. | Plan. endercore registers nothing outside `endercore:`; the game test mod uses `endercore_gametest:`. |
 | 4. Injected interfaces / added members | `CheckInjectedInterfacesTask` (buildSrc) reads `fabric.mod.json` (`loom:injected_interfaces`, mixin configs) and the class files. It fails if a member added to a foreign class has no `enderio$` prefix and is not in `allowedMembers`, if a mixin field is not `@Unique`, or if a member clashes with one added by a reference jar (Fabric API bundle with its nested jars, Porting Lib, FCAP, other shims). Wired into the Fabric projects' `check` from their first commit. | **In `endercore-fabric:check`** (prefix `endercore$`, references: Fabric API bundle, FCAP, TR Energy): 0 problems; one allowed member, `RecipeManager#recipeMap` (NeoForge's signature). |
@@ -459,10 +459,8 @@ Deprecated bridges (remove once `enderio` has migrated, and before phase 4; thre
 - ~~`common.capability.StrictFluidHandlerItemStack`~~, ~~`BlockEntityTypeDeferredRegister.Builder#capability`~~
   (with `NeoForgeCapabilityBridge`) and ~~`EnderBlockEntity#getSelfCapability/getNeighbouringCapability`~~:
   removed in the enderio pass (section 10).
-- `FluidModelRegistration.register(RegisterFluidModelsEvent, FluidDeferredRegister)`: use `register(fluids)`. Still used
-  by `EnderIOClient` (client rewrite).
-- `EnergyBarDecorator`/`FluidBarDecorator` still implement `IItemDecorator`; register them with
-  `ClientServices.CLIENT.registerItemDecorator` and drop the interface.
+- ~~`FluidModelRegistration.register(RegisterFluidModelsEvent, FluidDeferredRegister)`~~ and ~~`IItemDecorator` on
+  `EnergyBarDecorator`/`FluidBarDecorator`~~: removed in section 10.4.
 
 Fluids (phase 3c, done in the second Fabric session): `FluidDeferredRegister` takes Ender IO's
 `common.fluid.FluidProperties` (NeoForge's `FluidType.Properties` names and defaults, plus the `BaseFlowingFluid` flow
@@ -472,8 +470,8 @@ values), so `fluidProperties(p -> p.density(1500))` compiles unchanged. Fluids c
 through `Builder#behaviour(FluidBehaviour)` (random tick, animate tick) instead of subclassing. New:
 `FluidDeferredRegister#registers()` (platform registers first), `FluidDeferredHolders#definition()`/`descriptionId()`.
 ~~`Builder#customFluid(BaseFlowingFluid...)`~~, ~~`register(IEventBus)`~~ and ~~`FluidDeferredHolders#type()`~~ were
-removed in section 10.3 (with `PlatformFluids.Registrar#nativeFluidProperties/nativeFluidType`). Still deprecated:
-`FluidModelRegistration.register(RegisterFluidModelsEvent, ...)` (`EnderIOClient`; use `register(fluids)`).
+removed in section 10.3 (with `PlatformFluids.Registrar#nativeFluidProperties/nativeFluidType`); the
+`RegisterFluidModelsEvent` overload of `FluidModelRegistration` in section 10.4.
 
 Behaviour notes for NeoForge:
 
@@ -486,9 +484,8 @@ Behaviour notes for NeoForge:
 
 Guard: `./gradlew :endercore:checkSharedSources` runs `checkSharedNeoForgeReferences` (shim allow-list) and
 `checkSharedLoaderImports` (no `com.enderio.core.platform.neoforge` imports in shared code), both against the
-baseline. New references fail; fixed ones are reported as stale baseline entries. It is not part of `check` yet; add
-`tasks.check { dependsOn(checkSharedSources) }` in `endercore/build.gradle.kts` once the baseline is empty (or earlier,
-as a ratchet, if everyone working in endercore agrees).
+baseline. New references fail; fixed ones are reported as stale baseline entries. Part of `:endercore:check` since
+section 10.4 (baseline empty).
 
 Next steps for `enderio` (phase 3b), in order of payoff: `EIOBlockEntities` to `expose*`/`lookup`;
 `EnderIOCapabilities` to `Services.LOOKUPS` (same ids, so it can be done one capability at a time);
@@ -740,7 +737,8 @@ glass item icons (decorator adapter), the range particle, the ender skull, block
 IO config overlay), the anchor HUD, and the datagen output (`runClientData` must still write 0 files, which confirms
 `NeoForgeBlockStateModels.wrap` keeps the blockstate JSON).
 
-Remaining client decoupling: `IClientFluidTypeExtensions` (6, fluids work), and NeoForge extension *method calls*
+Remaining client decoupling: ~~`IClientFluidTypeExtensions` (6, fluids work)~~ (unused imports, removed in 10.4), and
+NeoForge extension *method calls*
 that the report does not count, e.g. `BlockStateModel#collectParts(level, ...)`/`particleMaterial(level, ...)` on
 vanilla models (`IOOverlayBlockStateModel`, `ConduitBundleModel`), `BlockState#getSoundType(level, pos, entity)`
 (`ConduitBundleClientEffects`, `PaintUtils`), `onDataPacket` overrides in painted block entities, and the excluded
@@ -768,8 +766,8 @@ Removed from endercore (unused now): `FluidDeferredRegister#register(IEventBus)`
 `FluidDeferredHolders#type()`, `PlatformFluids.Registrar#nativeFluidProperties/nativeFluidType`, their three baseline
 entries, the Fabric compile stubs `IEventBus`, `BaseFlowingFluid`, `FluidType` (and `ShimAllowList.FABRIC_COMPILE_STUBS`
 entries), the shim `DeferredRegister#register(IEventBus)`. Kept (client): `FluidModelRegistration`'s
-`RegisterFluidModelsEvent` overload and `IItemDecorator` on the bar decorators, with their stubs; `EnderIOClient`
-still uses both. endercore's `checkSharedSources` stays out of `:endercore:check` until those go (it already runs in
+`RegisterFluidModelsEvent` overload and `IItemDecorator` on the bar decorators, with their stubs (removed in 10.4);
+`EnderIOClient` still used both. endercore's `checkSharedSources` stays out of `:endercore:check` until those go (it already runs in
 `./gradlew build` through `:endercore-fabric:check`).
 
 Service methods added (both loaders):
@@ -809,6 +807,26 @@ fields; covered by the `content.ingredients` game test), the language keys are t
 the moved recipe builder writes the same recipe. `runClientData` should still write 0 files; check it in the next
 client/datagen run.
 
+### 10.4 Merge of pass 3 and the client pass (2026-11-12): shimReport 0, guards in `check`
+
+Both 10.2 and 10.3 were based on the same commit; merged without code conflicts (only these docs). Afterwards:
+
+- The six `IClientFluidTypeExtensions` references in enderio's `client` packages were **unused imports** (the fluid
+  appearance already goes through `FluidClientUtil`/`FluidRendererUtil`); removed. No fluid client extension service
+  was needed.
+- `EnergyBarDecorator`/`FluidBarDecorator` implement only endercore's `ItemDecorator` (registered through
+  `ClientServices.CLIENT.registerItemDecorator`; `NeoForgePlatformClient` adapts it with `decorator::render`).
+- `FluidModelRegistration.register(RegisterFluidModelsEvent, ...)` removed (`EnderIOClient` already used
+  `register(fluids)`). The Fabric compile stubs `IItemDecorator` and `RegisterFluidModelsEvent` are deleted;
+  `ShimAllowList.FABRIC_COMPILE_STUBS` is empty.
+- `:endercore:shimReport` **0** (189 files), `:enderio:shimReport` **0** (931 files; client and non-client). Both
+  `shared-sources-baseline.txt` files are empty; `:endercore:checkSharedSources` is now part of `:endercore:check`
+  (enderio's already was).
+
+What the report does not count (still NeoForge-only in shared code): extension *method calls* without imports (see
+the end of 10.2), and the endercore client files excluded on Fabric (section 11). A Fabric compile of enderio's
+shared sources (`enderio-fabric`) lists them.
+
 ## 11. Progress: endercore on Fabric (`endercore-fabric`, 2026-11-11)
 
 Result: **endercore builds, launches and passes its bridge game tests on Fabric**, built from the unmoved shared
@@ -835,7 +853,8 @@ sources with the hybrid approach of section 1.
 2. `rewriteSharedSources`: a second pass for `com.enderio.core.platform.neoforge` imports. `FABRIC_LEGACY_STUBS` is
    empty since the enderio pass removed `NeoForgeCapabilityBridge`, so it only fails the build if shared code imports
    a NeoForge platform class again.
-3. The rewritten copy is compiled with `src/shim/java` (shim), `src/stubs/java` (compile stubs) and `src/main/java`
+3. The rewritten copy is compiled with `src/shim/java` (shim), `src/stubs/java` (compile stubs; empty and deleted
+   since section 10.4, the `srcDir` entry is harmless) and `src/main/java`
    (Fabric platform services, entry points, mixins). Shared resources are copied minus `META-INF/services`.
 4. `check` runs `checkJarPackages` (only `com.enderio.core`; nested jars must be declared: only TR Energy),
    `checkInjectedInterfaces` (prefix `endercore$`, reference jars: the Fabric API bundle with its nested modules, FCAP,
@@ -861,11 +880,11 @@ repositories). `buildSrc`: `RewriteShimImportsTask.excludedFiles`, `CheckJarPack
 | `common.Tags` | Generated from NeoForge's API shape by `endercore-fabric/tools/generate_tags_shim.py` (re-run after NeoForge updates). Same constants and ids; the `c:` ids equal Fabric's `Conventional*Tags` (`TagsShimTests`). The 18 `neoforge:` tags keep their ids and stay empty on Fabric. |
 | `fluids.crafting`: `FluidIngredient`, `SimpleFluidIngredient`, `CompoundFluidIngredient`, `DifferenceFluidIngredient`, `IntersectionFluidIngredient`, `FluidIngredientType`, `SizedFluidIngredient` | NeoForge's JSON (`"neoforge:ingredient_type"`, `children`/`ingredients`, `amount` default 1000, always written). Types are a fixed table, nothing is registered (rule 3); `neoforge:components` and `neoforge:custom_display` are not supported yet, and there is no recipe-viewer `display()`. Shared fixtures `endercore/src/test/resources/fluid_ingredient_compat.json` pass on both loaders. |
 
-Compile stubs (`src/stubs/java`, throw if used, never reached): `IItemDecorator` (`EnergyBarDecorator`/
-`FluidBarDecorator`) and `RegisterFluidModelsEvent` (`FluidModelRegistration`'s deprecated overload); delete them
-together with those bridges once `EnderIOClient` stops using them. The `IEventBus`, `BaseFlowingFluid` and `FluidType`
-stubs and the shim's `register(IEventBus)` were deleted with the fluid bridges (section 10.3). The `BlockCapability`, `BlockCapabilityCache`, `ICapabilityProvider` and
-`platform.fabric.legacy.NeoForgeCapabilityBridge` stubs were deleted with the bridges they served (section 10).
+Compile stubs: none left. `IItemDecorator` and `RegisterFluidModelsEvent` went with the last client bridges
+(section 10.4); `IEventBus`, `BaseFlowingFluid`, `FluidType` and the shim's `register(IEventBus)` with the fluid
+bridges (section 10.3); `BlockCapability`, `BlockCapabilityCache`, `ICapabilityProvider` and
+`platform.fabric.legacy.NeoForgeCapabilityBridge` with the bridges they served (section 10).
+`ShimAllowList.FABRIC_COMPILE_STUBS` is empty.
 
 ### Platform services (`com.enderio.core.platform.fabric`)
 
@@ -936,9 +955,7 @@ Tiny shared fixes (vanilla APIs instead of members NeoForge adds; same behaviour
    registrations for each `ConduitType#exposedCapabilities()` lookup, `LootTableEvents.MODIFY` (chest injections
    from `EIOChestLoot.ALL`) and `MODIFY_DROPS` (`BrokenSpawnerLoot.addDrops` for the spawner), and the painted
    block friction/sound mixins.
-2. Remove the remaining deprecated client bridges (`IItemDecorator` on the bar decorators, the
-   `RegisterFluidModelsEvent` overload; the fluid `IEventBus` bridges are gone, section 10.3) to drop the
-   compile stubs.
+2. ~~Remove the remaining deprecated client bridges and the compile stubs.~~ Done (section 10.4).
 3. Add the rule 7 `fabric.mod.json` unit test and the rule 3 `RegistryNamespaceTest`.
 4. Optional: move to Loom 1.20 together with a Gradle 9.9 upgrade.
 5. Run the client game test (`./gradlew :endercore-fabric:runClientGametest`, GPU) and look at
