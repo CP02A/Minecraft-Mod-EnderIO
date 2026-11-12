@@ -430,6 +430,78 @@ loom {
     }
 }
 
+// region Client: unit tests and client game tests (plan section 12.1)
+
+// The shared screenshot scenarios (enderio/src/screenshotTest) with the shim rewrite. Left out: the NeoForge driver
+// and test mod, the JEI driver and scenario (no JEI on Fabric yet), and the NeoForge runner with its scenario list
+// (Scenarios.ALL names JeiScenario); the Fabric client game test has its own list.
+val rewriteScreenshotSources = tasks.register<RewriteShimImportsTask>("rewriteScreenshotSources") {
+    description = "Copies the shared screenshot scenarios and rewrites allow-listed NeoForge references to the shim."
+    sourceDirs.from(sharedProjectDir.dir("src/screenshotTest/java"))
+    toPrefix.set(ShimAllowList.SHIM_PREFIX)
+    shimmed.set(ShimAllowList.SHIMMED + ShimAllowList.FABRIC_COMPILE_STUBS)
+    passthrough.set(ShimAllowList.PASSTHROUGH)
+    excludedPackages.set(listOf(
+        "com.enderio.enderio.screenshottests.neoforge",
+        "com.enderio.enderio.screenshottests.jei",
+    ))
+    excludedFiles.set(listOf(
+        "com/enderio/enderio/screenshottests/scenarios/JeiScenario.java",
+        "com/enderio/enderio/screenshottests/scenarios/Scenarios.java",
+        "com/enderio/enderio/screenshottests/harness/ScreenshotTestRunner.java",
+    ))
+    outputDir.set(layout.buildDirectory.dir("generated/screenshotSources/java"))
+    reportFile.set(layout.buildDirectory.file("reports/rewriteSharedSources/screenshot.txt"))
+}
+
+sourceSets {
+    // Fabric client game tests (fabric-client-gametest-api-v1): the shared screenshot scenes
+    // (enderio/src/screenshotTest, loader-neutral through ClientTestContext) run in a Fabric client and are saved as
+    // screenshots. Own mod id, never part of the published jar.
+    create("clientGametest") {
+        java.srcDir(rewriteScreenshotSources.flatMap { it.outputDir })
+        java.srcDir(sharedProjectDir.dir("src/screenshotCheck/java"))
+        compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+        runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+    }
+}
+
+dependencies {
+    // Unit tests run inside Fabric Loader as a client (fabric-loader-junit): enderio's client mixins are applied.
+    testImplementation(libs.junitJupiter)
+    testRuntimeOnly(libs.junitPlatformLauncher)
+    testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // EnderIOClientMixinTests scans the compiled mod classes for model data providers.
+    val classesDir = layout.buildDirectory.dir("classes/java/main")
+    systemProperty("enderio.test.classesDir", classesDir.get().asFile.absolutePath)
+}
+
+loom {
+    mods {
+        create("enderio_fabric_client_gametest") {
+            sourceSet(sourceSets.getByName("clientGametest"))
+        }
+    }
+
+    runs {
+        // Boots a client with the client game tests, renders a subset of the shared screenshot scenarios and exits;
+        // fails if a test fails. Needs a GPU (CI: Xvfb + Mesa). Screenshots: runs/clientGametest/screenshots.
+        create("clientGametest") {
+            client()
+            source(sourceSets.getByName("clientGametest"))
+            configName = "Fabric Client Game Test"
+            vmArg("-Dfabric.client.gametest")
+            runDir("runs/clientGametest")
+        }
+    }
+}
+
+// endregion
+
 // region Isolation checks (docs/Isolation-rules.md)
 
 // Rule 8: only classes in com.enderio.enderio (relocated GraphLib included); endercore-fabric may be nested (it nests

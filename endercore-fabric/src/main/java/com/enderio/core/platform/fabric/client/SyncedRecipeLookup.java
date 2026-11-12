@@ -19,7 +19,7 @@ import java.util.stream.Stream;
  * Builds a vanilla {@link RecipeMap} from the recipes Fabric synchronized to the client ({@code RecipeMap.create}
  * only takes a holder lookup in 26.x). NeoForge hands out a ready {@code RecipeMap} in {@code RecipesReceivedEvent}.
  */
-final class SyncedRecipeLookup implements HolderLookup<Recipe<?>> {
+public final class SyncedRecipeLookup implements HolderLookup<Recipe<?>> {
     private final Map<ResourceKey<Recipe<?>>, Holder.Reference<Recipe<?>>> recipes = new LinkedHashMap<>();
 
     private SyncedRecipeLookup(Collection<RecipeHolder<?>> holders) {
@@ -28,7 +28,7 @@ final class SyncedRecipeLookup implements HolderLookup<Recipe<?>> {
         }
     }
 
-    static RecipeMap recipeMap(Collection<RecipeHolder<?>> holders) {
+    public static RecipeMap recipeMap(Collection<RecipeHolder<?>> holders) {
         return RecipeMap.create(new SyncedRecipeLookup(holders));
     }
 

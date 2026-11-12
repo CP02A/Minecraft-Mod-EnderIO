@@ -112,7 +112,7 @@ public final class ConduitGuisScenario implements ScreenshotScenario {
         context.takeScreenshot("gui_conduit_item");
         int[] origin = context.computeOnClient(mc -> {
             var screen = (ConduitScreen) mc.gui.screen();
-            return new int[] { screen.getLeftPos(), screen.getTopPos() };
+            return new int[] { screen.getGuiLeft(), screen.getGuiTop() };
         });
         Shots.mouse(context, origin[0] + INSERT_FILTER_SLOT_X + 8, origin[1] + INSERT_FILTER_SLOT_Y + 8);
         context.takeScreenshot("gui_conduit_item_slot_tooltip");

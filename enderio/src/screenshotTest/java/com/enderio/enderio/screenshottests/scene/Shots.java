@@ -1,5 +1,6 @@
 package com.enderio.enderio.screenshottests.scene;
 
+import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.screenshottests.api.ClientTestContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -149,10 +150,31 @@ public final class Shots {
                 throw new IllegalStateException("No container screen open: " + mc.gui.screen());
             }
             Slot slot = screen.getMenu().getSlot(slotIndex);
-            return new int[] { screen.getLeftPos() + slot.x + 8, screen.getTopPos() + slot.y + 8 };
+            int[] origin = containerOrigin(screen);
+            return new int[] { origin[0] + slot.x + 8, origin[1] + slot.y + 8 };
         });
         mouse(context, pos[0], pos[1]);
         context.waitTicks(3);
+    }
+
+    /**
+     * The top left corner of a container screen's image. Loader-neutral: vanilla's {@code leftPos}/{@code topPos} have
+     * public getters only on NeoForge, so vanilla screens are read reflectively (26.x is not obfuscated).
+     */
+    public static int[] containerOrigin(AbstractContainerScreen<?> screen) {
+        if (screen instanceof EnderContainerScreen<?> enderScreen) {
+            return new int[] { enderScreen.getGuiLeft(), enderScreen.getGuiTop() };
+        }
+
+        try {
+            var left = AbstractContainerScreen.class.getDeclaredField("leftPos");
+            var top = AbstractContainerScreen.class.getDeclaredField("topPos");
+            left.setAccessible(true);
+            top.setAccessible(true);
+            return new int[] { left.getInt(screen), top.getInt(screen) };
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read the position of " + screen, e);
+        }
     }
 
     public static void closeScreen(ClientTestContext context) {
