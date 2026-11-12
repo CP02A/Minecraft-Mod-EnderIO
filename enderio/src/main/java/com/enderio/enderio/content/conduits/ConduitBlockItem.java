@@ -40,7 +40,7 @@ public class ConduitBlockItem extends BlockItem implements ICustomCreativeTabEnt
 
     /** For recipes and other data loaded before item components are bound. */
     public static ItemStackTemplate templateFor(Holder<Conduit<?, ?>> conduit, int count) {
-        return new ItemStackTemplate(EIOItems.CONDUIT.get(), count,
+        return new ItemStackTemplate(EIOItems.CONDUIT, count,
             DataComponentPatch.builder().set(EnderIODataComponents.CONDUIT, conduit).build());
     }
 

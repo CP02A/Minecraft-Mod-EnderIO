@@ -20,6 +20,7 @@ SOFTWARE.
 
 package com.enderio.enderio.foundation.souldata;
 
+import net.minecraft.resources.ResourceKey;
 import com.enderio.core.platform.PlatformEvents;
 import com.enderio.core.platform.Services;
 import com.mojang.logging.LogUtils;
@@ -119,7 +120,7 @@ public class SoulDataReloadListener<T extends SoulData> extends SimpleJsonResour
      * Returns an optional ISoulData implementation.
      */
     public Optional<T> matches(EntityType<?> entitytype) {
-        var id = BuiltInRegistries.ENTITY_TYPE.getKeyOrNull(entitytype);
+        var id = BuiltInRegistries.ENTITY_TYPE.getResourceKey(entitytype).map(ResourceKey::identifier).orElse(null);
         if (id != null) {
             return matches(id);
         }

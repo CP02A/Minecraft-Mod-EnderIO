@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.tools.coordinate_selector;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.api.attachment.CoordinateSelection;
 import com.enderio.enderio.content.tools.ToolsLang;
 import net.minecraft.core.BlockPos;
@@ -73,7 +74,7 @@ public class CoordinateSelectorItem extends Item {
     private static void openMenu(ServerPlayer player, Level level, BlockPos pos) {
         CoordinateSelection selection = new CoordinateSelection(level, pos);
 
-        player.openMenu(new MenuProvider() {
+        Services.MENUS.openMenu(player, new MenuProvider() {
             @Override
             public Component getDisplayName() {
                 return Component.literal("");

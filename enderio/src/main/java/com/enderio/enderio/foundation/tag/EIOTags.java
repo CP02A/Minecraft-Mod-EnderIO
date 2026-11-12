@@ -6,9 +6,6 @@ import com.enderio.enderio.content.glass.GlassIdentifier;
 import com.enderio.enderio.content.glass.GlassLighting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -153,11 +150,11 @@ public class EIOTags {
         }
 
         private static TagKey<Item> commonTag(String name) {
-            return ItemTags.create(Identifier.fromNamespaceAndPath(COMMON, name));
+            return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(COMMON, name));
         }
 
         private static TagKey<Item> tag(String name) {
-            return ItemTags.create(EnderIO.rl(name));
+            return TagKey.create(Registries.ITEM, EnderIO.rl(name));
         }
     }
 
@@ -192,11 +189,11 @@ public class EIOTags {
         public static final TagKey<Block> CROPS_WITH_STEM = tag("stem_crop");
 
         private static TagKey<Block> commonTag(String name) {
-            return BlockTags.create(Identifier.fromNamespaceAndPath(COMMON, name));
+            return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(COMMON, name));
         }
 
         private static TagKey<Block> tag(String name) {
-            return BlockTags.create(EnderIO.rl(name));
+            return TagKey.create(Registries.BLOCK, EnderIO.rl(name));
         }
     }
 
@@ -207,11 +204,11 @@ public class EIOTags {
         public static final TagKey<Fluid> SOLAR_PANEL_DARK = tag("solar_panel_dark");
 
         private static TagKey<Fluid> commonTag(String name) {
-            return FluidTags.create(Identifier.fromNamespaceAndPath(COMMON, name));
+            return TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath(COMMON, name));
         }
 
         private static TagKey<Fluid> tag(String name) {
-            return FluidTags.create(EnderIO.rl(name));
+            return TagKey.create(Registries.FLUID, EnderIO.rl(name));
         }
     }
 

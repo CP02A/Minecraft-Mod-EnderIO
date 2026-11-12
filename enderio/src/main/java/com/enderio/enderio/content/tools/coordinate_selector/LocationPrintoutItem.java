@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.tools.coordinate_selector;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.enderio.api.attachment.CoordinateSelection;
@@ -64,7 +65,7 @@ public class LocationPrintoutItem extends Item {
 
     private static void openMenu(ServerPlayer player, CoordinateSelection selection, String name) {
 
-        player.openMenu(new MenuProvider() {
+        Services.MENUS.openMenu(player, new MenuProvider() {
             @Override
             public Component getDisplayName() {
                 return Component.empty();

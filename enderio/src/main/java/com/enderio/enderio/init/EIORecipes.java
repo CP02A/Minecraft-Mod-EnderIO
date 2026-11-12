@@ -1,5 +1,6 @@
 package com.enderio.enderio.init;
 
+import net.minecraft.resources.Identifier;
 import com.enderio.core.platform.Services;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.common.recipes.RecipeTypeSerializerPair;
@@ -60,9 +61,19 @@ public class EIORecipes {
     public static final RecipeTypeSerializerPair<WeatherChangeRecipe> WEATHER_CHANGE = register(
             "weather_change", () -> new RecipeSerializer<>(WeatherChangeRecipe.Serializer.CODEC, WeatherChangeRecipe.Serializer.STREAM_CODEC));
 
+    // NeoForge's RecipeType.simple spelled out with vanilla API (same toString), so the Fabric build compiles it too.
+    private static <R extends Recipe<?>> RecipeType<R> simpleRecipeType(Identifier id) {
+        return new RecipeType<>() {
+            @Override
+            public String toString() {
+                return id.toString();
+            }
+        };
+    }
+
     private static <R extends Recipe<?>> RecipeTypeSerializerPair<R> register(String name,
             Supplier<RecipeSerializer<R>> serializerFactory) {
-        var type = RECIPE_TYPES.<RecipeType<R>>register(name, () -> RecipeType.simple(EnderIO.rl(name)));
+        var type = RECIPE_TYPES.<RecipeType<R>>register(name, () -> simpleRecipeType(EnderIO.rl(name)));
         var serializer = RECIPE_SERIALIZERS.register(name, serializerFactory);
         return new RecipeTypeSerializerPair<>(type, serializer);
     }
