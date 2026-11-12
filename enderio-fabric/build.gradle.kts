@@ -172,13 +172,6 @@ val sharedSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
     "com/enderio/enderio/content/machines/powered_spawner/MobSpawnTask.java" to listOf(
         lit("mob.getPersistentData()") to "$FX.getPersistentData(mob)",
     ),
-    // Slot#setBackground (NeoForge): empty-slot icons are client-only, left out until the Fabric client phase.
-    "com/enderio/enderio/foundation/menu/PoweredMachineMenu.java" to listOf(
-        lit(".setBackground(EMPTY_CAPACITOR_SLOT)") to "",
-    ),
-    "com/enderio/enderio/content/machines/wired_charger/WiredChargerMenu.java" to listOf(
-        lit(".setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD)") to "",
-    ),
 )
 
 // NeoForge extension methods that shared classes override (IBlockExtension, IItemExtension, IMenuExtension,
@@ -432,6 +425,18 @@ loom {
 
 // region Client: unit tests and client game tests (plan section 12.1)
 
+// Rule 4: ModelDataBlockEntityMixin overrides Fabric API's injected RenderDataBlockEntity#getRenderData with its exact
+// signature, and only in Ender IO's own model data provider classes (plan section 12.1).
+tasks.withType<CheckInjectedInterfacesTask>().configureEach {
+    allowedMembers.addAll(listOf(
+        "com.enderio.enderio.content.paint.block.entity.SinglePaintedBlockEntity",
+        "com.enderio.enderio.foundation.block.entity.MachineBlockEntity",
+        "com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity",
+        "com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankBlockEntity",
+        "com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity",
+    ).map { "$it#getRenderData()" })
+}
+
 // The shared screenshot scenarios (enderio/src/screenshotTest) with the shim rewrite. Left out: the NeoForge driver
 // and test mod, the JEI driver and scenario (no JEI on Fabric yet), and the NeoForge runner with its scenario list
 // (Scenarios.ALL names JeiScenario); the Fabric client game test has its own list.
@@ -496,6 +501,8 @@ loom {
             configName = "Fabric Client Game Test"
             vmArg("-Dfabric.client.gametest")
             runDir("runs/clientGametest")
+            // -PscreenshotTests=machines,guis (as :enderio:runClientScreenshotTests); "all" for every non-JEI scenario.
+            providers.gradleProperty("screenshotTests").orNull?.let { vmArg("-Denderio.screenshots.filter=$it") }
         }
     }
 }
