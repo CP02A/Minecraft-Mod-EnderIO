@@ -63,7 +63,6 @@ public final class EnderIOFabric implements ModInitializer {
      */
     private static void registerFeaturePacks() {
         ModContainer container = FabricLoader.getInstance().getModContainer(EnderIO.MOD_ID).orElseThrow();
-        registerFeaturePack(container, "farming_station", MachinesLang.FARMING_STATION_EXPERIMENT);
         registerFeaturePack(container, "enderface", MachinesLang.ENDERFACE_EXPERIMENT);
         registerFeaturePack(container, "niard", MachinesLang.NIARD_EXPERIMENT);
     }
