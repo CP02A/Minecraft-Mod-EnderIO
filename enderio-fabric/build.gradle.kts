@@ -231,6 +231,15 @@ val translateSharedData = tasks.register<TranslateNeoForgeDataTask>("translateSh
     reportFile.set(layout.buildDirectory.file("reports/translateSharedData/report.txt"))
 }
 
+// The hand-written shared assets with NeoForge's model loaders translated to endercore-fabric's (composite block
+// models; the datagen output's fluid container item models go through translateSharedData).
+val translateSharedAssets = tasks.register<TranslateNeoForgeDataTask>("translateSharedAssets") {
+    sourceDirs.from(sharedProjectDir.dir("src/main/resources"))
+    excludes.addAll("META-INF/", "data/")
+    outputDir.set(layout.buildDirectory.dir("generated/translatedAssets"))
+    reportFile.set(layout.buildDirectory.file("reports/translateSharedAssets/report.txt"))
+}
+
 tasks.processResources {
     // Shared assets/data and the datagen output. Left out: the NeoForge metadata and mixin configs (Fabric has its
     // own), the access transformer (Fabric: enderio.classtweaker) and NeoForge-only data (loot modifiers, rule 3).
@@ -238,6 +247,11 @@ tasks.processResources {
         exclude("META-INF/accesstransformer.cfg", "enderio.mixins.json", "enderio.neoforge.mixins.json")
         // The NeoForge implementation of enderio's own services; Fabric lists its own (src/main/resources).
         exclude("META-INF/services/com.enderio.enderio.platform.PlatformExtensions")
+        // Translated by translateSharedAssets.
+        exclude("assets/**")
+    }
+    from(translateSharedAssets) {
+        include("assets/**")
     }
     from(translateSharedData)
     from(rootProject.layout.projectDirectory.file("docs/img/logo.png"))
@@ -500,8 +514,9 @@ tasks.withType<CheckInjectedInterfacesTask>().configureEach {
 }
 
 // The shared screenshot scenarios (enderio/src/screenshotTest) with the shim rewrite. Left out: the NeoForge driver
-// and test mod, the JEI driver and scenario (no JEI on Fabric yet), and the NeoForge runner with its scenario list
-// (Scenarios.ALL names JeiScenario); the Fabric client game test has its own list.
+// and test mod, the NeoForge test JEI plugin (Fabric copy in src/clientGametest, registered through the
+// jei_mod_plugin entrypoint), and the NeoForge runner with its scenario list; the Fabric client game test has its own
+// list (with the jei scenario when JEI is loaded: -PwithIntegrations).
 val rewriteScreenshotSources = tasks.register<RewriteShimImportsTask>("rewriteScreenshotSources") {
     description = "Copies the shared screenshot scenarios and rewrites allow-listed NeoForge references to the shim."
     sourceDirs.from(sharedProjectDir.dir("src/screenshotTest/java"))
@@ -510,10 +525,9 @@ val rewriteScreenshotSources = tasks.register<RewriteShimImportsTask>("rewriteSc
     passthrough.set(ShimAllowList.PASSTHROUGH)
     excludedPackages.set(listOf(
         "com.enderio.enderio.screenshottests.neoforge",
-        "com.enderio.enderio.screenshottests.jei",
     ))
     excludedFiles.set(listOf(
-        "com/enderio/enderio/screenshottests/scenarios/JeiScenario.java",
+        "com/enderio/enderio/screenshottests/jei/ScreenshotJeiPlugin.java",
         "com/enderio/enderio/screenshottests/scenarios/Scenarios.java",
         "com/enderio/enderio/screenshottests/harness/ScreenshotTestRunner.java",
     ))
@@ -538,6 +552,9 @@ dependencies {
     testImplementation(libs.junitJupiter)
     testRuntimeOnly(libs.junitPlatformLauncher)
     testImplementation("net.fabricmc:fabric-loader-junit:${libs.versions.fabricLoader.get()}")
+
+    // The test JEI plugin switches JEI's overlay off through JEI's internals (as on NeoForge).
+    "clientGametestCompileOnly"(libs.jeiCommon)
 }
 
 tasks.test {
@@ -563,7 +580,14 @@ loom {
             configName = "Fabric Client Game Test"
             vmArg("-Dfabric.client.gametest")
             runDir("runs/clientGametest")
-            // -PscreenshotTests=machines,guis (as :enderio:runClientScreenshotTests); "all" for every non-JEI scenario.
+            // The NeoForge run's player name (Loom picks a random PlayerNNN): the default skin depends on it, and it
+            // shows in the inventory and third person shots.
+            programArgs("--username", "Dev")
+            // Fabric's own references (plan 12.5): compared like NeoForge's; -PupdateScreenshotReferences rewrites them.
+            vmArg("-Denderio.screenshots.references=${project.file("src/clientGametest/references").absolutePath}")
+            vmArg("-Denderio.screenshots.update_references=${providers.gradleProperty("updateScreenshotReferences").isPresent}")
+            // -PscreenshotTests=machines,guis (as :enderio:runClientScreenshotTests); "all" for every scenario (jei and
+            // integrations only with -PwithIntegrations).
             providers.gradleProperty("screenshotTests").orNull?.let { vmArg("-Denderio.screenshots.filter=$it") }
         }
     }
@@ -625,6 +649,10 @@ val checkJarResources = tasks.register("checkJarResources") {
                     && zip.getInputStream(entry).use { it.readBytes().decodeToString() }
                         .replace("\"neoforge:ingredient_type\"", "").contains("\"neoforge:")) {
                     problems += "${entry.name} (NeoForge key)"
+                } else if (entry.name.startsWith("assets/") && entry.name.endsWith(".json")
+                    && zip.getInputStream(entry).use { it.readBytes().decodeToString() }.contains("\"neoforge:")) {
+                    // NeoForge model loaders/types: Fabric would log a parse error and show a missing model.
+                    problems += "${entry.name} (NeoForge model loader or id, see NeoForgeAssetTranslator)"
                 }
             }
         }

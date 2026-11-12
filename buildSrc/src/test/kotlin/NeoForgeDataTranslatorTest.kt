@@ -50,4 +50,29 @@ class NeoForgeDataTranslatorTest {
         }
         assertThrows<IllegalArgumentException> { NeoForgeDataTranslator.translate(parse("""{"type": "neoforge:add_table"}""")) }
     }
+
+    @Test
+    fun `composite block models get the endercore fabric type`() {
+        val model = parse("""{"parent": "minecraft:block/block", "loader": "neoforge:composite",
+            "children": {"a": {"parent": "enderio:block/a", "transform": {"origin": "center"}}}}""")
+        assertEquals(parse("""{"parent": "minecraft:block/block", "fabric:type": "endercore:composite",
+            "children": {"a": {"parent": "enderio:block/a", "transform": {"origin": "center"}}}}"""),
+            NeoForgeAssetTranslator.translate(model))
+    }
+
+    @Test
+    fun `fluid container item models use endercore ids`() {
+        val model = parse("""{"model": {"type": "neoforge:fluid_container", "fluid": "enderio:fluid_hootch_still",
+            "textures": {"base": "minecraft:item/bucket", "fluid": "neoforge:item/mask/bucket_fluid"}}}""")
+        assertEquals(parse("""{"model": {"type": "endercore:fluid_container", "fluid": "enderio:fluid_hootch_still",
+            "textures": {"base": "minecraft:item/bucket", "fluid": "endercore:item/mask/bucket_fluid"}}}"""),
+            NeoForgeAssetTranslator.translate(model))
+    }
+
+    @Test
+    fun `unknown neoforge asset keys fail`() {
+        assertThrows<IllegalArgumentException> { NeoForgeAssetTranslator.translate(parse("""{"loader": "neoforge:obj"}""")) }
+        assertThrows<IllegalArgumentException> { NeoForgeAssetTranslator.translate(parse("""{"type": "neoforge:separate_transforms"}""")) }
+        assertThrows<IllegalArgumentException> { NeoForgeAssetTranslator.translate(parse("""{"neoforge:data": {}}""")) }
+    }
 }

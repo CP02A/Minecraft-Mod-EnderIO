@@ -3,6 +3,9 @@ package com.enderio.core.platform.fabric.client;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
 import com.enderio.core.common.recipes.RecipeLookup;
 import com.enderio.core.platform.fabric.EnderCoreFabric;
+import com.enderio.core.platform.fabric.client.model.FabricCompositeModel;
+import com.enderio.core.platform.fabric.client.model.FabricFluidContainerItemModel;
+import net.minecraft.client.renderer.item.ItemModels;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
@@ -28,6 +31,11 @@ public final class EnderCoreFabricClient implements ClientModInitializer {
         EnderCoreFabric.afterAllMainEntryPoints();
         FabricClientNetworking.init();
         FabricClientDataMaps.init();
+
+        // NeoForge's model loaders used by shared assets, under endercore ids (the Fabric builds rewrite the asset
+        // keys): neoforge:composite block models, neoforge:fluid_container item models.
+        FabricCompositeModel.register();
+        ItemModels.ID_MAPPER.put(FabricFluidContainerItemModel.TYPE, FabricFluidContainerItemModel.Unbaked.MAP_CODEC);
 
         // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension); update tags and packets: client mixins.
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {

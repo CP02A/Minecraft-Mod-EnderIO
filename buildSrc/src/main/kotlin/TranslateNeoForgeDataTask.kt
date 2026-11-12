@@ -61,15 +61,18 @@ abstract class TranslateNeoForgeDataTask : DefaultTask() {
                 if (excludes.get().any { relative.startsWith(it) }) return@forEach
                 val target = File(out, relative)
                 target.parentFile.mkdirs()
-                // Only data is translated; client assets (NeoForge model loaders) belong to the Fabric client phase.
-                if (!relative.startsWith("data/") || !relative.endsWith(".json") || !file.readText().contains("neoforge:")) {
+                // Data (load conditions) and client assets (NeoForge model loaders, NeoForgeAssetTranslator).
+                val isData = relative.startsWith("data/")
+                val isAsset = relative.startsWith("assets/")
+                if (!(isData || isAsset) || !relative.endsWith(".json") || !file.readText().contains("neoforge:")) {
                     file.copyTo(target, overwrite = true)
                     return@forEach
                 }
 
                 try {
                     val json = JsonSlurper().parseText(file.readText())
-                    target.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(NeoForgeDataTranslator.translate(json))))
+                    val result = if (isData) NeoForgeDataTranslator.translate(json) else NeoForgeAssetTranslator.translate(json)
+                    target.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(result)))
                     translated += relative
                 } catch (e: IllegalArgumentException) {
                     problems += "$relative: ${e.message}"
@@ -139,5 +142,40 @@ object NeoForgeDataTranslator {
             ))
             else -> throw IllegalArgumentException("unknown condition type $type")
         }
+    }
+}
+
+/**
+ * The client asset rules: NeoForge's model loaders that endercore-fabric implements under its own ids (isolation
+ * rule 3), see `com.enderio.core.platform.fabric.client.model`:
+ * - block models: `"loader": "neoforge:composite"` becomes `"fabric:type": "endercore:composite"` (Fabric API's
+ *   model type key);
+ * - item models: `"type": "neoforge:fluid_container"` becomes `"endercore:fluid_container"`;
+ * - NeoForge's bucket fluid mask texture `neoforge:item/mask/bucket_fluid` becomes endercore-fabric's copy.
+ * Any other `neoforge:` key or value is an error.
+ */
+object NeoForgeAssetTranslator {
+    private val VALUES = mapOf(
+        "neoforge:fluid_container" to "endercore:fluid_container",
+        "neoforge:item/mask/bucket_fluid" to "endercore:item/mask/bucket_fluid",
+    )
+
+    fun translate(json: Any?): Any? = when (json) {
+        is Map<*, *> -> {
+            val result = LinkedHashMap<String, Any?>()
+            for ((rawKey, value) in json) {
+                val key = rawKey.toString()
+                when {
+                    key == "loader" && value == "neoforge:composite" -> result["fabric:type"] = "endercore:composite"
+                    key == "loader" -> throw IllegalArgumentException("unsupported model loader $value")
+                    key.startsWith("neoforge:") -> throw IllegalArgumentException("untranslated key $key")
+                    else -> result[key] = translate(value)
+                }
+            }
+            result
+        }
+        is List<*> -> json.map { translate(it) }
+        is String -> if (json.startsWith("neoforge:")) VALUES[json] ?: throw IllegalArgumentException("untranslated value $json") else json
+        else -> json
     }
 }
