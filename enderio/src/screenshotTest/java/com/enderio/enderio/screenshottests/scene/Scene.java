@@ -212,6 +212,11 @@ public final class Scene {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
+    /** Puts a copy of the stack into the player's selected hotbar slot (main hand); synced to the client next tick. */
+    public void hold(ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+    }
+
     /** Places a fluid source block (no neighbour updates, so it does not flow before the walls are in place). */
     public void fluid(int x, int y, int z, Fluid fluid) {
         level.setBlock(pos(x, y, z), fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS);

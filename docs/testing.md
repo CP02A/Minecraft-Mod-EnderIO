@@ -8,12 +8,44 @@
 | Client screenshot tests | `enderio/src/screenshotTest` | `./gradlew :enderio:runClientScreenshotTests` | a GPU / display |
 | Screenshot check unit tests | `enderio/src/screenshotCheckTest` | `./gradlew :enderio:screenshotCheckTest` | nothing |
 | Jar package check | `buildSrc/.../CheckJarPackagesTask.kt` | `./gradlew checkJarPackages` | a built jar |
+| Client source check | `buildSrc/.../ClientSourceChecker.kt` | `./gradlew :enderio:checkClientSources` | nothing |
 | buildSrc tests | `buildSrc/src/test` | `./gradlew -p buildSrc test` | nothing |
 | Fabric server game tests | `endercore-fabric/src/gametest` | `./gradlew :endercore-fabric:runGametest` | nothing (headless) |
 | Fabric client game tests | `endercore-fabric/src/clientGametest` | `./gradlew :endercore-fabric:runClientGametest` | a GPU / display |
 
-`./gradlew check` runs the unit tests, the screenshot check unit tests and the jar package check. All of these run on
-CI, see [CI](#ci).
+`./gradlew check` runs the unit tests, the screenshot check unit tests, the jar package check and the client source
+check. All of these run on CI, see [CI](#ci).
+
+## Client checks without a client
+
+Client code is the part that breaks silently (a label that is not drawn, a magenta sprite) and needs a GPU to see.
+Two checks catch the mechanical 26.x pitfalls in `check`, without launching anything:
+
+- **`:enderio:checkClientSources`** (`buildSrc/src/main/kotlin/ClientSourceChecker.kt`, unit tests in
+  `buildSrc/src/test/kotlin/ClientSourceCheckerTest.kt`) reads the Java sources of endercore, enderio and
+  enderio-modded-conduits:
+  - **colours without alpha** in GUI draw calls (`text`, `centeredText`, `fill`, `fillGradient`, `outline`, lines,
+    `blit`/`blitSprite` with a colour, `submitText`, endercore's `ItemBarRenderer.renderBar`): int literals,
+    `static final int` constants, literals assigned to a local colour variable, both branches of `a ? b : c`, and
+    `ChatFormatting.X.getColor()`/`DyeColor#getTextColor`/`getFireworkColor` passed without `ARGB.opaque`. 26.x skips
+    text whose alpha is 0, so `0x404040` draws nothing;
+  - **missing textures and sprites**: identifier literals (`EnderIO.rl("...")`, `EnderCore.loc`, `Identifier.fromNamespaceAndPath`,
+    `withDefaultNamespace`, `parse`) that are textures (`textures/...png`), GUI sprites (`icon/`, `buttons/`, `screen/`,
+    `widget/`, `container/`, `hud/`, `conduit_icon/`, ...: `textures/gui/sprites/<id>.png`) or block/item atlas
+    sprites and models (`block/`, `item/`: a texture or a model) must exist in `src/main/resources`,
+    `src/generated/resources` or, for `minecraft:`, in the Minecraft jar (`build/moddev/artifacts`);
+  - **sprite vs. texture mix-ups**: `blitSprite`/`WidgetSprites` given a `textures/...png` path, `blit`/JEI
+    `createDrawable` given a sprite id.
+
+  The report is `enderio/build/reports/checkClientSources/report.txt`. A line that is intentionally different gets a
+  `// client-check: ignore` comment. Identifiers built at runtime (`"icon/" + name`) are not seen; the enum icon maps
+  are covered by the unit test below.
+- **`ClientResourceCoverageTests`** (`enderio/src/test/.../tests/client`, part of `:enderio:test`) loads the real
+  classes: every translation key held by a `*Lang` class or an `EnumLangMap` must be in the generated `en_us.json`
+  (keys below a Lang class prefix that no field uses are printed as possibly dead), key mappings and their category
+  must be translated, every `EnumIconMap` icon (`*EnumIcons`) must exist as a GUI sprite, and every conduit
+  (`data/enderio/enderio/conduit/*.json`, including the modded conduits) must have its `conduit_icon` sprite, its
+  `texture`/`active_texture` block textures and its name.
 
 ## Server game tests
 
@@ -60,7 +92,7 @@ one grid. Results: `enderio-modded-conduits/build/test-results/gameTestServer/`.
 2. runs each scenario: builds a scene on the server thread, places the camera with `/tp`, waits for chunks to render,
    opens screens where needed and captures the frame (vanilla `Screenshot.takeScreenshot`, 854x480 window);
 3. checks every screenshot right away and the game log for model/texture errors;
-4. leaves the world and exits with code 0 (passed), 1 (failed) or 2 (timed out, default 15 min). A crash also exits
+4. leaves the world and exits with code 0 (passed), 1 (failed) or 2 (timed out, default 25 min, `-Denderio.screenshots.timeout=<seconds>`). A crash also exits
    non-zero.
 
 Afterwards Gradle runs `checkScreenshots`, which verifies the output again outside the game.
@@ -90,7 +122,19 @@ Scenarios (`enderio/src/screenshotTest/java/com/enderio/enderio/screenshottests/
 | `special_items` | `special_items_hand`, `special_items_inventory` | filled fluid tank items (hand and slots), painted items with tinted paints (grass, leaves), facade items, enderman head, travel anchor, glider |
 | `world_in_gui` | `gui_io_config`, `gui_io_config_hover`, `gui_enderface` | picture-in-picture block scenes: the alloy smelter's IO config overlay with ghost neighbours, without and with a hovered face; the enderface screen (opened directly, the enderface is behind a feature flag) with fluids and fluid tanks |
 | `glider` | `glider_gliding` | third person player falling with an equipped glider (player renderer, glider layer and rotation mixin; no glider model exists, see the scenario) |
+| `conduit_guis`* | `gui_conduit_item`, `gui_conduit_item_slot_tooltip`, `gui_conduit_fluid`, `gui_conduit_energy`, `gui_conduit_redstone` | the conduit screen per base conduit type on a configured connection: insert/extract checkboxes and labels, channels, redstone control, round robin, priority, a filter in the item conduit's extract filter slot, the empty filter slot's tooltip, the conduit selection buttons |
+| `all_machine_guis`* | `gui_<machine>` (21) | every machine screen `guis` does not open: slice'n'splice, impulse hopper, soul binder, powered spawner, vacuum chest, XP vacuum, crafter, drain, wired/wireless charger, soul engine, XP obelisk, farming station, the five obelisks, VAT, fluid tank, enchanter; with tank/slot contents where they show. Not the niard (behind its feature flag) |
+| `filter_guis`* | `gui_filter_<type>` (10), `filter_tooltip_item`, `filter_tooltip_fluid` | filter screens opened like a player (sneak + use): basic (configured), advanced, big, big advanced, limited item filters, fluid filter (configured), soul filter, redstone OR/timer/count filters; the slot list tooltips of configured item and fluid filters |
+| `wrench_io_config`* | `world_io_config_wrench`, `gui_io_config_wrench` | sag mills whose east/top faces were cycled 1-4 times with the yeta wrench (real clicks): the IO overlay in the world with the wrench in hand, and the IO config overlay of the screen |
+| `conduit_probe`* | `conduit_probe_hand`, `conduit_probe_copy_paste_hand`, `conduit_probe_copied`, `conduit_probe_tooltip` | the probe's two item models in the hand, the chat message after copying a connection (sneak + use), its tooltip |
+| `item_bars`* | `item_bars_hotbar`, `item_bars_inventory`, `item_tooltip_travel_staff`, `item_tooltip_levitation_staff` | item bars after the decorator change: travel staff (full, half, low), levitation staff (energy bar plus the fluid bar decorator), electromagnet, cold fire igniter, glass collision/lighting icons; HUD hotbar, survival inventory and the staff tooltips |
 | `jei` | `jei_<category>` (10), `jei_transfer_alloy_smelter`, `jei_transfer_vat` | JEI at runtime, see below |
+
+\* Written 2026-11-12 without a client run (the machine was needed elsewhere): they compile but have **not run yet**
+and have no references. The first run (`./gradlew :enderio:runClientScreenshotTests`, or
+`-PscreenshotTests=conduit_guis,all_machine_guis,filter_guis,wrench_io_config,conduit_probe,item_bars`) only warns
+for them; check every image by eye, fix what is wrong (scenario or mod), then commit references with
+`-PupdateScreenshotReferences`.
 
 ### JEI
 
@@ -139,8 +183,10 @@ The checks are plain Java (`enderio/src/screenshotCheck`, no Minecraft classes) 
 Implement `ScreenshotScenario` and add it to `Scenarios.ALL`. Use only the `ClientTestContext` (blocking calls from the
 test thread: `runOnServer`, `runOnClient`, `waitTicks`, `waitFor`, `waitForChunksRendered`, `takeScreenshot`), `Scene`
 (server-side placement: blocks with facing, painted blocks, conduits placed the way a player places them, machine
-inventories, `useItemOn` (e.g. facades), fluid source blocks, `fillTank`, `showRange`, `breakingProgress`) and `Shots`
-(camera, HUD, opening/closing screens, `openScreen` for screens without a menu, `mouse` to put the cursor at a GUI
+inventories, `useItemOn` (e.g. facades), `hold` (main hand item), fluid source blocks, `fillTank`, `showRange`, `breakingProgress`) and `Shots`
+(camera, HUD, opening/closing screens, `openScreen` for screens without a menu, `openHeldItemScreen` for item menus
+(sneak + use, e.g. filters), `useHeldItemOn` for a real right click on a block face, `hoverSlot` for slot tooltips,
+`mouse` to put the cursor at a GUI
 position so hover effects are deterministic, `cameraType` for third person). These use vanilla and Ender IO code only (no
 loader API), so the same scenarios will run on Fabric.
 

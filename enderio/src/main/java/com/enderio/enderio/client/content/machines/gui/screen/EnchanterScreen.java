@@ -33,11 +33,11 @@ public class EnchanterScreen extends EnderContainerScreen<EnchanterMenu> {
             return;
         }
 
-        int colour = 8453920; // green
+        int colour = 0xFF80FF20; // green
         MutableComponent component = Component.translatable("container.repair.cost", this.getMenu().getCurrentCost());
         if (Minecraft.getInstance().player.experienceLevel < this.getMenu().getCurrentCost()
                 && !Minecraft.getInstance().player.isCreative()) {
-            colour = 16736352; // red
+            colour = 0xFFFF6060; // red
         }
 
         guiGraphics.centeredText(this.font, component, (width - getXSize()) / 2 + getXSize() / 2,

@@ -4,7 +4,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.enderio.core.client.gui.tooltip.AbstractClientSlotListTooltip;
 import com.enderio.enderio.content.filters.fluid.EnderFluidFilter;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import com.enderio.enderio.client.foundation.widgets.FluidGuiRendering;
