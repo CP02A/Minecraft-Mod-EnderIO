@@ -411,6 +411,9 @@ val screenshotCheckTest = tasks.register<Test>("screenshotCheckTest") {
 
 tasks.named("check") {
     dependsOn(screenshotCheckTest)
+    // Compile (not run) the game test and screenshot test sources, so API changes that break them fail `build`
+    // instead of only the next game test or client run.
+    dependsOn("compileGametestJava", "compileScreenshotTestJava")
 }
 
 val checkScreenshots = tasks.register<JavaExec>("checkScreenshots") {
