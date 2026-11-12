@@ -304,8 +304,8 @@ Ender IO loads without them, and a game test checks that no integration class is
 | Curios → Trinkets Updated (`4.2.1+26.3`) | Fabric `CuriosCompat` → `FabricAccessorySlots` → `TrinketsAccessorySlots`; `legs/charm` slot (2, travel staff + electromagnet) mirrors the Curios `charm` slot | game test with Trinkets loaded |
 | Almost Unified, FTB Ultimine, LaserIO | no Fabric 26.3 build (checked 2026-11-12: AU `1.21.1-1.4.2`, Ultimine Fabric `26.1.2.7`, LaserIO NeoForge only) | excluded |
 
-Shared change: the JEI fire crafting category draws through `ClientServices` (was NeoForge's GUI extensions directly);
-NeoForge forwards 1:1. The `jei` screenshot scenario should be rerun on the next NeoForge client run.
+No shared code changed (NeoForge unaffected). The JEI fire crafting scene's NeoForge GUI calls are patched to
+`ClientServices` on Fabric only.
 
 ## Datagen
 

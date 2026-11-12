@@ -497,7 +497,8 @@ tasks.check {
 //   CC: Tweaked  shared compat.cctweaked, started by EnderIO.init's MOD_INTEGRATIONS (Services.PLATFORM.isModLoaded)
 //   Jade         shared compat.jade, registered through Jade's "jade" entrypoint (fabric.mod.json)
 //   JEI          shared compat.jei, registered through JEI's "jei_mod_plugin" entrypoint; it uses the client screens,
-//                so it is compiled once the client packages are (see jeiCompiled); fluids: jeiSourcePatches
+//                so it is compiled once the client packages are (see jeiCompiled); fluids and the fire crafting
+//                scene's NeoForge GUI calls: jeiSourcePatches
 //   Curios       no Fabric build: compat.curios stays excluded and src/main/java/.../compat/curios/CuriosCompat.java
 //                (same signature) reads the accessory slots of Trinkets Updated through platform.fabric.compat
 //   Almost Unified, FTB Ultimine, LaserIO: no 26.3 build for any loader; excluded (Almost Unified: stand-in in src/stubs)
@@ -557,6 +558,16 @@ val jeiSourcePatches: Map<String, List<Pair<String, String>>> = mapOf(
         jeiFluidPatches[2],
         lit(".addFluidStack(recipe.value().fluid().getFluid(), recipe.value().fluid().getAmount())") to
             ".addFluidStack(recipe.value().fluid().getFluid(), $JF.droplets(recipe.value().fluid().getAmount()))",
+    ),
+    // NeoForge's GUI extensions (picture-in-picture, scissor stack, multi-layer block models) -> endercore's
+    // ClientServices, as the rest of the client code does (they come with the Fabric client).
+    "com/enderio/enderio/compat/jei/category/FireCraftingCategory.java" to listOf(
+        lit("guiGraphics.submitPictureInPictureRenderState(") to
+            "com.enderio.core.platform.client.ClientServices.CLIENT.submitPictureInPicture(guiGraphics, ",
+        lit("guiGraphics.peekScissorStack()") to
+            "com.enderio.core.platform.client.ClientServices.CLIENT.currentScissor(guiGraphics)",
+        lit("collector.submitMultiLayerBlockModel(") to
+            "com.enderio.core.platform.client.ClientServices.CLIENT.submitMultiLayerBlockModel(collector, ",
     ),
     "com/enderio/enderio/compat/jei/FilterGhostIngredientHandler.java" to listOf(
         jeiFluidPatches[0],

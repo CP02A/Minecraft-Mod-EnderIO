@@ -1152,15 +1152,19 @@ All optional: compiled `compileOnly` against the Fabric builds (section 6), neve
 | --- | --- | --- | --- |
 | CC: Tweaked | `cc-tweaked-26.3-fabric(-api)` 1.121.0 | shared `compat.cctweaked` unchanged; `EnderIO.init`'s `MOD_INTEGRATIONS` registers `EIOBundledRedstoneProvider` when `computercraft` is loaded (the stand-in is gone) | game test with CC loaded: the provider is registered, and a redstone conduit fed by a redstone block (west, red) outputs bit `1 << RED` on its insert side (east) through CC's provider lookup (`BundledRedstone.getOutput`, what a computer reads; `ComputerCraftAPI#getBundledRedstoneOutput` only asks CC's own blocks); the extract-only side gives -1, an unconnected side 0 |
 | Jade | `maven.modrinth:jade:26.3.5+fabric` | shared `compat.jade` unchanged, registered through Jade's `jade` entrypoint | compiles; game test with Jade loaded: the plugin class was loaded through the entrypoint (common registration runs on the server). Client part needs a client run |
-| JEI | `jei-26.3-fabric(-api)` 31.17.0.109 | shared `compat.jei`, registered through the `jei_mod_plugin` entrypoint. Fluids: `jeiSourcePatches` (5 files) swap `NeoForgeTypes.FLUID_STACK` (mB) for `FabricTypes.FLUID_STACK` (droplets) through `FabricJeiFluids` (ingredient lists, `addFluidStack` amounts, `setFluidRenderer` capacities, ghost fluid drags). Recipes come from `RecipeLookup` as on NeoForge | `compat.jei` uses the client screens, so it is only compiled when the client packages are (`jeiCompiled`: no client file left out); until then the `jei_mod_plugin` line is dropped from `fabric.mod.json`. **Checked on a local merge with `fabric-client-port`**: compiles, `checkJarPackages` green, both game test runs 21/21. Needs a client run |
+| JEI | `jei-26.3-fabric(-api)` 31.17.0.109 | shared `compat.jei`, registered through the `jei_mod_plugin` entrypoint. Fluids: `jeiSourcePatches` (5 of its 6 files) swap `NeoForgeTypes.FLUID_STACK` (mB) for `FabricTypes.FLUID_STACK` (droplets) through `FabricJeiFluids` (ingredient lists, `addFluidStack` amounts, `setFluidRenderer` capacities, ghost fluid drags). Recipes come from `RecipeLookup` as on NeoForge | `compat.jei` uses the client screens, so it is only compiled when the client packages are (`jeiCompiled`: no client file left out); until then the `jei_mod_plugin` line is dropped from `fabric.mod.json`. **Checked on a local merge with `fabric-client-port`**: compiles, `checkJarPackages` green, both game test runs 21/21. Needs a client run |
 | Curios → Trinkets Updated | `maven.modrinth:trinkets-updated:4.2.1+26.3` (mod id `trinkets_updated`) | `compat.curios` stays excluded; `enderio-fabric/src/main/java/.../compat/curios/CuriosCompat.java` (same signature as the shared class, so the wireless charger, travel items and electromagnet are unchanged) calls `FabricAccessorySlots`, which loads `trinkets.TrinketsAccessorySlots` only after `isModLoaded`. `data/trinkets` adds the counterpart of the Curios `charm` slot: `legs/charm`, 2 slots on players, tag `trinkets:legs/charm` = staff of travelling + electromagnet | game test with Trinkets: the slot exists with 2 slots, its validator takes both items and refuses dirt, and `CuriosCompat` returns the live electromagnet stack |
 | Almost Unified | no (latest `1.21.1-1.4.2`, Modrinth and maven.blamejared.com) | excluded, stand-in `AlmostUnifiedCompat` (as on NeoForge) | checked 2026-11-12 |
 | FTB Ultimine | no (Fabric latest `26.1.2.7`, maven.ftb.dev) | excluded | checked 2026-11-12 |
 | LaserIO | no (NeoForge only, latest `1.10.2` for 26.1.2, CurseForge) | excluded | checked 2026-11-12 |
 
-Shared code: `FireCraftingCategory` now draws through `ClientServices` (`submitPictureInPicture`, `currentScissor`,
-`submitMultiLayerBlockModel`) instead of NeoForge's `GuiGraphicsExtractor`/`SubmitNodeCollector` extensions;
-`NeoForgePlatformClient` forwards them 1:1, so NeoForge is unchanged.
+`jeiSourcePatches` also send `FireCraftingCategory`'s NeoForge GUI calls (`submitPictureInPictureRenderState`,
+`peekScissorStack`, `submitMultiLayerBlockModel`) to endercore's `ClientServices`, which the Fabric client pass adds.
+No shared code changed; once the client pass is merged, the shared category can call `ClientServices` itself (as the
+other client code does) and those three patches go.
+
+Merging with `fabric-client-port`: one conflict, in this document's "Excluded, stubbed and patched" table (take the
+client branch's rows and this branch's "Integrations" row).
 
 Game tests (`IntegrationGameTests`), two runs:
 
