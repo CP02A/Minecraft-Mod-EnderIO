@@ -1,7 +1,9 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.Services;
+import com.enderio.core.platform.BlockLookupCache;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.Exposed;
 import net.minecraft.util.Prediction;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -46,9 +48,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IEnergyStorage;
@@ -64,8 +63,8 @@ import java.util.UUID;
 
 public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProvider, Wrenchable, IOConfigurable {
 
-    public static final ICapabilityProvider<CapacitorBankBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (be, side) ->
-        TransferAdapters.exposeEnergy(CapacitorBankEnergyStorage.getSided(be, side), be.getNetwork());
+    public static final PlatformTransfer.SidedExposure<CapacitorBankBlockEntity, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (be, side) ->
+        Exposed.ofNullable(CapacitorBankEnergyStorage.getSided(be, side), be.getNetwork());
     public static final int MAX_SIZE = 4_096;
     public static final String NODE_ID = "NODE_ID";
 
@@ -77,7 +76,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
     private int legacyEnergy = 0;
     private UUID uuid = UUID.randomUUID();
 
-    private final Map<Direction, BlockCapabilityCache<EnergyHandler, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockLookupCache<IEnergyStorage>> energyStorageCaches = new EnumMap<>(Direction.class);
     private final Set<SidedEnergy> validPushTargetCache = new HashSet<>();
     private boolean isValidPushTargetCacheDirty = true;
 
@@ -162,8 +161,7 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                     continue;
                 }
 
-                energyStorageCaches.put(side, BlockCapabilityCache.create(
-                    Capabilities.Energy.BLOCK,
+                energyStorageCaches.put(side, Services.TRANSFER.cacheEnergy(
                     serverLevel,
                     getBlockPos().relative(side),
                     side.getOpposite(),
@@ -196,10 +194,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
                     continue;
                 }
 
-                BlockCapabilityCache<EnergyHandler, Direction> cache = energyStorageCaches.get(side);
-                var energyHandler = cache.getCapability();
-                var energyStorage = TransferAdapters.wrapEnergy(energyHandler);
-                if (energyStorage != null && !(TransferAdapters.unwrapEnergy(energyHandler) instanceof CapacitorBankEnergyStorage) && energyStorage.canReceive() &&
+                BlockLookupCache<IEnergyStorage> cache = energyStorageCaches.get(side);
+                var energyStorage = cache.get();
+                if (energyStorage != null && !(Services.TRANSFER.unwrapEnergy(energyStorage) instanceof CapacitorBankEnergyStorage) && energyStorage.canReceive() &&
                     getIOMode(side).canPush()) {
                     validPushTargetCache.add(new SidedEnergy(energyStorage, new CapacitorBankNetwork.SidedPos(getBlockPos(), side)));
                 }
@@ -411,9 +408,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
         super.loadAdditional(tag, registries);
 
         // TODO: Ender IO 8 - remove.
-        if (hasData(EIOAttachments.IO_CONFIG)) {
-            ioConfig = getData(EIOAttachments.IO_CONFIG);
-            removeData(EIOAttachments.IO_CONFIG);
+        if (EIOAttachments.IO_CONFIG.has(this)) {
+            ioConfig = EIOAttachments.IO_CONFIG.get(this);
+            EIOAttachments.IO_CONFIG.remove(this);
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
             ioConfig = IOConfig.parseOptional(registries, tag.getCompoundOrEmpty(MachineNBTKeys.IO_CONFIG));
 
@@ -442,9 +439,9 @@ public class CapacitorBankBlockEntity extends EIOBlockEntity implements MenuProv
 
         // TODO: Ender IO 8 - remove.
         EIOAttachments.migrateLegacyRedstoneControl(this, tag);
-        if (hasData(EIOAttachments.REDSTONE_CONTROL)) {
-            redstoneControl = getData(EIOAttachments.REDSTONE_CONTROL);
-            removeData(EIOAttachments.REDSTONE_CONTROL);
+        if (EIOAttachments.REDSTONE_CONTROL.has(this)) {
+            redstoneControl = EIOAttachments.REDSTONE_CONTROL.get(this);
+            EIOAttachments.REDSTONE_CONTROL.remove(this);
         } else if (tag.contains(MachineNBTKeys.REDSTONE_CONTROL)) {
             redstoneControl = RedstoneControl.parse(registries,
                 Objects.requireNonNull(tag.get(MachineNBTKeys.REDSTONE_CONTROL)));

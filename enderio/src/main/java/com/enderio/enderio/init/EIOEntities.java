@@ -6,9 +6,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import java.util.function.Consumer;
 
 public class EIOEntities {
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, EnderIO.MOD_ID);
@@ -17,7 +17,7 @@ public class EIOEntities {
         rl -> EntityType.Builder.<PaintedSandEntity>of(PaintedSandEntity::new, MobCategory.MISC).build(ResourceKey.create(Registries.ENTITY_TYPE, rl)));
 
 
-    public static void register(IEventBus bus) {
-        ENTITY_TYPES.register(bus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(ENTITY_TYPES);
     }
 }

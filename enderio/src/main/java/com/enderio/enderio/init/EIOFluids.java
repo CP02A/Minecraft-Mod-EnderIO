@@ -4,7 +4,8 @@ import com.enderio.core.common.registries.FluidDeferredHolders;
 import com.enderio.core.common.registries.FluidDeferredRegister;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.content.misc_blocks.FireWaterFluid;
-import net.neoforged.bus.api.IEventBus;
+import java.util.function.Consumer;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 // TODO: Fluid behaviours and some cleaning. https://github.com/SleepyTrousers/EnderIO-Rewrite/issues/34
 
@@ -85,7 +86,7 @@ public class EIOFluids {
         .defaultBucket()
         .register();
 
-    public static void register(IEventBus bus) {
-        FLUIDS.register(bus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        FLUIDS.registers().forEach(registrar);
     }
 }

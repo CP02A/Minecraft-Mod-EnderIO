@@ -62,6 +62,14 @@ public interface PlatformTransfer {
      */
     boolean hasFluidHandler(ItemStack stack);
 
+    /**
+     * @param found a storage returned by {@link #findEnergy(Level, BlockPos, Direction)} or {@link #cacheEnergy}.
+     * @return the Ender IO energy storage behind {@code found} if Ender IO exposed it (through
+     *         {@link #exposeEnergy}), otherwise null. Lets machines recognise their own kind on a neighbouring block.
+     */
+    @Nullable
+    IEnergyStorage unwrapEnergy(IEnergyStorage found);
+
     // endregion
 
     // region Cached lookup (server levels only)

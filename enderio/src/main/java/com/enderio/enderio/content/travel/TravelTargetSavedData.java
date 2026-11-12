@@ -16,12 +16,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collection;
@@ -31,7 +27,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
-@EventBusSubscriber
 public class TravelTargetSavedData extends SavedData {
     public static final SavedDataType<TravelTargetSavedData> TYPE = NbtSavedDataType.create(EnderIO.rl("traveldata"), TravelTargetSavedData::new,
         TravelTargetSavedData::new, (data, tag, registries) -> data.save(tag, registries));
@@ -125,24 +120,13 @@ public class TravelTargetSavedData extends SavedData {
     public boolean isDirty() {
         return true;
     }
-
-    @SubscribeEvent
-    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        Player player = event.getEntity();
-        if (player instanceof ServerPlayer serverPlayer) {
-            var savedData = TravelTargetSavedData.getTravelData(serverPlayer.level());
-            var serializedData = savedData.save(new CompoundTag(), serverPlayer.level().registryAccess());
-            PacketDistributor.sendToPlayer(serverPlayer, new ClientboundSyncTravelDataPacket(serializedData));
-        }
+    /**
+     * Sends the travel targets of the player's level (on login and after a dimension change).
+     */
+    public static void syncToPlayer(ServerPlayer serverPlayer) {
+        var savedData = TravelTargetSavedData.getTravelData(serverPlayer.level());
+        var serializedData = savedData.save(new CompoundTag(), serverPlayer.level().registryAccess());
+        PacketDistributor.sendToPlayer(serverPlayer, new ClientboundSyncTravelDataPacket(serializedData));
     }
 
-    @SubscribeEvent
-    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
-        Player player = event.getEntity();
-        if (player instanceof ServerPlayer serverPlayer) {
-            var savedData = TravelTargetSavedData.getTravelData(serverPlayer.level());
-            var serializedData = savedData.save(new CompoundTag(), serverPlayer.level().registryAccess());
-            PacketDistributor.sendToPlayer(serverPlayer, new ClientboundSyncTravelDataPacket(serializedData));
-        }
-    }
 }

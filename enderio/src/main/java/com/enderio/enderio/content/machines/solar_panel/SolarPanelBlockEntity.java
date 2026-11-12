@@ -1,7 +1,9 @@
 package com.enderio.enderio.content.machines.solar_panel;
 
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.Services;
+import com.enderio.core.platform.BlockLookupCache;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.Exposed;
 import net.minecraft.world.entity.EntityTypes;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.component.DataComponentGetter;
@@ -25,9 +27,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
 
 import java.util.ArrayList;
@@ -40,14 +39,14 @@ import java.util.Set;
 
 public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindable {
 
-    public static final ICapabilityProvider<SolarPanelBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
-        be, side) -> side != Direction.UP ? TransferAdapters.exposeEnergy(be.energyStorage, be.node.getNetwork()) : null;
+    public static final PlatformTransfer.SidedExposure<SolarPanelBlockEntity, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
+        be, side) -> side != Direction.UP ? Exposed.of(be.energyStorage, be.node.getNetwork()) : null;
     
     private final ISolarPanelTier tier;
     private final SolarPanelNode node;
     private final SolarPanelEnergyStorage energyStorage;
 
-    private final Map<Direction, BlockCapabilityCache<EnergyHandler, Direction>> energyStorageCaches = new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockLookupCache<IEnergyStorage>> energyStorageCaches = new EnumMap<>(Direction.class);
     private final Set<IEnergyStorage> validPushTargetCache = new HashSet<>();
     private boolean isValidPushTargetCacheDirty = true;
 
@@ -90,8 +89,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
                     continue;
                 }
 
-                energyStorageCaches.put(side, BlockCapabilityCache.create(
-                    Capabilities.Energy.BLOCK,
+                energyStorageCaches.put(side, Services.TRANSFER.cacheEnergy(
                     serverLevel,
                     getBlockPos().relative(side),
                     side.getOpposite(),
@@ -124,7 +122,7 @@ public class SolarPanelBlockEntity extends EIOBlockEntity implements SoulBindabl
                     continue;
                 }
 
-                var energyStorage = TransferAdapters.wrapEnergy(energyStorageCaches.get(side).getCapability());
+                var energyStorage = energyStorageCaches.get(side).get();
                 if (energyStorage != null && energyStorage.canReceive()) {
                     validPushTargetCache.add(energyStorage);
                 }

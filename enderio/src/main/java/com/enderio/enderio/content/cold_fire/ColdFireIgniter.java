@@ -1,12 +1,10 @@
 package com.enderio.enderio.content.cold_fire;
 
+import net.minecraft.world.level.material.Fluid;
+import java.util.function.Predicate;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
 import com.enderio.core.common.transfer.ItemTransfer;
-import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.core.common.item.ICustomCreativeTabEntries;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIOBlocks;
@@ -30,9 +28,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
 import org.apache.logging.log4j.LogManager;
@@ -41,8 +38,8 @@ import java.util.List;
 
 public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER =
-        (stack, access) -> new StrictFluidHandlerItemStack(EIODataComponents.ITEM_FLUID_CONTENT, access, 1000, EIOTags.Fluids.COLD_FIRE_IGNITER_FUEL);
+    public static final int FLUID_CAPACITY = 1000;
+    public static final Predicate<Fluid> VALID_FLUID = fluid -> fluid.is(EIOTags.Fluids.COLD_FIRE_IGNITER_FUEL);
 
     public ColdFireIgniter(Properties properties) {
         super(properties);
@@ -121,8 +118,7 @@ public class ColdFireIgniter extends Item implements ICustomCreativeTabEntries {
 
         var fluidHandler = ItemTransfer.fluid(is);
         if (fluidHandler != null) {
-            StrictFluidHandlerItemStack.setFluid(is, EIODataComponents.ITEM_FLUID_CONTENT,
-                new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
+            is.set(EIODataComponents.ITEM_FLUID_CONTENT, SimpleFluidContent.copyOf(new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0))));
             output.accept(is);
         }
     }

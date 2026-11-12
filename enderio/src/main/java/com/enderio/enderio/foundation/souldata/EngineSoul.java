@@ -1,16 +1,13 @@
 package com.enderio.enderio.foundation.souldata;
 
+import com.enderio.core.platform.Services;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
-@EventBusSubscriber
 public class EngineSoul {
 
     // TODO: 20.6: May be able to use FluidIngredient
@@ -43,9 +40,7 @@ public class EngineSoul {
 
     public static final String NAME = "engine";
     public static final SoulDataReloadListener<SoulData> ENGINE = new SoulDataReloadListener<>(NAME, CODEC);
-
-    @SubscribeEvent
-    public static void addResource(AddServerReloadListenersEvent event) {
-        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), ENGINE);
+    public static void register() {
+        Services.EVENTS.addServerReloadListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), ENGINE);
     }
 }

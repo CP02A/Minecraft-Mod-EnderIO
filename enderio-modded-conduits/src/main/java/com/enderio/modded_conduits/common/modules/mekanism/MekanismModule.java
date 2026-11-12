@@ -4,7 +4,9 @@ import com.enderio.core.common.registries.ItemDeferredRegister;
 import com.enderio.core.common.registries.MenuDeferredRegister;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.EnderIOAPI;
+import com.enderio.core.platform.neoforge.NeoForgeItemLookup;
 import com.enderio.enderio.api.EnderIOCapabilities;
+import com.enderio.enderio.api.filter.FilterMenuProvider;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitApi;
@@ -198,8 +200,8 @@ public class MekanismModule implements ConduitCommonModule {
         );
 
         event.registerItem(
-            EnderIOCapabilities.FILTER_MENU_PROVIDER,
-            AbstractFilterItem.FILTER_MENU_PROVIDER,
+            ((NeoForgeItemLookup<FilterMenuProvider, Void>) EnderIOCapabilities.FILTER_MENU_PROVIDER).capability(),
+            AbstractFilterItem.FILTER_MENU_PROVIDER::get,
             BASIC_CHEMICAL_FILTER.get()
         );
     }

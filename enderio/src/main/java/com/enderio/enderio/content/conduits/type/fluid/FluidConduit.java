@@ -109,7 +109,7 @@ public record FluidConduit(Identifier texture, Component description, int transf
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        return stack.getCapability(EnderIOCapabilities.FLUID_FILTER) != null;
+        return EnderIOCapabilities.FLUID_FILTER.find(stack, null) != null;
     }
 
     @Override

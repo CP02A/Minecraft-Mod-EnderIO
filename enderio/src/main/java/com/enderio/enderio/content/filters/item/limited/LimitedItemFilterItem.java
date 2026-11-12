@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.limited;
 
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.core.annotations.UseOnly;
@@ -16,14 +17,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.fml.LogicalSide;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 public class LimitedItemFilterItem extends AbstractFilterItem<LimitedItemFilter> {
 
-    public static final ICapabilityProvider<ItemStack, Void, ItemFilter> ITEM_FILTER_PROVIDER = (stack, v) -> stack
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, ItemFilter> ITEM_FILTER_PROVIDER = (stack, v) -> stack
             .getOrDefault(EIODataComponents.LIMITED_ITEM_FILTER, LimitedItemFilter.EMPTY);
 
     public LimitedItemFilterItem(Properties properties) {

@@ -1,8 +1,6 @@
 package com.enderio.enderio.content.travel;
 
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import java.util.function.ToIntFunction;
 import com.enderio.core.common.transfer.ItemTransfer;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.client.item.EnergyBarDecorator;
@@ -21,16 +19,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
 
 import java.util.List;
 
 public class TravelStaffItem extends Item implements AdvancedTooltipProvider, ICustomCreativeTabEntries {
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, EnergyHandler> ENERGY_STORAGE_PROVIDER = (stack,
-            access) -> new ItemAccessEnergyHandler(access, EIODataComponents.ENERGY, TravelStaffItem.getMaxEnergy());
+    public static final ToIntFunction<ItemStack> ENERGY_CAPACITY = stack -> TravelStaffItem.getMaxEnergy();
 
     public TravelStaffItem(Properties properties) {
         super(properties.component(EIODataComponents.TRAVEL_ITEM, true).stacksTo(1));

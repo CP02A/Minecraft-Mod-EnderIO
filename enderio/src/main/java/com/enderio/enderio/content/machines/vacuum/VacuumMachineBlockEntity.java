@@ -167,9 +167,9 @@ public abstract class VacuumMachineBlockEntity<T extends Entity> extends Machine
         super.loadAdditional(tag, registries);
 
         // TODO: Ender IO 8 - remove support for old attachment loading
-        if (hasData(EIOAttachments.ACTION_RANGE)) {
-            actionRange = getData(EIOAttachments.ACTION_RANGE);
-            removeData(EIOAttachments.ACTION_RANGE);
+        if (EIOAttachments.ACTION_RANGE.has(this)) {
+            actionRange = EIOAttachments.ACTION_RANGE.get(this);
+            EIOAttachments.ACTION_RANGE.remove(this);
         } else if (tag.contains(MachineNBTKeys.ACTION_RANGE)) {
             actionRange = ActionRange.parse(registries, Objects.requireNonNull(tag.get(MachineNBTKeys.ACTION_RANGE)));
         } else {

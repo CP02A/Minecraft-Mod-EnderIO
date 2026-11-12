@@ -1,7 +1,6 @@
 package com.enderio.enderio.tests.conduits.network;
 
 import com.enderio.core.common.transfer.TransferAdapters;
-import com.enderio.enderio.api.EnderIOCapabilities;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.network.node.NodeData;
 import com.enderio.enderio.api.conduits.network.node.NodeDataType;
@@ -169,7 +168,7 @@ public class ConduitNodeTests {
         var conduitNode = new ConduitNodeImpl(itemConduit, BlockPos.ZERO);
 
         Assertions.assertThrows(IllegalStateException.class, () -> TransferAdapters.wrapEnergy(conduitNode.getSidedCapability(Capabilities.Energy.BLOCK, Direction.UP)));
-        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getCapability(EnderIOCapabilities.SOUL_BINDABLE_BLOCK, Direction.UP, null));
+        Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.getCapability(Capabilities.Item.BLOCK, Direction.UP, null));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.hasRedstoneSignal(null));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.isConnectedToBlock(Direction.UP));
         Assertions.assertThrows(IllegalStateException.class, () -> conduitNode.isConnectedTo(Direction.UP));

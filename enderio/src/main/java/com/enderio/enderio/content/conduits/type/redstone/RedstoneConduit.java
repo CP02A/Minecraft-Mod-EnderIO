@@ -89,9 +89,9 @@ public record RedstoneConduit(Identifier texture, Identifier activeTexture, Comp
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
         if (slot == EXTRACT_FILTER_SLOT) {
-            return stack.getCapability(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER) != null;
+            return EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(stack, null) != null;
         } else if (slot == INSERT_FILTER_SLOT) {
-            return stack.getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER) != null;
+            return EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(stack, null) != null;
         }
 
         return false;

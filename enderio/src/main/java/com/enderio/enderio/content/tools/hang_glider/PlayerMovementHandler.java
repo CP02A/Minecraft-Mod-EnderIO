@@ -16,10 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +24,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 
-@EventBusSubscriber
 public class PlayerMovementHandler {
 
     /**
@@ -41,10 +37,7 @@ public class PlayerMovementHandler {
     private static final Map<Player, Integer> TICKS_FALLING_CLIENT = new WeakHashMap<>();
     @UseOnly(LogicalSide.SERVER)
     private static final Map<Player, Integer> TICKS_FALLING_SERVER = new WeakHashMap<>();
-
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Pre playerTickEvent) {
-        Player player = playerTickEvent.getEntity();
+    public static void onPlayerTick(Player player) {
         Map<Player, Integer> ticksFallingMap = player instanceof ServerPlayer ? TICKS_FALLING_SERVER
                 : TICKS_FALLING_CLIENT;
 

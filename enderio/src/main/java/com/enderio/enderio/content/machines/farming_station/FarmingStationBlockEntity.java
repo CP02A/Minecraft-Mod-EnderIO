@@ -43,9 +43,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.common.SpecialPlantable;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -383,9 +381,10 @@ public class FarmingStationBlockEntity extends PoweredMachineBlockEntity impleme
         this.boundSoul = newSoul;
         this.soulData = FarmSoul.FARM.matches(newSoul.entityTypeId()).get();
     }
-
-    @SubscribeEvent
-    static void onReload(RecipesReceivedEvent event) {
+    /**
+     * Client only: called when the client receives recipes from the server.
+     */
+    public static void onRecipesReceived() {
         reload = !reload;
     }
 

@@ -66,6 +66,8 @@ tasks.register<RewriteShimImportsTask>("shimReport") {
     passthrough.set(ShimAllowList.PASSTHROUGH)
     // NeoForge platform service implementations; they move to the NeoForge project in plan phase 4.
     excludedPackages.add("com.enderio.core.platform.neoforge")
+    // enderio's NeoForge entry point, event subscribers and capability glue (same move in phase 4).
+    excludedPackages.add("com.enderio.enderio.platform.neoforge")
     failOnViolation.set(false)
     writeSources.set(false)
     logSummary.set(true)

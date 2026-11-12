@@ -33,8 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -62,8 +60,6 @@ public class EnderBlockEntity extends BlockEntity {
     private final List<NetworkDataSlot<?>> dataSlots = new CopyOnWriteArrayList<>();
     private final List<Runnable> afterDataSync = new CopyOnWriteArrayList<>();
 
-    private final Map<BlockCapability<?, ?>, EnumMap<Direction, BlockCapabilityCache<?, ?>>> selfCapabilities = new HashMap<>();
-    private final Map<BlockCapability<?, ?>, EnumMap<Direction, BlockCapabilityCache<?, ?>>> neighbourCapabilities = new HashMap<>();
 
     private final Map<CacheFactory<?>, EnumMap<Direction, BlockLookupCache<?>>> selfCaches = new HashMap<>();
     private final Map<CacheFactory<?>, EnumMap<Direction, BlockLookupCache<?>>> neighbourCaches = new HashMap<>();
@@ -478,68 +474,6 @@ public class EnderBlockEntity extends BlockEntity {
 
         // noinspection unchecked
         return (T) cache.get();
-    }
-
-    // endregion
-
-    // region Neighboring Capabilities (deprecated, NeoForge only)
-
-    // TODO: NEO-PORT: We might want handling for Void contexts.
-    // However cannot have two methods with same method name and different context
-    // type params :(
-
-    /**
-     * @deprecated NeoForge-only. Use {@link #getSelfItems}, {@link #getSelfFluids} or {@link #getSelfEnergy}.
-     */
-    @Deprecated
-    @Nullable
-    protected <T> T getSelfCapability(BlockCapability<T, Direction> capability, Direction side) {
-        if (level == null) {
-            return null;
-        }
-
-        if (!selfCapabilities.containsKey(capability)) {
-            // We've not seen this capability before, time to register it!
-            selfCapabilities.put(capability, new EnumMap<>(Direction.class));
-
-            for (Direction direction : Direction.values()) {
-                populateSelfCachesFor(direction, capability);
-            }
-        }
-
-        if (!selfCapabilities.get(capability).containsKey(side)) {
-            return null;
-        }
-
-        // noinspection unchecked
-        return (T) selfCapabilities.get(capability).get(side).getCapability();
-    }
-
-    private void populateSelfCachesFor(Direction direction, BlockCapability<?, Direction> capability) {
-        if (level instanceof ServerLevel serverLevel) {
-            selfCapabilities.get(capability)
-                    .put(direction, BlockCapabilityCache.create(capability, serverLevel, getBlockPos(), direction));
-        }
-    }
-
-    /**
-     * @deprecated NeoForge-only. Use {@link #getNeighbouringItems}, {@link #getNeighbouringFluids} or
-     *             {@link #getNeighbouringEnergy}.
-     */
-    // TODO: Ensure SERVER usage sometime.
-    @Deprecated
-    @Nullable
-    protected <T> T getNeighbouringCapability(BlockCapability<T, Direction> capability, Direction side) {
-        if (level == null || !(level instanceof ServerLevel serverLevel)) {
-            return null;
-        }
-
-        var sidedCaches = neighbourCapabilities.computeIfAbsent(capability, c -> new EnumMap<>(Direction.class));
-        var cache = sidedCaches.computeIfAbsent(side,
-                s -> BlockCapabilityCache.create(capability, serverLevel, getBlockPos().relative(s), s.getOpposite()));
-
-        // noinspection unchecked
-        return (T) cache.getCapability();
     }
 
     // endregion

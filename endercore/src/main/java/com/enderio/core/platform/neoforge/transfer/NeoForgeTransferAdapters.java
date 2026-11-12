@@ -376,6 +376,15 @@ public final class NeoForgeTransferAdapters {
     }
 
     /**
+     * @return the Ender IO energy storage behind a storage made by {@link #fromEnergyHandler}, if that handler was
+     *         exposed through {@link #toEnergyHandler}; otherwise null.
+     */
+    @Nullable
+    public static IEnergyStorage unwrapEnergyStorage(IEnergyStorage storage) {
+        return storage instanceof EnergyHandlerEnergyStorage wrapper ? unwrapEnergy(wrapper.handler()) : null;
+    }
+
+    /**
      * Opens a transaction nested inside the thread's current transaction, or a root transaction if there is none.
      * Simulations are performed by closing the transaction without committing it.
      */

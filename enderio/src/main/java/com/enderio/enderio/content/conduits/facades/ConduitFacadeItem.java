@@ -50,7 +50,7 @@ public class ConduitFacadeItem extends BlockItem {
     @Override
     protected boolean canPlace(BlockPlaceContext context, BlockState state) {
         // Must have a valid facade
-        var facade = context.getItemInHand().getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var facade = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(context.getItemInHand(), null);
         if (facade == null || !facade.isValid()) {
             return false;
         }
@@ -68,7 +68,7 @@ public class ConduitFacadeItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
 
-        var facade = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var facade = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(stack, null);
         boolean hasFacadeTooltip = facade != null
                 && (facade.type().isBlastResistant() || facade.type().doesHideConduits());
 

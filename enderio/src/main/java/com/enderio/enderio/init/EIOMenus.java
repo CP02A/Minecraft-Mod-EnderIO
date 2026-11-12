@@ -44,8 +44,9 @@ import com.enderio.enderio.content.storage.fluid_tank.FluidTankMenu;
 import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
 import com.enderio.enderio.content.travel.travel_anchor.TravelAnchorMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import java.util.function.Consumer;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class EIOMenus {
     private static final MenuDeferredRegister MENUS = MenuDeferredRegister.create(EnderIO.MOD_ID);
@@ -159,7 +160,7 @@ public class EIOMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<EnchanterMenu>> ENCHANTER = MENUS.register("enchanter", EnchanterMenu::new);
 
-    public static void register(IEventBus eventBus) {
-        MENUS.register(eventBus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(MENUS);
     }
 }

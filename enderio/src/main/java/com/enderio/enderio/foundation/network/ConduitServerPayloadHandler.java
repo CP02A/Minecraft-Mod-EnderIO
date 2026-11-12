@@ -17,8 +17,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class ConduitServerPayloadHandler {
@@ -31,9 +29,9 @@ public class ConduitServerPayloadHandler {
     public void handleDoubleChannelFilter(ServerboundDoubleChannelPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             ItemStack mainHandItem = context.player().getMainHandItem();
-            Object channels = mainHandItem.getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER);
+            Object channels = EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(mainHandItem, null);
             if (channels == null) {
-                channels = mainHandItem.getCapability(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER);
+                channels = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(mainHandItem, null);
             }
 
             if (channels instanceof DoubleRedstoneChannel doubleRedstoneChannel) {
@@ -45,7 +43,7 @@ public class ConduitServerPayloadHandler {
     public void handleTimerFilter(ServerboundTimerFilterPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             ItemStack mainHandItem = context.player().getMainHandItem();
-            var channels = mainHandItem.getCapability(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER);
+            var channels = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(mainHandItem, null);
             if (channels instanceof RedstoneTimerFilter timer) {
                 timer.setTimer(packet.ticks(), packet.maxTicks());
             }
@@ -55,7 +53,7 @@ public class ConduitServerPayloadHandler {
     public void handleCountFilter(ServerboundCountFilterPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             ItemStack mainHandItem = context.player().getMainHandItem();
-            var channels = mainHandItem.getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER);
+            var channels = EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(mainHandItem, null);
             if (channels instanceof RedstoneCountFilter count) {
                 count.setState(packet);
             }

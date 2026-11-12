@@ -24,11 +24,11 @@ import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitTicker;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduit;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitConnectionConfig;
 import com.enderio.enderio.content.conduits.type.redstone.RedstoneConduitNetworkContext;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 public class EIOConduitTypes {
     private static final DeferredRegister<ConduitType<?, ?>> CONDUIT_TYPES = DeferredRegister
@@ -121,11 +121,11 @@ public class EIOConduitTypes {
                 .register("redstone", () -> RedstoneConduitNetworkContext.TYPE);
     }
 
-    public static void register(IEventBus bus) {
-        CONDUIT_TYPES.register(bus);
-        Data.CONDUIT_DATA_TYPES.register(bus);
-        ConnectionTypes.CONNECTION_TYPES.register(bus);
-        NodeData.NODE_DATA_TYPES.register(bus);
-        ContextTypes.CONDUIT_NETWORK_CONTEXT_TYPES.register(bus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(CONDUIT_TYPES);
+        registrar.accept(Data.CONDUIT_DATA_TYPES);
+        registrar.accept(ConnectionTypes.CONNECTION_TYPES);
+        registrar.accept(NodeData.NODE_DATA_TYPES);
+        registrar.accept(ContextTypes.CONDUIT_NETWORK_CONTEXT_TYPES);
     }
 }

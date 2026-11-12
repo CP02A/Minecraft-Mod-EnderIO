@@ -1,14 +1,12 @@
 package com.enderio.enderio.content.conduits;
 
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.MinecraftServer;
 import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.api.conduits.Conduit;
 import com.enderio.enderio.api.conduits.ConduitType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,22 +18,19 @@ import java.util.Objects;
  * This is needed, so upgrading conduits doesn't require shifting of types, but just recalculating the current connection
  */
 @SuppressWarnings("unused")
-@EventBusSubscriber
 public class ConduitSorter {
     private static final List<Holder<Conduit<?, ?>>> SORTED_CONDUITS = new ArrayList<>();
-
-    @SubscribeEvent
-    public static void serverSortTypes(ServerStartedEvent event) {
-        var conduitRegistry = event.getServer()
+    public static void serverSortTypes(MinecraftServer server) {
+        var conduitRegistry = server
                 .registryAccess()
                 .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
         sortTypes(conduitRegistry);
     }
-
-    @SubscribeEvent
-    public static void clientSortTypes(ClientPlayerNetworkEvent.LoggingIn event) {
-        var conduitRegistry = event.getPlayer()
-                .registryAccess()
+    /**
+     * Client only: called when the client player logs in.
+     */
+    public static void clientSortTypes(RegistryAccess registries) {
+        var conduitRegistry = registries
                 .lookupOrThrow(EnderIORegistries.Keys.CONDUIT);
         sortTypes(conduitRegistry);
     }

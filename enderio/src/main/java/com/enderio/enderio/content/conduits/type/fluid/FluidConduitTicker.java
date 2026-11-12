@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import com.enderio.core.common.transfer.IFluidHandler;
 
 import java.util.List;
@@ -76,9 +75,8 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
         }
 
         // Test the extracted fluid against the target
-        var extractFilter = extractConnection.inventory()
-            .getStackInSlot(FluidConduit.EXTRACT_FILTER_SLOT)
-            .getCapability(EnderIOCapabilities.FLUID_FILTER);
+        var extractFilter = EnderIOCapabilities.FLUID_FILTER.find(extractConnection.inventory()
+            .getStackInSlot(FluidConduit.EXTRACT_FILTER_SLOT), null);
 
         if (extractFilter != null) {
             extractedFluid = extractFilter.test(extractHandler, extractedFluid);
@@ -111,9 +109,8 @@ public class FluidConduitTicker extends ConduitTickerBase<FluidConduit> {
             }
 
             // Test fluid against insert filter.
-            var insertFilter = insertConnection.inventory()
-                .getStackInSlot(FluidConduit.INSERT_FILTER_SLOT)
-                .getCapability(EnderIOCapabilities.FLUID_FILTER);
+            var insertFilter = EnderIOCapabilities.FLUID_FILTER.find(insertConnection.inventory()
+                .getStackInSlot(FluidConduit.INSERT_FILTER_SLOT), null);
 
             if (insertFilter != null) {
                 fluidToInsert = insertFilter.test(insertHandler, fluidToInsert);

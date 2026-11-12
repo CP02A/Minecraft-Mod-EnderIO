@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.redstone;
 
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import net.minecraft.world.InteractionResult;
@@ -22,7 +23,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -32,33 +32,33 @@ import java.util.function.UnaryOperator;
 public class RedstoneFilterItem extends Item {
 
     // Insert filters
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> AND_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> AND_FILTER_PROVIDER =
         (stack, v) -> new RedstoneANDFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> COUNT_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> COUNT_FILTER_PROVIDER =
         (stack, v) -> new RedstoneCountFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> NAND_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> NAND_FILTER_PROVIDER =
         (stack, v) -> new RedstoneNANDFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> NOR_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> NOR_FILTER_PROVIDER =
         (stack, v) -> new RedstoneNORFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> OR_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> OR_FILTER_PROVIDER =
         (stack, v) -> new RedstoneORFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> TLATCH_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> TLATCH_FILTER_PROVIDER =
         (stack, v) -> new RedstoneTLatchFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> XNOR_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> XNOR_FILTER_PROVIDER =
         (stack, v) -> new RedstoneXNORFilter(stack);
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> XOR_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> XOR_FILTER_PROVIDER =
         (stack, v) -> new RedstoneXORFilter(stack);
 
     // Extract filters
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneInputFilter> SENSOR_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneInputFilter> SENSOR_FILTER_PROVIDER =
         (stack, v) -> RedstoneSensorFilter.INSTANCE;
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneInputFilter> TIMER_FILTER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneInputFilter> TIMER_FILTER_PROVIDER =
         (stack, v) -> new RedstoneTimerFilter(stack);
 
     // Insert & Extract filters
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneOutputFilter> NOT_FILTER_PROVIDER_INSERT =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneOutputFilter> NOT_FILTER_PROVIDER_INSERT =
         (stack, v) -> RedstoneNOTFilter.INSTANCE;
-    public static final ICapabilityProvider<ItemStack, Void, RedstoneInputFilter> NOT_FILTER_PROVIDER_EXTRACT =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, RedstoneInputFilter> NOT_FILTER_PROVIDER_EXTRACT =
         (stack, v) -> RedstoneNOTFilter.INSTANCE;
 
     private final Type type;
@@ -96,9 +96,9 @@ public class RedstoneFilterItem extends Item {
         super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
         
         // Create a filter instance to check if it's configured
-        RedstoneFilter filter = stack.getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER, null);
+        RedstoneFilter filter = EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(stack, null);
         if (filter == null) {
-            filter = stack.getCapability(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER, null);
+            filter = EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.find(stack, null);
         }
 
         if (filter != null) {

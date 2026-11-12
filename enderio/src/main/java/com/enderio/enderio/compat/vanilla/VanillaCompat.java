@@ -1,30 +1,32 @@
 package com.enderio.enderio.compat.vanilla;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import com.enderio.enderio.api.EnderIOCapabilities;
+import com.enderio.core.platform.BlockLookup;
 import com.enderio.enderio.api.soul.binding.SoulBindable;
 import com.enderio.enderio.api.soul.storage.SoulHandler;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jetbrains.annotations.Nullable;
 
-@EventBusSubscriber
+import java.util.List;
+
+/**
+ * Soul binding for vanilla spawn eggs. The providers are registered for every {@link SpawnEggItem} once items are
+ * registered (NeoForge: {@code platform.neoforge.NeoForgeCapabilities}).
+ */
 public class VanillaCompat {
 
-    public static final ICapabilityProvider<ItemStack, Void, SoulBindable> SPAWN_EGG_BINDABLE_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, SoulBindable> SPAWN_EGG_BINDABLE_PROVIDER =
         (stack, v) -> new SpawnEggSoulBindable(stack);
 
-    public static final ICapabilityProvider<ItemStack, Void, SoulHandler> SPAWN_EGG_HANDLER_PROVIDER =
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, SoulHandler> SPAWN_EGG_HANDLER_PROVIDER =
         (stack, v) -> new SpawnEggSoulHandler(stack);
 
-    @SubscribeEvent
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        for (var spawnEgg : BuiltInRegistries.ITEM.stream().filter(item -> item instanceof SpawnEggItem).toList()) {
-            event.registerItem(EnderIOCapabilities.SOUL_BINDABLE_ITEM, SPAWN_EGG_BINDABLE_PROVIDER, spawnEgg);
-            event.registerItem(EnderIOCapabilities.SOUL_HANDLER_ITEM, SPAWN_EGG_HANDLER_PROVIDER, spawnEgg);
-        }
+    /**
+     * @return every registered spawn egg. Only valid after item registration.
+     */
+    public static List<Item> spawnEggs() {
+        return BuiltInRegistries.ITEM.stream().filter(item -> item instanceof SpawnEggItem).toList();
     }
 }

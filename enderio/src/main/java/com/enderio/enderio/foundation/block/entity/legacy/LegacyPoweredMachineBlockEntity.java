@@ -1,7 +1,7 @@
 package com.enderio.enderio.foundation.block.entity.legacy;
 
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import com.enderio.core.common.transfer.TransferAdapters;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.Exposed;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.network.NetworkDataSlot;
@@ -35,8 +35,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,9 +47,9 @@ import java.util.function.Supplier;
 @Deprecated(forRemoval = true, since = "7.1")
 public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlockEntity implements MachineInstallable {
 
-    public static final ICapabilityProvider<LegacyPoweredMachineBlockEntity, Direction, EnergyHandler> ENERGY_STORAGE_PROVIDER = (
+    public static final PlatformTransfer.SidedExposure<LegacyPoweredMachineBlockEntity, IEnergyStorage> ENERGY_STORAGE_PROVIDER = (
             be, side) -> be.exposedEnergyStorage != null
-                ? TransferAdapters.exposeEnergy(be.exposedEnergyStorage.getForSide(side), be.exposedEnergyStorage)
+                ? Exposed.ofNullable(be.exposedEnergyStorage.getForSide(side), be.exposedEnergyStorage)
                 : null;
 
     /**
@@ -360,22 +358,21 @@ public abstract class LegacyPoweredMachineBlockEntity extends LegacyMachineBlock
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         energyStorage.setEnergyStored(components.getOrDefault(EIODataComponents.ENERGY, 0));
-        setData(EIOAttachments.REDSTONE_CONTROL,
-                components.getOrDefault(EIODataComponents.REDSTONE_CONTROL, RedstoneControl.ALWAYS_ACTIVE));
+        EIOAttachments.REDSTONE_CONTROL.set(this, components.getOrDefault(EIODataComponents.REDSTONE_CONTROL, RedstoneControl.ALWAYS_ACTIVE));
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(EIODataComponents.ENERGY, energyStorage.getEnergyStored());
-        components.set(EIODataComponents.REDSTONE_CONTROL, getData(EIOAttachments.REDSTONE_CONTROL));
+        components.set(EIODataComponents.REDSTONE_CONTROL, EIOAttachments.REDSTONE_CONTROL.get(this));
     }
 
     @Override
     public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
         tag.discard(MachineNBTKeys.ENERGY);
-        removeData(EIOAttachments.REDSTONE_CONTROL);
+        EIOAttachments.REDSTONE_CONTROL.remove(this);
     }
 
     // endregion

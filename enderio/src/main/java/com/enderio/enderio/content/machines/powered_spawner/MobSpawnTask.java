@@ -13,16 +13,12 @@ import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.List;
 import java.util.UUID;
 
-@EventBusSubscriber
 public class MobSpawnTask extends PoweredSpawnerTask {
 
     private float efficiency = 1;
@@ -150,9 +146,11 @@ public class MobSpawnTask extends PoweredSpawnerTask {
     }
 
     //Credit to Shadows-of-Fire for providing this workaround https://github.com/Shadows-of-Fire/Apothic-Spawners/blob/1.21/src/main/java/dev/shadowsoffire/apothic_spawners/ASEvents.java#L120
-    @SubscribeEvent
-    public static void tickNoAIMobs(EntityTickEvent.Pre e) {
-        if (e.getEntity() instanceof Mob mob) {
+    /**
+     * Called before an entity ticks: lets spawned mobs without AI still be moved (e.g. by water).
+     */
+    public static void tickNoAIMobs(Entity entity) {
+        if (entity instanceof Mob mob) {
             if (!mob.level().isClientSide() && mob.isNoAi() && mob.getPersistentData().getBooleanOr("enderio:movable", false)) {
                 mob.setNoAi(false);
                 mob.travel(new Vec3(mob.xxa, mob.yya, mob.zza));

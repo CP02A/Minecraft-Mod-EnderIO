@@ -85,7 +85,6 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -99,6 +98,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 @SuppressWarnings("unused")
 public class EIOBlocks {
@@ -608,14 +608,14 @@ public class EIOBlocks {
         return blockHolder;
     }
 
-    public static void register(IEventBus bus) {
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
         BLOCKS.addAlias(EnderIO.rl("industrial_insulation_block"), EnderIO.rl("industrial_insulation"));
         ITEMS.addAlias(EnderIO.rl("industrial_insulation_block"), EnderIO.rl("industrial_insulation"));
         BLOCKS.addAlias(EnderIO.rl("copper_alloy_block"), EnderIO.rl("conductive_alloy_block"));
         ITEMS.addAlias(EnderIO.rl("copper_alloy_block"), EnderIO.rl("conductive_alloy_block"));
 
-        BLOCKS.register(bus);
-        ITEMS.register(bus);
+        registrar.accept(BLOCKS);
+        registrar.accept(ITEMS);
     }
 
 }

@@ -7,10 +7,10 @@ import com.enderio.enderio.api.travel.TravelTargetSerializer;
 import com.enderio.enderio.api.travel.TravelTargetType;
 import com.enderio.enderio.content.enderface.EnderfaceTravelTarget;
 import com.enderio.enderio.content.travel.travel_anchor.AnchorTravelTarget;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 public class EIOTravelTargets {
     public static final DeferredRegister<TravelTargetType<?>> TRAVEL_TARGET_TYPES = DeferredRegister
@@ -32,8 +32,8 @@ public class EIOTravelTargets {
         return TRAVEL_TARGET_TYPES.register(name, TravelTargetType::simple);
     }
 
-    public static void register(IEventBus bus) {
-        TRAVEL_TARGET_TYPES.register(bus);
-        TRAVEL_TARGET_SERIALIZERS.register(bus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(TRAVEL_TARGET_TYPES);
+        registrar.accept(TRAVEL_TARGET_SERIALIZERS);
     }
 }

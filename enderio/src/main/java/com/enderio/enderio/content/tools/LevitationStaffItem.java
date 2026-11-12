@@ -1,10 +1,8 @@
 package com.enderio.enderio.content.tools;
 
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.minecraft.world.level.material.Fluid;
+import java.util.function.Predicate;
 import com.enderio.core.common.transfer.ItemTransfer;
-import com.enderio.core.common.capability.StrictFluidHandlerItemStack;
 import com.enderio.enderio.config.base.BaseConfig;
 import com.enderio.enderio.foundation.tag.EIOTags;
 import com.enderio.enderio.init.EIODataComponents;
@@ -16,18 +14,16 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
 public class LevitationStaffItem extends PoweredToggledItem {
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, ResourceHandler<FluidResource>> FLUID_HANDLER_PROVIDER = (stack,
-            access) -> new StrictFluidHandlerItemStack(EIODataComponents.ITEM_FLUID_CONTENT, access, 1000,
-                    EIOTags.Fluids.STAFF_OF_LEVITY_FUEL);
+    public static final int FLUID_CAPACITY = 1000;
+    public static final Predicate<Fluid> VALID_FLUID = fluid -> fluid.is(EIOTags.Fluids.STAFF_OF_LEVITY_FUEL);
 
     public LevitationStaffItem(Properties properties) {
         super(properties);
@@ -75,8 +71,7 @@ public class LevitationStaffItem extends PoweredToggledItem {
 
         var fluidHandler = ItemTransfer.fluid(stack);
         if (fluidHandler != null) {
-            StrictFluidHandlerItemStack.setFluid(stack, EIODataComponents.ITEM_FLUID_CONTENT,
-                    new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0)));
+            stack.set(EIODataComponents.ITEM_FLUID_CONTENT, SimpleFluidContent.copyOf(new FluidStack(EIOFluids.VAPOR_OF_LEVITY.source(), fluidHandler.getTankCapacity(0))));
         }
     }
 

@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.block.legacy;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import com.enderio.enderio.foundation.block.entity.legacy.LegacyMachineBlockEntity;
@@ -116,7 +117,7 @@ public class LegacyMachineBlock extends BaseEntityBlock {
 
         MenuProvider menuprovider = this.getMenuProvider(state, level, pos);
         if (menuprovider != null && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(menuprovider, buf -> buf.writeBlockPos(pos));
+            Services.MENUS.openMenu(serverPlayer, menuprovider, buf -> buf.writeBlockPos(pos));
         }
 
         return InteractionResult.CONSUME;

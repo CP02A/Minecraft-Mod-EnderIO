@@ -1,6 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import com.enderio.core.platform.Services;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
@@ -71,17 +71,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-@EventBusSubscriber
 public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
 
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -269,19 +262,20 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 conduitBundle.addConduit(conduit, primaryConnectionSide, player);
             } else {
                 // We might be placed using a facade item. If we are, apply the facade to the
-                var facadeProvider = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+                var facadeProvider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(stack, null);
                 if (facadeProvider != null && facadeProvider.isValid()) {
                     conduitBundle.setFacadeProvider(stack);
                 }
             }
         }
     }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void handleCancelledBlockBreak(BreakBlockEvent event) {
+    /**
+     * Called after a block break by a player was cancelled.
+     */
+    public static void handleCancelledBlockBreak(Player player, BlockPos pos, BlockState state) {
         // If a conduit bundle block break was cancelled, we'll need to send the block entity data back to the clients to correct the visuals.
-        if (event.getState().is(EIOBlocks.CONDUIT_BUNDLE) && event.isCanceled()) {
-            event.getPlayer().level().sendBlockUpdated(event.getPos(), event.getState(), event.getState(), Block.UPDATE_CLIENTS);
+        if (state.is(EIOBlocks.CONDUIT_BUNDLE)) {
+            player.level().sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -364,7 +358,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
         }
 
         // Ensure we've not left the conduit 'empty' - the short-circuit clause above this should have caught this case
-        if (!FMLEnvironment.isProduction() && conduitBundle.isEmpty()) {
+        if (Services.PLATFORM.isDevelopmentEnvironment() && conduitBundle.isEmpty()) {
             throw new IllegalStateException("Bundle became empty - should not have reached non-empty break logic.");
         }
 
@@ -432,7 +426,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 stack.shrink(1);
             }
         } else {
-            if (!FMLEnvironment.isProduction()) {
+            if (Services.PLATFORM.isDevelopmentEnvironment()) {
                 throw new IllegalStateException(
                         "ConduitBundleAccessor#canAddConduit returned true, but addConduit returned BLOCKED");
             }
@@ -451,7 +445,7 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
 
     private InteractionResult addFacade(ItemStack stack, Level level, BlockPos pos, Player player,
             ConduitBundleBlockEntity conduitBundle) {
-        var facadeProvider = stack.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var facadeProvider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(stack, null);
         if (facadeProvider == null || !facadeProvider.isValid()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
@@ -583,9 +577,8 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
                 return 0;
             }
 
-            var redstoneInsertFilter = node.getInventory(direction.getOpposite())
-                    .getStackInSlot(RedstoneConduit.INSERT_FILTER_SLOT)
-                    .getCapability(EnderIOCapabilities.REDSTONE_INSERT_FILTER);
+            var redstoneInsertFilter = EnderIOCapabilities.REDSTONE_INSERT_FILTER.find(node.getInventory(direction.getOpposite())
+                    .getStackInSlot(RedstoneConduit.INSERT_FILTER_SLOT), null);
 
             if (redstoneInsertFilter != null) {
                 return redstoneInsertFilter.getOutputSignal(context, config.insertChannel());

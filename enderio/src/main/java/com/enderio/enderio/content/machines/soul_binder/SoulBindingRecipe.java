@@ -64,8 +64,8 @@ public record SoulBindingRecipe(ItemStackTemplate result, Ingredient input, int 
             result.applyComponents(input.itemToBind.getComponents());
         }
 
-        var vialSoulBindable = vial.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
-        var resultSoulBinding = result.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
+        var vialSoulBindable = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(vial, null);
+        var resultSoulBinding = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(result, null);
 
         if (vialSoulBindable != null && resultSoulBinding != null) {
             resultSoulBinding.bindSoul(vialSoulBindable.getBoundSoul());
@@ -93,7 +93,7 @@ public record SoulBindingRecipe(ItemStackTemplate result, Ingredient input, int 
             return false;
         }
 
-        var soulBindable = recipeInput.getItem(0).getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
+        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(recipeInput.getItem(0), null);
         if (soulBindable == null || !soulBindable.hasSoul()) {
             return false;
         }

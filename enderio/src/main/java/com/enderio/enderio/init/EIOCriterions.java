@@ -5,9 +5,9 @@ import com.enderio.enderio.content.paint.PaintingTrigger;
 import com.enderio.enderio.content.tools.hang_glider.UseGliderTrigger;
 import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import java.util.function.Consumer;
 
 public class EIOCriterions {
     private static final DeferredRegister<CriterionTrigger<?>> TRIGGERS = DeferredRegister
@@ -18,8 +18,8 @@ public class EIOCriterions {
     public static final DeferredHolder<CriterionTrigger<?>, PaintingTrigger> PAINTING_TRIGGER = TRIGGERS.register("painting",
             PaintingTrigger::new);
 
-    public static void register(IEventBus modEventBus) {
-        TRIGGERS.register(modEventBus);
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
+        registrar.accept(TRIGGERS);
     }
 
 }

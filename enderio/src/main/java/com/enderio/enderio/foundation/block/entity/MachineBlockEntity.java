@@ -1,12 +1,13 @@
 package com.enderio.enderio.foundation.block.entity;
 
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import com.enderio.core.common.transfer.IItemHandlerModifiable;
+import com.enderio.core.platform.PlatformTransfer;
+import com.enderio.core.platform.Exposed;
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.util.Prediction;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
-import com.enderio.core.common.transfer.TransferAdapters;
 import net.minecraft.core.UUIDUtil;
 import com.enderio.core.annotations.UseOnly;
 import com.enderio.enderio.api.io.IOConfigurable;
@@ -50,8 +51,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 import com.enderio.core.common.transfer.IFluidHandler;
@@ -71,14 +70,22 @@ import java.util.UUID;
 public abstract class MachineBlockEntity extends EIOBlockEntity
         implements MenuProvider, Wrenchable, IOConfigurable, MachineInventoryHolder {
 
-    public static final ICapabilityProvider<MachineBlockEntity, Direction, SideConfig> SIDE_CONFIG_PROVIDER = (be,
+    public static final BlockLookup.Provider<MachineBlockEntity, @Nullable Direction, SideConfig> SIDE_CONFIG_PROVIDER = (be,
                                                                                                                 side) -> side != null && be.isIOConfigMutable() ? new SidedIOConfigurable(be, side) : null;
 
-    public static final ICapabilityProvider<MachineBlockEntity, Direction, ResourceHandler<ItemResource>> ITEM_HANDLER_PROVIDER = (be,
-            side) -> be.inventory != null ? TransferAdapters.exposeItems(be.inventory.getForSide(side), be.inventory) : null;
+    public static final PlatformTransfer.SidedExposure<MachineBlockEntity, IItemHandler> ITEM_HANDLER_PROVIDER = (be,
+            side) -> be.inventory != null ? exposeItems(be.inventory.getForSide(side), be.inventory) : null;
 
-    public static final ICapabilityProvider<BlockEntity, Void, SoulBindable> SOUL_BINDABLE = (be, ctx)
+    public static final BlockLookup.Provider<BlockEntity, @Nullable Void, SoulBindable> SOUL_BINDABLE = (be, ctx)
         -> be instanceof SoulBindable bindable ? bindable : null;
+
+    /**
+     * @return the exposure of an inventory view, or null if the view is null (nothing exposed on that side).
+     */
+    @Nullable
+    public static Exposed<IItemHandler> exposeItems(@Nullable IItemHandler view, IItemHandlerModifiable backing) {
+        return view != null ? Exposed.items(view, backing) : null;
+    }
 
     private static final ModelProperty<IOConfigurable> IO_CONFIG_PROPERTY = LegacyMachineBlockEntity.IO_CONFIG_PROPERTY;
 
@@ -339,7 +346,7 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
 
     // region Resource Distribution
 
-    // TODO: I kind of want to rewrite this without relying on getSelfCapability.
+    // TODO: I kind of want to rewrite this without relying on getSelfItems/getSelfFluids.
 
     /**
      * If you distribute resources faster than a normal machine, set the minimum interval here.
@@ -371,8 +378,8 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     private void distributeItems(Direction side) {
-        IItemHandler selfHandler = TransferAdapters.wrapItems(getSelfCapability(Capabilities.Item.BLOCK, side));
-        IItemHandler otherHandler = TransferAdapters.wrapItems(getNeighbouringCapability(Capabilities.Item.BLOCK, side));
+        IItemHandler selfHandler = getSelfItems(side);
+        IItemHandler otherHandler = getNeighbouringItems(side);
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -381,8 +388,8 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
     }
 
     private void distributeFluids(Direction side) {
-        IFluidHandler selfHandler = TransferAdapters.wrapFluids(getSelfCapability(Capabilities.Fluid.BLOCK, side));
-        IFluidHandler otherHandler = TransferAdapters.wrapFluids(getNeighbouringCapability(Capabilities.Fluid.BLOCK, side));
+        IFluidHandler selfHandler = getSelfFluids(side);
+        IFluidHandler otherHandler = getNeighbouringFluids(side);
         if (selfHandler == null || otherHandler == null) {
             return;
         }
@@ -595,9 +602,9 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
 
         // Same for IO Config
         // TODO: Ender IO 8 - remove.
-        if (hasData(EIOAttachments.IO_CONFIG)) {
-            ioConfig = getData(EIOAttachments.IO_CONFIG);
-            removeData(EIOAttachments.IO_CONFIG);
+        if (EIOAttachments.IO_CONFIG.has(this)) {
+            ioConfig = EIOAttachments.IO_CONFIG.get(this);
+            EIOAttachments.IO_CONFIG.remove(this);
         } else if (tag.contains(MachineNBTKeys.IO_CONFIG)) {
             ioConfig = IOConfig.parseOptional(registries, tag.getCompoundOrEmpty(MachineNBTKeys.IO_CONFIG));
 
@@ -609,9 +616,9 @@ public abstract class MachineBlockEntity extends EIOBlockEntity
         if (supportsRedstoneControl()) {
             // TODO: Ender IO 8 - remove.
             EIOAttachments.migrateLegacyRedstoneControl(this, tag);
-            if (hasData(EIOAttachments.REDSTONE_CONTROL)) {
-                redstoneControl = getData(EIOAttachments.REDSTONE_CONTROL);
-                removeData(EIOAttachments.REDSTONE_CONTROL);
+            if (EIOAttachments.REDSTONE_CONTROL.has(this)) {
+                redstoneControl = EIOAttachments.REDSTONE_CONTROL.get(this);
+                EIOAttachments.REDSTONE_CONTROL.remove(this);
             } else if (tag.contains(MachineNBTKeys.REDSTONE_CONTROL)) {
                 redstoneControl = RedstoneControl.parse(registries,
                         Objects.requireNonNull(tag.get(MachineNBTKeys.REDSTONE_CONTROL)));

@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.misc_blocks;
 
+import com.enderio.enderio.init.EIOAttachments;
 import net.minecraft.tags.BlockTags;
 import com.enderio.enderio.content.fire_crafting.FireCraftingManager;
 import net.minecraft.core.BlockPos;
@@ -35,7 +36,7 @@ public abstract class FireWaterFluid extends BaseFlowingFluid {
     }
 
     private void performFireCrafting(ServerLevel level, BlockPos pos) {
-        var fireCraftingManager = level.getData(FireCraftingManager.ATTACHMENT_TYPE);
+        var fireCraftingManager = EIOAttachments.FIRE_CRAFTING_MANAGER.get(level);
         fireCraftingManager.tryPerformFireCrafting(level, pos);
     }
 

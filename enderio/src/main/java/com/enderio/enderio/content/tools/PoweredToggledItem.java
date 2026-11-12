@@ -1,8 +1,6 @@
 package com.enderio.enderio.content.tools;
 
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import java.util.function.ToIntFunction;
 import com.enderio.core.common.transfer.ItemTransfer;
 import net.minecraft.world.InteractionResult;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
@@ -22,8 +20,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import com.enderio.core.common.transfer.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,8 +27,8 @@ import java.util.List;
 
 public abstract class PoweredToggledItem extends Item implements AdvancedTooltipProvider, ICustomCreativeTabEntries {
 
-    public static final ICapabilityProvider<ItemStack, ItemAccess, EnergyHandler> ENERGY_STORAGE_PROVIDER =
-        (stack, access) -> new ItemAccessEnergyHandler(access, EIODataComponents.ENERGY, ((PoweredToggledItem) stack.getItem()).getMaxEnergy());
+    /** Energy capacity of the stack, for the item energy exposure in {@code EIOCapabilityProviders}. */
+    public static final ToIntFunction<ItemStack> ENERGY_CAPACITY = stack -> ((PoweredToggledItem) stack.getItem()).getMaxEnergy();
 
     public PoweredToggledItem(Properties properties) {
         super(properties

@@ -1,11 +1,9 @@
 package com.enderio.enderio.init;
 
 import com.enderio.enderio.api.EnderIOCapabilities;
-import com.enderio.enderio.api.EnderIORegistries;
 import com.enderio.enderio.content.cold_fire.ColdFireIgniter;
 import com.enderio.enderio.content.machines.capacitor_bank.CapacitorBankItem;
 import com.enderio.enderio.content.tools.vials.VoidVialItem;
-import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
 import com.enderio.enderio.content.conduits.facades.ComponentBackedConduitFacadeProvider;
 import com.enderio.enderio.content.filters.AbstractFilterItem;
 import com.enderio.enderio.content.filters.fluid.EnderFluidFilterItem;
@@ -28,122 +26,86 @@ import com.enderio.enderio.content.tools.LevitationStaffItem;
 import com.enderio.enderio.content.tools.PoweredToggledItem;
 import com.enderio.enderio.content.travel.TravelStaffItem;
 import com.enderio.enderio.foundation.soul.SoulCapabilityProviders;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import com.enderio.core.platform.Services;
+import java.util.List;
 
-@EventBusSubscriber
+/**
+ * Item capability registrations. Called during mod construction from {@code EnderIO.init}; the platform services queue
+ * them for the loader's registration event. Conduit bundle capabilities and proxyable capabilities are NeoForge only
+ * ({@code platform.neoforge.NeoForgeCapabilities}).
+ */
 public class EIOCapabilityProviders {
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void markProxyableCapabilities(RegisterCapabilitiesEvent event) {
-        // TODO: Review these
-        event.setProxyable(EnderIOCapabilities.SIDE_CONFIG);
-        event.setProxyable(EnderIOCapabilities.SOUL_BINDABLE_BLOCK);
-        event.setProxyable(EnderIOCapabilities.SOUL_HANDLER_BLOCK);
-    }
 
-    @SubscribeEvent
-    public static void register(RegisterCapabilitiesEvent event) {
-        registerConduitCapabilities(event);
-
+    public static void register() {
         // Register item energy handlers
-        event.registerItem(Capabilities.Energy.ITEM, PoweredToggledItem.ENERGY_STORAGE_PROVIDER,
-            EIOItems.LEVITATION_STAFF, EIOItems.ELECTROMAGNET);
-        event.registerItem(Capabilities.Energy.ITEM, TravelStaffItem.ENERGY_STORAGE_PROVIDER, EIOItems.TRAVEL_STAFF);
-        // Capacitor Banks
+        Services.TRANSFER.exposeItemEnergy(() -> EIODataComponents.ENERGY, PoweredToggledItem.ENERGY_CAPACITY,
+            List.of(EIOItems.LEVITATION_STAFF, EIOItems.ELECTROMAGNET));
+        Services.TRANSFER.exposeItemEnergy(() -> EIODataComponents.ENERGY, TravelStaffItem.ENERGY_CAPACITY,
+            List.of(EIOItems.TRAVEL_STAFF));
+        // Capacitor Banks (the handler splits transfers evenly across stacked items)
         for (var capacitorBankItem : EIOBlocks.CAPACITOR_BANK_ITEMS.values()) {
-            event.registerItem(Capabilities.Energy.ITEM, CapacitorBankItem.ENERGY_STORAGE_PROVIDER, capacitorBankItem);
+            Services.TRANSFER.exposeItemEnergy(() -> EIODataComponents.ENERGY, CapacitorBankItem.ENERGY_CAPACITY,
+                List.of(capacitorBankItem));
         }
 
         // Register item fluid handlers
-        event.registerItem(Capabilities.Fluid.ITEM, LevitationStaffItem.FLUID_HANDLER_PROVIDER, EIOItems.LEVITATION_STAFF);
-        event.registerItem(Capabilities.Fluid.ITEM, ColdFireIgniter.FLUID_HANDLER_PROVIDER, EIOItems.COLD_FIRE_IGNITER);
-        event.registerItem(Capabilities.Fluid.ITEM, VoidVialItem.FLUID_HANDLER_PROVIDER, EIOItems.VOID_VIAL);
-        event.registerItem(Capabilities.Fluid.ITEM, FluidTankBlockItem.FLUID_HANDLER_PROVIDER,
-            EIOBlocks.FLUID_TANK_ITEM, EIOBlocks.PRESSURIZED_FLUID_TANK_ITEM);
+        Services.TRANSFER.exposeItemFluids(() -> EIODataComponents.ITEM_FLUID_CONTENT,
+            stack -> LevitationStaffItem.FLUID_CAPACITY, LevitationStaffItem.VALID_FLUID, List.of(EIOItems.LEVITATION_STAFF));
+        Services.TRANSFER.exposeItemFluids(() -> EIODataComponents.ITEM_FLUID_CONTENT,
+            stack -> ColdFireIgniter.FLUID_CAPACITY, ColdFireIgniter.VALID_FLUID, List.of(EIOItems.COLD_FIRE_IGNITER));
+        Services.TRANSFER.exposeItemFluids(() -> EIODataComponents.ITEM_FLUID_CONTENT,
+            stack -> VoidVialItem.FLUID_CAPACITY, VoidVialItem.VALID_FLUID, List.of(EIOItems.VOID_VIAL));
+        Services.TRANSFER.exposeItemFluids(() -> EIODataComponents.ITEM_FLUID_CONTENT, FluidTankBlockItem.FLUID_CAPACITY,
+            List.of(EIOBlocks.FLUID_TANK_ITEM, EIOBlocks.PRESSURIZED_FLUID_TANK_ITEM));
 
         // region Filters
 
         // Filter menu providers
-        event.registerItem(EnderIOCapabilities.FILTER_MENU_PROVIDER, AbstractFilterItem.FILTER_MENU_PROVIDER, EIOItems.BASIC_ITEM_FILTER,
-            EIOItems.ADVANCED_ITEM_FILTER, EIOItems.BIG_ITEM_FILTER, EIOItems.BIG_ADVANCED_ITEM_FILTER, EIOItems.BASIC_SOUL_FILTER,
-            EIOItems.LIMITED_ITEM_FILTER);
+        EnderIOCapabilities.FILTER_MENU_PROVIDER.registerItems(AbstractFilterItem.FILTER_MENU_PROVIDER, List.of(EIOItems.BASIC_ITEM_FILTER, EIOItems.ADVANCED_ITEM_FILTER, EIOItems.BIG_ITEM_FILTER, EIOItems.BIG_ADVANCED_ITEM_FILTER, EIOItems.BASIC_SOUL_FILTER, EIOItems.LIMITED_ITEM_FILTER));
 
         // Filter providers
-        event.registerItem(EnderIOCapabilities.ITEM_FILTER, EnderItemFilterItem.ITEM_FILTER_PROVIDER, EIOItems.BASIC_ITEM_FILTER, EIOItems.ADVANCED_ITEM_FILTER,
-            EIOItems.BIG_ITEM_FILTER, EIOItems.BIG_ADVANCED_ITEM_FILTER);
+        EnderIOCapabilities.ITEM_FILTER.registerItems(EnderItemFilterItem.ITEM_FILTER_PROVIDER, List.of(EIOItems.BASIC_ITEM_FILTER, EIOItems.ADVANCED_ITEM_FILTER, EIOItems.BIG_ITEM_FILTER, EIOItems.BIG_ADVANCED_ITEM_FILTER));
 
-        event.registerItem(EnderIOCapabilities.ITEM_FILTER, LimitedItemFilterItem.ITEM_FILTER_PROVIDER, EIOItems.LIMITED_ITEM_FILTER);
+        EnderIOCapabilities.ITEM_FILTER.registerItems(LimitedItemFilterItem.ITEM_FILTER_PROVIDER, List.of(EIOItems.LIMITED_ITEM_FILTER));
 
-        event.registerItem(EnderIOCapabilities.FLUID_FILTER, EnderFluidFilterItem.FLUID_FILTER_PROVIDER, EIOItems.BASIC_FLUID_FILTER);
+        EnderIOCapabilities.FLUID_FILTER.registerItems(EnderFluidFilterItem.FLUID_FILTER_PROVIDER, List.of(EIOItems.BASIC_FLUID_FILTER));
 
-        event.registerItem(EnderIOCapabilities.SOUL_FILTER, EnderSoulFilterItem.ENTITY_FILTER_PROVIDER, EIOItems.BASIC_SOUL_FILTER);
+        EnderIOCapabilities.SOUL_FILTER.registerItems(EnderSoulFilterItem.ENTITY_FILTER_PROVIDER, List.of(EIOItems.BASIC_SOUL_FILTER));
 
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> RedstoneNOTFilter.INSTANCE, EIOItems.NOT_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER, (s, c) -> RedstoneNOTFilter.INSTANCE, EIOItems.NOT_FILTER);
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> RedstoneNOTFilter.INSTANCE, List.of(EIOItems.NOT_FILTER));
+        EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.registerItems((s, c) -> RedstoneNOTFilter.INSTANCE, List.of(EIOItems.NOT_FILTER));
 
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneORFilter(s), EIOItems.OR_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneANDFilter(s), EIOItems.AND_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneNORFilter(s), EIOItems.NOR_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneNANDFilter(s), EIOItems.NAND_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneXORFilter(s), EIOItems.XOR_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneXNORFilter(s), EIOItems.XNOR_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneTLatchFilter(s), EIOItems.TLATCH_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_INSERT_FILTER, (s, c) -> new RedstoneCountFilter(s), EIOItems.COUNT_FILTER);
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneORFilter(s), List.of(EIOItems.OR_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneANDFilter(s), List.of(EIOItems.AND_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneNORFilter(s), List.of(EIOItems.NOR_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneNANDFilter(s), List.of(EIOItems.NAND_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneXORFilter(s), List.of(EIOItems.XOR_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneXNORFilter(s), List.of(EIOItems.XNOR_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneTLatchFilter(s), List.of(EIOItems.TLATCH_FILTER));
+        EnderIOCapabilities.REDSTONE_INSERT_FILTER.registerItems((s, c) -> new RedstoneCountFilter(s), List.of(EIOItems.COUNT_FILTER));
 
-        event.registerItem(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER, (s, c) -> RedstoneSensorFilter.INSTANCE, EIOItems.SENSOR_FILTER);
-        event.registerItem(EnderIOCapabilities.REDSTONE_EXTRACT_FILTER, (s, c) -> new RedstoneTimerFilter(s), EIOItems.TIMER_FILTER);
+        EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.registerItems((s, c) -> RedstoneSensorFilter.INSTANCE, List.of(EIOItems.SENSOR_FILTER));
+        EnderIOCapabilities.REDSTONE_EXTRACT_FILTER.registerItems((s, c) -> new RedstoneTimerFilter(s), List.of(EIOItems.TIMER_FILTER));
 
         // endregion
 
         // TODO: Testing the waters on doing capabilities by hand.
         // Register soul bindable items
-        event.registerItem(EnderIOCapabilities.SOUL_BINDABLE_ITEM,
-            SoulCapabilityProviders.COMPONENT_SOUL_BINDABLE_PROVIDER,
-            EIOItems.BROKEN_SPAWNER,
-            EIOBlocks.POWERED_SPAWNER_ITEM,
-            EIOBlocks.SOUL_ENGINE_ITEM);
-        
+        EnderIOCapabilities.SOUL_BINDABLE_ITEM.registerItems(SoulCapabilityProviders.COMPONENT_SOUL_BINDABLE_PROVIDER, List.of(EIOItems.BROKEN_SPAWNER, EIOBlocks.POWERED_SPAWNER_ITEM, EIOBlocks.SOUL_ENGINE_ITEM));
+
         // Solar Panels (soul bindable)
         for (var solarPanelItem : EIOBlocks.SOLAR_PANEL_ITEMS.values()) {
-            event.registerItem(EnderIOCapabilities.SOUL_BINDABLE_ITEM,
-                SoulCapabilityProviders.COMPONENT_SOUL_BINDABLE_PROVIDER,
-                solarPanelItem);
+            EnderIOCapabilities.SOUL_BINDABLE_ITEM.registerItems(SoulCapabilityProviders.COMPONENT_SOUL_BINDABLE_PROVIDER, List.of(solarPanelItem));
         }
 
         // Register read-only soul bindable items
         // Soul vial uses a read-only ISoulBindable because the soul vial is a storage which can be used for binding, but is not directly bound to.
-        event.registerItem(EnderIOCapabilities.SOUL_BINDABLE_ITEM,
-            SoulCapabilityProviders.READ_ONLY_COMPONENT_SOUL_BINDABLE_PROVIDER,
-            EIOItems.SOUL_VIAL);
+        EnderIOCapabilities.SOUL_BINDABLE_ITEM.registerItems(SoulCapabilityProviders.READ_ONLY_COMPONENT_SOUL_BINDABLE_PROVIDER, List.of(EIOItems.SOUL_VIAL));
 
         // Register single soul handler items
-        event.registerItem(EnderIOCapabilities.SOUL_HANDLER_ITEM,
-            SoulCapabilityProviders.SINGLE_COMPONENT_SOUL_HANDLER_PROVIDER,
-            EIOItems.SOUL_VIAL);
+        EnderIOCapabilities.SOUL_HANDLER_ITEM.registerItems(SoulCapabilityProviders.SINGLE_COMPONENT_SOUL_HANDLER_PROVIDER, List.of(EIOItems.SOUL_VIAL));
 
         // Conduit facades
-        event.registerItem(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER, ComponentBackedConduitFacadeProvider.PROVIDER,
-            EIOItems.CONDUIT_FACADE, EIOItems.TRANSPARENT_CONDUIT_FACADE, EIOItems.HARDENED_CONDUIT_FACADE, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE);
+        EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.registerItems(ComponentBackedConduitFacadeProvider.PROVIDER, List.of(EIOItems.CONDUIT_FACADE, EIOItems.TRANSPARENT_CONDUIT_FACADE, EIOItems.HARDENED_CONDUIT_FACADE, EIOItems.TRANSPARENT_HARDENED_CONDUIT_FACADE));
     }
-
-    // region Conduits
-
-    private static void registerConduitCapabilities(RegisterCapabilitiesEvent event) {
-        EnderIORegistries.CONDUIT_TYPE.entrySet()
-            .stream()
-            .flatMap(e -> e.getValue().exposedCapabilities().stream())
-            .forEach(e -> registerConduitCapability(event, e));
-    }
-
-    private static <TCap, TContext> void registerConduitCapability(RegisterCapabilitiesEvent event,
-        BlockCapability<TCap, TContext> capability) {
-        event.registerBlockEntity(capability, EIOBlockEntities.CONDUIT.get(),
-            ConduitBundleBlockEntity.createCapabilityProvider(capability));
-    }
-
-    // endregion
 }

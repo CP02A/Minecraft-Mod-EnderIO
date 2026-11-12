@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.vat;
 
+import com.enderio.core.common.capability.EnderFluidUtil;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.recipes.OutputStack;
 import com.enderio.core.common.util.NamedFluidContents;
@@ -46,7 +47,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +56,7 @@ import java.util.Map;
 
 public class VatBlockEntity extends MachineBlockEntity implements FluidTankUser, FluidItemInteractive {
 
-    public static final int TANK_CAPACITY = 8 * FluidType.BUCKET_VOLUME;
+    public static final int TANK_CAPACITY = 8 * EnderFluidUtil.BUCKET_VOLUME;
     public static final TankAccess INPUT_TANK = new TankAccess();
     public static final TankAccess OUTPUT_TANK = new TankAccess();
     public static final MultiSlotAccess REAGENTS = new MultiSlotAccess();

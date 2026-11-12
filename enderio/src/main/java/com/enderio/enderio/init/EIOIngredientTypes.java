@@ -5,21 +5,21 @@ import com.enderio.enderio.api.conduits.ConduitIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.AnySoulBindableIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.EmptySoulBindableIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.FilledSoulStorageIngredient;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import java.util.function.Consumer;
 
 public class EIOIngredientTypes {
     private static final DeferredRegister<IngredientType<?>> INGREDIENT_TYPES = DeferredRegister
             .create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, EnderIO.MOD_ID);
 
-    public static void register(IEventBus bus) {
+    public static void register(Consumer<DeferredRegister<?>> registrar) {
         INGREDIENT_TYPES.register("empty_soul_storage", () -> EmptySoulBindableIngredient.TYPE);
         INGREDIENT_TYPES.register("filled_soul_storage", () -> FilledSoulStorageIngredient.TYPE);
         INGREDIENT_TYPES.register("any_soul_storage", () -> AnySoulBindableIngredient.TYPE);
         INGREDIENT_TYPES.register("conduit", () -> ConduitIngredient.TYPE);
 
-        INGREDIENT_TYPES.register(bus);
+        registrar.accept(INGREDIENT_TYPES);
     }
 }

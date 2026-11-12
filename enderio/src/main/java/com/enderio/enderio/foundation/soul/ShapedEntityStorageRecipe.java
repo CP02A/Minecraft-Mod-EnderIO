@@ -27,7 +27,7 @@ public class ShapedEntityStorageRecipe extends WrappedShapedRecipe {
         ItemStack result = getWrapped().assemble(container);
 
         getItemStoringEntity(container).ifPresent(itemStack -> {
-            var inputSoulStorage = Objects.requireNonNull(itemStack.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM));
+            var inputSoulStorage = Objects.requireNonNull(EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(itemStack, null));
             SoulBoundUtils.tryBindSoul(result, inputSoulStorage.getBoundSoul());
         });
         
@@ -43,7 +43,7 @@ public class ShapedEntityStorageRecipe extends WrappedShapedRecipe {
     private Optional<ItemStack> getItemStoringEntity(CraftingInput container) {
         for (int slot = 0; slot < container.size(); slot++) {
             ItemStack stack = container.getItem(slot);
-            var soulStorage = stack.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
+            var soulStorage = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(stack, null);
             if (soulStorage != null && soulStorage.hasSoul()) {
                 return Optional.of(stack);
             }

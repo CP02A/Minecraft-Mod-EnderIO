@@ -22,7 +22,7 @@ public class SoulFilterSlot extends FilterSlot<Soul> {
 
     @Override
     public Optional<Soul> getResourceFrom(ItemStack itemStack) {
-        var soulBindable = itemStack.getCapability(EnderIOCapabilities.SOUL_BINDABLE_ITEM);
+        var soulBindable = EnderIOCapabilities.SOUL_BINDABLE_ITEM.find(itemStack, null);
         if (soulBindable != null) {
             return Optional.of(soulBindable.getBoundSoul());
         }

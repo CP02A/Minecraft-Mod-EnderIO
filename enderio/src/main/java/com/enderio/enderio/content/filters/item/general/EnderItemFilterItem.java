@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.filters.item.general;
 
+import com.enderio.core.platform.BlockLookup;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.enderio.core.annotations.UseOnly;
@@ -22,8 +23,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.fml.LogicalSide;
 import net.minecraft.world.item.component.BundleContents;
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import oshi.util.tuples.Pair;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,7 @@ import java.util.function.Supplier;
 
 public class EnderItemFilterItem extends AbstractFilterItem<EnderItemFilter> {
 
-    public static final ICapabilityProvider<ItemStack, Void, ItemFilter> ITEM_FILTER_PROVIDER = (stack, v) -> stack
+    public static final BlockLookup.Provider<ItemStack, @Nullable Void, ItemFilter> ITEM_FILTER_PROVIDER = (stack, v) -> stack
             .getOrDefault(EIODataComponents.ITEM_FILTER, EnderItemFilter.EMPTY);
 
     private final Type type;

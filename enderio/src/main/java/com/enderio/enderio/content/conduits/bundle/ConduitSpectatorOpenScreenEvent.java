@@ -1,30 +1,31 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
 import com.enderio.enderio.content.conduits.menu.ConduitMenu;
 import com.enderio.enderio.init.EIOBlocks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-@EventBusSubscriber
 public class ConduitSpectatorOpenScreenEvent {
 
     // Opening the conduit GUI allows spectators to open conduit gui while still
     // considering their selected conduit type.
     // we could probably have just opened any conduit to start but I think the
     // attention to detail is nice.
-    @SubscribeEvent
-    public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getUseItem().isFalse() || !event.getEntity().isSpectator()) {
-            return;
+    /**
+     * Called when a player right-clicks a block.
+     *
+     * @param useItemDenied whether another handler already denied using the held item.
+     * @return true to cancel the interaction with {@link InteractionResult#SUCCESS}.
+     */
+    public static boolean onRightClick(Player player, Level level, BlockPos pos, BlockHitResult hit, boolean useItemDenied) {
+        if (useItemDenied || !player.isSpectator()) {
+            return false;
         }
-
-        var level = event.getLevel();
-        var hit = event.getHitVec();
-        var pos = event.getPos();
 
         BlockState state = level.getBlockState(hit.getBlockPos());
 
@@ -36,16 +37,17 @@ public class ConduitSpectatorOpenScreenEvent {
 
                 if (conduitConnection != null) {
                     if (conduitBundle.canOpenScreen(conduitConnection.getSecond(), conduitConnection.getFirst())) {
-                        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+                        if (player instanceof ServerPlayer serverPlayer) {
                             ConduitMenu.openConduitMenu(serverPlayer, conduitBundle, conduitConnection.getFirst(),
                                     conduitConnection.getSecond());
                         }
 
-                        event.setCanceled(true);
-                        event.setCancellationResult(InteractionResult.SUCCESS);
+                        return true;
                     }
                 }
             }
         }
+
+        return false;
     }
 }

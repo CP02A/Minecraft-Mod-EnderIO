@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.drain;
 
+import com.enderio.core.common.capability.EnderFluidUtil;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.annotations.UseOnly;
@@ -40,7 +41,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
@@ -60,7 +60,7 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
 
     private final MachineFluidHandler fluidHandler;
     private static final TankAccess TANK = new TankAccess();
-    private static final int CAPACITY = 3 * FluidType.BUCKET_VOLUME;
+    private static final int CAPACITY = 3 * EnderFluidUtil.BUCKET_VOLUME;
     private static final int ENERGY_PER_BUCKET = 1_500;
     private List<BlockPos> positions;
     private int currentIndex = 0;
@@ -155,8 +155,8 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
         }
         updateMachineState(MachineState.NO_SOURCE, false);
         type = fluidState.getType();
-        return TANK.fill(this, new FluidStack(type, FluidType.BUCKET_VOLUME),
-                IFluidHandler.FluidAction.SIMULATE) == FluidType.BUCKET_VOLUME;
+        return TANK.fill(this, new FluidStack(type, EnderFluidUtil.BUCKET_VOLUME),
+                IFluidHandler.FluidAction.SIMULATE) == EnderFluidUtil.BUCKET_VOLUME;
     }
 
     public void drainFluids() {
@@ -193,11 +193,11 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
 
             // Fluid found, try to consume it
             fluidFound = true;
-            if (TANK.fill(this, new FluidStack(fluidState.getType(), FluidType.BUCKET_VOLUME),
-                    IFluidHandler.FluidAction.SIMULATE) == FluidType.BUCKET_VOLUME) {
+            if (TANK.fill(this, new FluidStack(fluidState.getType(), EnderFluidUtil.BUCKET_VOLUME),
+                    IFluidHandler.FluidAction.SIMULATE) == EnderFluidUtil.BUCKET_VOLUME) {
                 if (consumed >= ENERGY_PER_BUCKET) {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                    TANK.fill(this, new FluidStack(fluidState.getType(), FluidType.BUCKET_VOLUME),
+                    TANK.fill(this, new FluidStack(fluidState.getType(), EnderFluidUtil.BUCKET_VOLUME),
                             IFluidHandler.FluidAction.EXECUTE);
                     consumed -= ENERGY_PER_BUCKET;
                     currentIndex++;
@@ -268,9 +268,9 @@ public class DrainBlockEntity extends PoweredMachineBlockEntity implements Range
         loadTank(lookupProvider, tag);
 
         // TODO: Ender IO 8 - remove support for old attachment loading
-        if (hasData(EIOAttachments.ACTION_RANGE)) {
-            actionRange = getData(EIOAttachments.ACTION_RANGE);
-            removeData(EIOAttachments.ACTION_RANGE);
+        if (EIOAttachments.ACTION_RANGE.has(this)) {
+            actionRange = EIOAttachments.ACTION_RANGE.get(this);
+            EIOAttachments.ACTION_RANGE.remove(this);
         } else if (tag.contains(MachineNBTKeys.ACTION_RANGE)) {
             actionRange = ActionRange.parse(lookupProvider,
                     Objects.requireNonNull(tag.get(MachineNBTKeys.ACTION_RANGE)));

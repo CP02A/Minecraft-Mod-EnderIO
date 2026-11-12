@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.souldata;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.content.machines.powered_spawner.MobSpawnMode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -7,14 +8,10 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * Class that holds all information related to the mob soul in a spawner
  */
-@EventBusSubscriber
 public class SpawnerSoul {
 
     /**
@@ -45,9 +42,7 @@ public class SpawnerSoul {
 
     // SoulData Manger for the spawner data
     public static final SoulDataReloadListener<SoulData> SPAWNER = new SoulDataReloadListener<>(NAME, CODEC);
-
-    @SubscribeEvent
-    static void addResource(AddServerReloadListenersEvent event) {
-        event.addListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SPAWNER);
+    public static void register() {
+        Services.EVENTS.addServerReloadListener(com.enderio.enderio.EnderIO.rl("soul_" + NAME), SPAWNER);
     }
 }

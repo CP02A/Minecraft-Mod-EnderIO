@@ -1,5 +1,6 @@
 package com.enderio.enderio.foundation.recipe;
 
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.foundation.inventory.MachineInventory;
 import com.enderio.enderio.foundation.inventory.MultiSlotAccess;
 import net.minecraft.core.Holder;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.fml.util.thread.EffectiveSide;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -125,7 +125,7 @@ public class RecipeInputCache<T extends RecipeInput, R extends MachineRecipe<T>>
 
     private void checkCacheRebuild() {
         if (isDirty && EffectiveSide.get().isServer()) {
-            rebuildCache(ServerLifecycleHooks.getCurrentServer().getRecipeManager().recipeMap());
+            rebuildCache(Services.PLATFORM.currentServer().getRecipeManager().recipeMap());
             isDirty = false;
         }
     }

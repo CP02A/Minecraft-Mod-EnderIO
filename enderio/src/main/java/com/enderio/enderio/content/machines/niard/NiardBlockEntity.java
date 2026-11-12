@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.niard;
 
+import com.enderio.core.common.capability.EnderFluidUtil;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponentGetter;
 import com.enderio.core.common.transfer.ItemTransfer;
@@ -38,8 +39,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IFluidHandlerItem;
@@ -63,7 +62,7 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
 
     public static final  TankAccess TANK = new TankAccess();
     private final MachineFluidHandler fluidHandler;
-    private static final int TANK_CAPACITY = 4 * FluidType.BUCKET_VOLUME;
+    private static final int TANK_CAPACITY = 4 * EnderFluidUtil.BUCKET_VOLUME;
 
     private static final int ENERGY_PER_BUCKET = 1_500;
     private static final int BASE_IDLE_TICKS = 40;
@@ -106,7 +105,7 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
         do {
             BlockPos pos = iterator.current();
             if ((isSameLiquid(pos) ? isFlowingBlock(pos) : canPlace(pos))) {
-                if (getFluidTank().getFluidAmount() >= FluidType.BUCKET_VOLUME) {
+                if (getFluidTank().getFluidAmount() >= EnderFluidUtil.BUCKET_VOLUME) {
                     placeFluid(pos);
                     consumeResources();
                 }
@@ -125,7 +124,7 @@ public class NiardBlockEntity extends PoweredMachineBlockEntity implements Range
     }
 
     private void consumeResources() {
-        TANK.drain(this, FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
+        TANK.drain(this, EnderFluidUtil.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
         getEnergyStorage().consumeEnergy(ENERGY_PER_BUCKET);
     }
 

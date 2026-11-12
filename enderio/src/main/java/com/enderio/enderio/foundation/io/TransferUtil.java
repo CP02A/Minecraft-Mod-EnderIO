@@ -1,16 +1,13 @@
 package com.enderio.enderio.foundation.io;
 
+import com.enderio.core.platform.Services;
 import com.enderio.core.common.transfer.TransferHelpers;
-import com.enderio.core.common.transfer.TransferAdapters;
 import com.enderio.enderio.api.io.IOMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.enderio.core.common.transfer.IEnergyStorage;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import com.enderio.core.common.transfer.IFluidHandler;
 import com.enderio.core.common.transfer.IItemHandler;
 
@@ -116,13 +113,13 @@ public class TransferUtil {
             }
 
             // Get self capability for this side
-            IEnergyStorage selfHandler = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, direction));
+            IEnergyStorage selfHandler = Services.TRANSFER.findEnergy(level, pos, direction);
             if (selfHandler == null || !selfHandler.canExtract()) {
                 continue;
             }
 
             // Get neighbor capability
-            IEnergyStorage otherHandler = TransferAdapters.wrapEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos.relative(direction), direction.getOpposite()));
+            IEnergyStorage otherHandler = Services.TRANSFER.findEnergy(level, pos.relative(direction), direction.getOpposite());
             if (otherHandler != null && otherHandler != selfHandler && otherHandler.canReceive()) {
                 transfers.add(new EnergyStoragePair(selfHandler, otherHandler));
             }

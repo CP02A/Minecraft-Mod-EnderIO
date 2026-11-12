@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.machines.capacitor_bank;
 
+import com.enderio.core.platform.Services;
 import com.enderio.core.client.item.AdvancedTooltipProvider;
 import com.enderio.core.common.energy.ItemStackEnergy;
 import com.enderio.core.common.util.TooltipUtil;
@@ -24,16 +25,12 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.apache.commons.lang3.NotImplementedException;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Supplier;
 
-@EventBusSubscriber
 public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity> implements AdvancedTooltipProvider {
 
     public static final Identifier PLACE_ADVANCEMENT_ID = EnderIO.rl("place_capacitor_bank");
@@ -76,7 +73,7 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
 
         if (level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
             if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.openMenu(menuProvider, pos);
+                Services.MENUS.openMenu(serverPlayer, menuProvider, buf -> buf.writeBlockPos(pos));
             }
 
             return InteractionResult.SUCCESS;
@@ -98,15 +95,18 @@ public class CapacitorBankBlock extends EIOEntityBlock<CapacitorBankBlockEntity>
             + String.format("%,d", ItemStackEnergy.getMaxEnergyStored(itemStack));
         tooltips.add(TooltipUtil.styledWithArgs(EIOCommonLang.ENERGY_AMOUNT, energy));
     }
-
-    @SubscribeEvent
-    public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getLevel().isClientSide() && event.getEntity().isShiftKeyDown() && event.getLevel()
-            .getBlockEntity(event.getHitVec().getBlockPos()) instanceof CapacitorBankBlockEntity capacitorBank) {
-            if (capacitorBank.onShiftRightClick(event.getHitVec().getDirection(), event.getEntity())) {
-                event.setCanceled(true);
-            }
+    /**
+     * Called when a player right-clicks a block, before the block or item is used.
+     *
+     * @return true to cancel the interaction.
+     */
+    public static boolean rightClickBlock(Player player, Level level, BlockHitResult hitVec) {
+        if (!level.isClientSide() && player.isShiftKeyDown()
+            && level.getBlockEntity(hitVec.getBlockPos()) instanceof CapacitorBankBlockEntity capacitorBank) {
+            return capacitorBank.onShiftRightClick(hitVec.getDirection(), player);
         }
+
+        return false;
     }
 
 }

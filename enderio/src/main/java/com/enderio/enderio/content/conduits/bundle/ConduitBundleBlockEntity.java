@@ -1,5 +1,6 @@
 package com.enderio.enderio.content.conduits.bundle;
 
+import com.enderio.core.platform.Services;
 import net.minecraft.world.phys.Vec3;
 import com.enderio.core.common.util.StackNBT;
 import com.enderio.core.common.blockentity.EnderBlockEntity;
@@ -70,7 +71,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.ICapabilityProvider;
@@ -670,7 +670,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
         }
 
         if (!hasConduitStrict(conduit)) {
-            if (!FMLEnvironment.isProduction()) {
+            if (Services.PLATFORM.isDevelopmentEnvironment()) {
                 throw new IllegalArgumentException(
                         "Conduit: " + conduit.getRegisteredName() + " is not present in conduit bundle "
                                 + Arrays.toString(conduits.stream().map(Holder::getRegisteredName).toArray()));
@@ -1110,7 +1110,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
     @Override
     public boolean hasFacade() {
         return !facadeProvider.isEmpty()
-                && facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER) != null;
+                && EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null) != null;
     }
 
     @Override
@@ -1119,7 +1119,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("This bundle has no facade provider.");
         }
 
-        var provider = facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var provider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null);
         if (provider == null) {
             // TODO: How to handle this error gracefully?
             // For now default to a bedrock facade.
@@ -1135,7 +1135,7 @@ public final class ConduitBundleBlockEntity extends EnderBlockEntity
             throw new IllegalStateException("This bundle has no facade provider.");
         }
 
-        var provider = facadeProvider.getCapability(EnderIOCapabilities.CONDUIT_FACADE_PROVIDER);
+        var provider = EnderIOCapabilities.CONDUIT_FACADE_PROVIDER.find(facadeProvider, null);
         if (provider == null) {
             return FacadeType.BASIC;
         }

@@ -1,4 +1,4 @@
-package com.enderio.enderio.compat.inventorysorter;
+package com.enderio.enderio.platform.neoforge.compat;
 
 import com.enderio.enderio.content.enchanter.EnchanterMenu;
 import com.enderio.enderio.content.filters.fluid.FluidFilterSlot;
