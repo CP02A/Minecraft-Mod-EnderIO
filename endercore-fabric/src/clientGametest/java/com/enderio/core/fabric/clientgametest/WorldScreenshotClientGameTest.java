@@ -45,7 +45,10 @@ public class WorldScreenshotClientGameTest implements FabricClientGameTest {
             // A glass basin with four source blocks of the test fluid.
             server.runCommand("fill -2 -59 6 3 -59 8 minecraft:glass");
             server.runCommand("fill -1 -59 7 2 -59 7 endercore_gametest:test_fluid");
-            // Looking south, slightly down: the horizon stays in the upper third of the screen.
+            // Looking south, slightly down: the horizon stays in the upper third of the screen. The player does not
+            // fly, so an (invisible) barrier keeps the camera at this height; without it the player falls two blocks
+            // and the scene moves up out of the region the checks scan.
+            server.runCommand("setblock 0 -59 0 minecraft:barrier");
             server.runCommand("tp @p 0.5 -58 0.5 0 15");
 
             // F1: hide the HUD.
