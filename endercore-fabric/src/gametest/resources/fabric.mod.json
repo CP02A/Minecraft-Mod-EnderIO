@@ -11,7 +11,8 @@
       "com.enderio.core.fabric.gametest.EnderCoreGameTestMod"
     ],
     "fabric-gametest": [
-      "com.enderio.core.fabric.gametest.TransferBridgeGameTests"
+      "com.enderio.core.fabric.gametest.TransferBridgeGameTests",
+      "com.enderio.core.fabric.gametest.FluidGameTests"
     ]
   },
   "depends": {

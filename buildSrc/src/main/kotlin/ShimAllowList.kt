@@ -48,6 +48,12 @@ object ShimAllowList {
         "net.neoforged.neoforge.capabilities.ICapabilityProvider",
         // EnergyBarDecorator/FluidBarDecorator still implement it; Fabric registers them as ItemDecorators.
         "net.neoforged.neoforge.client.IItemDecorator",
+        // FluidDeferredRegister#register(IEventBus), Builder#customFluid, FluidDeferredHolders#type(),
+        // FluidModelRegistration.register(RegisterFluidModelsEvent, ...): deprecated fluid bridges (plan phase 3c).
+        "net.neoforged.bus.api.IEventBus",
+        "net.neoforged.neoforge.fluids.BaseFlowingFluid",
+        "net.neoforged.neoforge.fluids.FluidType",
+        "net.neoforged.neoforge.client.event.RegisterFluidModelsEvent",
     )
 
     /** Fabric only: NeoForge platform classes that deprecated shared bridges import, mapped to Fabric stubs. */

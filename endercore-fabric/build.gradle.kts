@@ -44,11 +44,6 @@ val excludedSharedFiles = listOf(
     "com/enderio/core/common/transfer/TransferAdapters.java",
     // Deprecated subclass of NeoForgeStrictItemFluidHandler. Use PlatformTransfer.exposeItemFluids(..., Predicate, ...).
     "com/enderio/core/common/capability/StrictFluidHandlerItemStack.java",
-    // Fluid builder API built on NeoForge FluidType/BaseFlowingFluid (plan phase 3c: FluidProperties + platform factory).
-    "com/enderio/core/common/registries/FluidDeferredRegister.java",
-    "com/enderio/core/common/registries/FluidDeferredHolders.java",
-    // Client fluid models for FluidDeferredRegister (and its RegisterFluidModelsEvent overload).
-    "com/enderio/core/client/fluid/FluidModelRegistration.java",
     // Client code using members NeoForge adds to vanilla client classes; the NeoForge client is being rewritten in
     // these files, so they wait for the Fabric client phase (plan phase 9) instead of being changed now:
     // FluidModel#fluidTintSource (NeoForge's FluidModel), and the classes rendering fluids through it.
