@@ -1,6 +1,7 @@
 package com.enderio.enderio.screenshottests.scenarios;
 
 import com.enderio.enderio.api.soul.Soul;
+import com.enderio.enderio.content.machines.drain.DrainBlockEntity;
 import com.enderio.enderio.content.tools.vials.SoulVialItem;
 import com.enderio.enderio.init.EIOBlocks;
 import com.enderio.enderio.init.EIOFluids;
@@ -47,6 +48,18 @@ public final class AllMachineGuisScenario implements ScreenshotScenario {
         void fill(FluidStack fluid) {
             scene.fillTank(x, 0, 0, fluid);
         }
+
+        /** The drain's tank only accepts the fluid it is draining from the world, so it is set directly. */
+        void fillDrain(FluidStack fluid) {
+            var pos = scene.pos(x, 0, 0);
+            if (!(scene.level().getBlockEntity(pos) instanceof DrainBlockEntity drain)) {
+                throw new IllegalStateException("No drain at " + pos);
+            }
+            drain.getFluidTank().setFluid(fluid.copy());
+            drain.setChanged();
+            var state = scene.level().getBlockState(pos);
+            scene.level().sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+        }
     }
 
     private static final List<Gui> GUIS = List.of(
@@ -57,7 +70,7 @@ public final class AllMachineGuisScenario implements ScreenshotScenario {
         new Gui("gui_vacuum_chest", EIOBlocks.VACUUM_CHEST),
         new Gui("gui_xp_vacuum", EIOBlocks.XP_VACUUM),
         new Gui("gui_crafter", EIOBlocks.CRAFTER),
-        new Gui("gui_drain", EIOBlocks.DRAIN, p -> p.fill(new FluidStack(Fluids.WATER, 1_000))),
+        new Gui("gui_drain", EIOBlocks.DRAIN, p -> p.fillDrain(new FluidStack(Fluids.WATER, 1_000))),
         new Gui("gui_wired_charger", EIOBlocks.WIRED_CHARGER, p -> p.insert(new ItemStack(EIOItems.TRAVEL_STAFF.get()))),
         new Gui("gui_wireless_charger", EIOBlocks.WIRELESS_CHARGER),
         new Gui("gui_soul_engine", EIOBlocks.SOUL_ENGINE),

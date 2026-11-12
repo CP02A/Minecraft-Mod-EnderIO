@@ -79,6 +79,8 @@ class ScreenshotCheckTests {
             for (int x = 10; x < 60; x++) {
                 image.set(x, y, ArgbImage.argb(110, 40, 200));
                 image.set(x + 100, y, ArgbImage.argb(240, 150, 200));
+                // The big item filters' magenta stripes (Ender IO texture, #FF26FF).
+                image.set(x + 200, y, ArgbImage.argb(255, 38, 255));
             }
         }
 
