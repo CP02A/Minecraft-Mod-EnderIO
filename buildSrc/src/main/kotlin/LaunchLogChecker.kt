@@ -22,7 +22,7 @@ object LaunchLogChecker {
 
     private val HEADER = Regex("""^\[[^\]]*\] \[[^\]]*/(TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\]""")
     private val INTERESTING_WARN = Regex(
-        """(?i)mixin|inject|duplicate|already registered|already exists|registry|conflict|overwrit|redirect|split package""")
+        """(?i)mixin|inject|duplicate|already registered|registry|conflict|overwrit|redirect|split package""")
     private val CRASH = listOf("---- Minecraft Crash Report ----", "Exception in thread \"main\"", "Failed to start the minecraft server")
 
     fun check(lines: List<String>, ownIds: List<String>, startedMarker: String): Result {

@@ -47,6 +47,8 @@ class LaunchLogCheckerTest {
             "[10:00:01] [main/WARN] (mixin) @Mixin target net.minecraft.Foo was not found enderio.fabric.mixins.json:FooMixin",
             "[10:00:01] [main/WARN] (mixin) Method overwrite conflict in lithium.mixins.json",
             "[10:00:01] [main/WARN] (Minecraft) Some unrelated warning about enderio",
+            // Expected by the migration game tests: not a registry clash.
+            "[10:00:02] [Server thread/WARN] (LegacySavedDataMigration) Not migrating legacy Ender IO data enderio_traveldata.dat: enderio/traveldata.dat already exists.",
             "[10:00:03] [Server thread/INFO] (x) $marker",
         )
         assertEquals(1, r.problems.size, r.problems.toString())
