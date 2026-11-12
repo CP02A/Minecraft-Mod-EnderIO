@@ -291,6 +291,22 @@ live stacks), so the loop is unchanged.
 | Mekanism | No (latest `1.21.1-10.7.19.85`) | modmaven |
 | Refined Storage | No (latest `3.2.1` for 26.1.2) | maven.creeperhost.net |
 
+### Fabric (`enderio-fabric`, 2026-11-12)
+
+Details in `docs/fabric-port-plan.md` section 12, "Integrations". All optional and `compileOnly` (never nested);
+Ender IO loads without them, and a game test checks that no integration class is loaded when its mod is absent.
+
+| Integration | Fabric state | Verified |
+| --- | --- | --- |
+| CC: Tweaked (`cc-tweaked-26.3-fabric` 1.121.0) | shared `compat.cctweaked`, unchanged | game test with CC loaded (`runGametest -PwithIntegrations`): provider registered, redstone conduit gives the red channel bit |
+| Jade (`26.3.5+fabric`) | shared `compat.jade`, `jade` entrypoint | compiles; plugin loaded on the server. Client run pending |
+| JEI (`jei-26.3-fabric` 31.17.0.109) | shared `compat.jei`, `jei_mod_plugin` entrypoint; Fabric fluid type through `jeiSourcePatches` + `FabricJeiFluids`. Compiled once the Fabric client packages are (until then left out, entrypoint dropped) | compiles on a local merge with `fabric-client-port`. Client run pending |
+| Curios → Trinkets Updated (`4.2.1+26.3`) | Fabric `CuriosCompat` → `FabricAccessorySlots` → `TrinketsAccessorySlots`; `legs/charm` slot (2, travel staff + electromagnet) mirrors the Curios `charm` slot | game test with Trinkets loaded |
+| Almost Unified, FTB Ultimine, LaserIO | no Fabric 26.3 build (checked 2026-11-12: AU `1.21.1-1.4.2`, Ultimine Fabric `26.1.2.7`, LaserIO NeoForge only) | excluded |
+
+Shared change: the JEI fire crafting category draws through `ClientServices` (was NeoForge's GUI extensions directly);
+NeoForge forwards 1:1. The `jei` screenshot scenario should be rerun on the next NeoForge client run.
+
 ## Datagen
 
 State: **runs and output is committed** (`src/generated/resources`, 5981 files). Recipe (1237), advancement (984),
