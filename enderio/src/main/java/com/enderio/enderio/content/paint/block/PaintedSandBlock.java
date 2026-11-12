@@ -44,7 +44,7 @@ public class PaintedSandBlock extends ColoredFallingBlock implements EntityBlock
             this.falling(paintedSandEntity);
             BlockEntity be = level.getBlockEntity(pos);
             if (be != null) {
-                paintedSandEntity.blockData = be.saveWithoutMetadata(level.registryAccess());
+                paintedSandEntity.setBlockData(be.saveWithoutMetadata(level.registryAccess()));
             }
 
             level.setBlock(pos, level.getBlockState(pos).getFluidState().createLegacyBlock(), 3);

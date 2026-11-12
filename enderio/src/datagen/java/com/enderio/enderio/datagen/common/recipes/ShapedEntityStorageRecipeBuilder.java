@@ -1,5 +1,6 @@
-package com.enderio.enderio.foundation.soul;
+package com.enderio.enderio.datagen.common.recipes;
 
+import com.enderio.enderio.foundation.soul.ShapedEntityStorageRecipe;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.Criterion;

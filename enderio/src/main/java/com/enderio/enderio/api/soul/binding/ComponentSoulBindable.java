@@ -2,14 +2,19 @@ package com.enderio.enderio.api.soul.binding;
 
 import com.enderio.enderio.api.soul.Soul;
 import net.minecraft.core.component.DataComponentType;
-import net.neoforged.neoforge.common.MutableDataComponentHolder;
+import com.enderio.enderio.api.MutableComponentAccess;
+import net.minecraft.world.item.ItemStack;
 
 public class ComponentSoulBindable implements SoulBindable {
 
-    protected final MutableDataComponentHolder parent;
+    protected final MutableComponentAccess parent;
     protected final DataComponentType<Soul> componentType;
 
-    public ComponentSoulBindable(MutableDataComponentHolder parent, DataComponentType<Soul> componentType) {
+    public ComponentSoulBindable(ItemStack stack, DataComponentType<Soul> componentType) {
+        this(MutableComponentAccess.of(stack), componentType);
+    }
+
+    public ComponentSoulBindable(MutableComponentAccess parent, DataComponentType<Soul> componentType) {
         this.parent = parent;
         this.componentType = componentType;
     }

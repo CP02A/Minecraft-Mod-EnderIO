@@ -1,25 +1,20 @@
 package com.enderio.enderio.init;
 
-import com.enderio.enderio.EnderIO;
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.api.conduits.ConduitIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.AnySoulBindableIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.EmptySoulBindableIngredient;
 import com.enderio.enderio.api.soul.binding.ingredients.FilledSoulStorageIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import java.util.function.Consumer;
 
+/**
+ * Registers Ender IO's custom ingredient types ({@code enderio:empty_soul_storage}, {@code filled_soul_storage},
+ * {@code any_soul_storage}, {@code conduit}) through {@link Services#INGREDIENTS}. Call during mod construction.
+ */
 public class EIOIngredientTypes {
-    private static final DeferredRegister<IngredientType<?>> INGREDIENT_TYPES = DeferredRegister
-            .create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, EnderIO.MOD_ID);
-
-    public static void register(Consumer<DeferredRegister<?>> registrar) {
-        INGREDIENT_TYPES.register("empty_soul_storage", () -> EmptySoulBindableIngredient.TYPE);
-        INGREDIENT_TYPES.register("filled_soul_storage", () -> FilledSoulStorageIngredient.TYPE);
-        INGREDIENT_TYPES.register("any_soul_storage", () -> AnySoulBindableIngredient.TYPE);
-        INGREDIENT_TYPES.register("conduit", () -> ConduitIngredient.TYPE);
-
-        registrar.accept(INGREDIENT_TYPES);
+    public static void register() {
+        Services.INGREDIENTS.register(EmptySoulBindableIngredient.TYPE);
+        Services.INGREDIENTS.register(FilledSoulStorageIngredient.TYPE);
+        Services.INGREDIENTS.register(AnySoulBindableIngredient.TYPE);
+        Services.INGREDIENTS.register(ConduitIngredient.TYPE);
     }
 }

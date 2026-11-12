@@ -1,12 +1,10 @@
 package com.enderio.core.common.registries;
 
 import com.enderio.core.common.fluid.FluidDefinition;
-import com.enderio.core.platform.PlatformFluids;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -14,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 public final class FluidDeferredHolders {
     private FluidDefinition definition;
-    private PlatformFluids.Registrar platform;
     private DeferredHolder<Fluid, ? extends Fluid> source;
     private DeferredHolder<Fluid, ? extends FlowingFluid> flowing;
     private DeferredBlock<LiquidBlock> block;
@@ -34,21 +31,6 @@ public final class FluidDeferredHolders {
         return definition.descriptionId();
     }
 
-    /**
-     * @deprecated NeoForge-only. Use {@link #definition()} or {@link #descriptionId()}.
-     * @throws UnsupportedOperationException on loaders without fluid types
-     */
-    @Deprecated
-    @SuppressWarnings({ "unchecked", "deprecation" })
-    public DeferredHolder<FluidType, ? extends FluidType> type() {
-        Object type = platform.nativeFluidType(definition);
-        if (type == null) {
-            throw new UnsupportedOperationException("This loader has no fluid types");
-        }
-
-        return (DeferredHolder<FluidType, ? extends FluidType>) type;
-    }
-
     public DeferredHolder<Fluid, ? extends Fluid> source() {
         return source;
     }
@@ -65,9 +47,8 @@ public final class FluidDeferredHolders {
         return bucket;
     }
 
-    void definition(FluidDefinition definition, PlatformFluids.Registrar platform) {
+    void definition(FluidDefinition definition) {
         this.definition = definition;
-        this.platform = platform;
     }
 
     void source(DeferredHolder<Fluid, ? extends Fluid> source) {

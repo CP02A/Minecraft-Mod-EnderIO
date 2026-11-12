@@ -16,7 +16,6 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -98,16 +97,6 @@ public final class NeoForgePlatformFluids implements PlatformFluids {
         @Override
         public List<DeferredRegister<?>> registers() {
             return List.of(fluidTypes);
-        }
-
-        @Override
-        public Object nativeFluidProperties(FluidDefinition fluid) {
-            return properties(fluid);
-        }
-
-        @Override
-        public @Nullable Object nativeFluidType(FluidDefinition fluid) {
-            return type(fluid);
         }
 
         private DeferredHolder<FluidType, FluidType> type(FluidDefinition fluid) {

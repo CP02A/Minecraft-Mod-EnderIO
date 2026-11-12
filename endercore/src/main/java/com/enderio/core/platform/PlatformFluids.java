@@ -3,7 +3,6 @@ package com.enderio.core.platform;
 import com.enderio.core.common.fluid.FluidDefinition;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -44,22 +43,5 @@ public interface PlatformFluids {
          * Fabric: none).
          */
         List<DeferredRegister<?>> registers();
-
-        /**
-         * NeoForge only, for the deprecated {@code Builder#customFluid} bridge: a new
-         * {@code BaseFlowingFluid.Properties} for {@code fluid}.
-         *
-         * @throws UnsupportedOperationException on other loaders
-         */
-        @Deprecated
-        Object nativeFluidProperties(FluidDefinition fluid);
-
-        /**
-         * NeoForge only, for the deprecated {@code FluidDeferredHolders#type()}: the fluid type holder, or null on
-         * loaders without fluid types.
-         */
-        @Deprecated
-        @Nullable
-        Object nativeFluidType(FluidDefinition fluid);
     }
 }

@@ -14,7 +14,8 @@
       "com.enderio.core.fabric.gametest.TransferBridgeGameTests",
       "com.enderio.core.fabric.gametest.FluidGameTests",
       "com.enderio.core.fabric.gametest.PlatformServiceGameTests",
-      "com.enderio.core.fabric.gametest.DataMapRegistryGameTests"
+      "com.enderio.core.fabric.gametest.DataMapRegistryGameTests",
+      "com.enderio.core.fabric.gametest.IngredientGameTests"
     ]
   },
   "depends": {
