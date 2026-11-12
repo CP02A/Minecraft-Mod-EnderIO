@@ -619,15 +619,18 @@ public class ConduitBundleBlock extends Block implements EntityBlock, SimpleWate
             return true;
         }
 
-        if (!conduitBundle.getConduits().isEmpty() && conduitBundle.getConduits().getFirst().isBound()) {
-            ConduitBreakParticle.addDestroyEffects(pos, state2, conduitBundle.getConduits().getFirst().value());
-        }
-
+        // Bare conduits: no landing particles. This runs on the server only; the client particle code
+        // (ConduitBreakParticle) cannot run here (a dedicated server has no client classes).
         return true;
     }
 
     @Override
     public boolean addRunningEffects(BlockState state, Level level, BlockPos blockpos, Entity entity) {
+        // Entity#spawnSprintParticle runs on both sides; the particles are client-side (the server adds none).
+        if (!level.isClientSide()) {
+            return true;
+        }
+
         if (!(level.getBlockEntity(blockpos) instanceof ConduitBundleBlockEntity conduitBundle && !conduitBundle.isEmpty())) {
             return true;
         }
