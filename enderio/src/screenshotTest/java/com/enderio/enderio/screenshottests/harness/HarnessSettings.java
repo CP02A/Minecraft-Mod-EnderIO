@@ -30,6 +30,6 @@ public record HarnessSettings(boolean enabled, Path outputDir, @Nullable Path re
             references == null || references.isBlank() ? null : Path.of(references),
             Boolean.getBoolean("enderio.screenshots.update_references"),
             System.getProperty("enderio.screenshots.filter", ""),
-            Integer.getInteger("enderio.screenshots.timeout", 15 * 60));
+            Integer.getInteger("enderio.screenshots.timeout", 25 * 60));
     }
 }

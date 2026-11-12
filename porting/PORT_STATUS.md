@@ -29,6 +29,30 @@ side only): `./gradlew build` (unit tests endercore 73, enderio 778, endercore-f
 `runClientData` (must write 0 files: client pass block state model wrapping, pass 3 ingredient JSON/recipe builder),
 `:endercore-fabric:runClient -PendercoreStopAfterStart` and `:endercore-fabric:runClientGametest`.
 
+**Static client audit (2026-11-12, no client launched).** Prompted by the invisible Insert/Extract labels of the
+conduit screen (colour `4210752` = `0x404040`, alpha 0, which 26.x does not draw). Fixed:
+- colours without alpha: `IOConduitScreenType` Insert/Extract labels (2), `EnchanterScreen` level cost colours
+  (green/red, 2), `FluidBarDecorator.BAR_COLOR` (`0xB168E4`, the levitation staff's bar for untinted fluids) and
+  `ItemBarRenderer` now draws its colour opaque (1.21.1 drew it with blending off, so plain RGB tints showed);
+- missing vanilla sprites: endercore `AbstractClientSlotListTooltip` (filter tooltips listing their contents) used
+  `minecraft:container/bundle/background` and `container/bundle/slot`, removed with the bundle tooltip redesign; now
+  no background (like 26.x bundles) and the nine-sliced `container/bundle/slot_background`;
+- lang: `ConduitProbeItem` named conduits through `item.<ns>.conduit.<path>`, which never existed (also wrong in
+  1.21.1); now `conduit.<ns>.<path>`, the conduit name;
+- `RenderSystem` leftovers: 14 unused `RenderSystem` imports removed (no `RenderSystem` calls remain in endercore or
+  enderio; the excluded Mekanism module of enderio-modded-conduits still has `setShaderColor` calls, to port when it
+  is re-enabled).
+Checked and fine: all other text/fill colours (incl. JEI categories and multi-line calls), every texture/sprite/model
+identifier literal against the assets (enderio, endercore, modded conduits, vanilla jar), no sprite/texture mix-ups,
+40/40 menus have a registered screen, key mappings and category translated, every `*Lang`/`EnumLangMap` key and every
+enum icon and conduit icon/texture/name exists. Dead keys left alone (also unused in 1.21.1, Crowdin has them):
+`ConduitLang.FLUID_CONDUIT_CHANGE_FLUID1..3`, `ToolsLang.SOUL_VIAL_ERROR_BOSS`, `AdvancementsLang.MULTIBLOCK_CONNECTED_TEXTURES`
+(`hint.enderio.connected_textures.text`). New regression checks in `check`: `:enderio:checkClientSources`
+(`buildSrc/.../ClientSourceChecker.kt`) and `ClientResourceCoverageTests`; see `docs/testing.md` "Client checks
+without a client". New screenshot scenarios **written, not run** (no references): `conduit_guis`,
+`all_machine_guis`, `filter_guis`, `wrench_io_config`, `conduit_probe`, `item_bars` (40 screenshots; the run
+timeout default went from 15 to 25 minutes).
+
 Decoupling pass 3 (`docs/fabric-port-plan.md` section 10.3): custom ingredients via `Services.INGREDIENTS` (Fabric
 reads Ender IO's types in NeoForge's `"neoforge:ingredient_type"` JSON), fire water as a `FluidBehaviour`, the
 deprecated endercore fluid bridges and three Fabric compile stubs removed, `MutableComponentAccess` in the soul API,

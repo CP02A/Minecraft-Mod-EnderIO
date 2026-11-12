@@ -21,6 +21,13 @@ public final class Scenarios {
         new SpecialItemsScenario(),
         new WorldInGuiScenario(),
         new GliderScenario(),
+        // Written without a client run (2026-11-12); no references yet, see docs/testing.md.
+        new ConduitGuisScenario(),
+        new AllMachineGuisScenario(),
+        new FilterGuisScenario(),
+        new WrenchIoConfigScenario(),
+        new ConduitProbeScenario(),
+        new ItemBarsScenario(),
         new JeiScenario());
 
     private Scenarios() {

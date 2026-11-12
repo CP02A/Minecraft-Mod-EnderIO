@@ -10,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -108,6 +110,49 @@ public final class Shots {
         });
         context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 100, "container screen for " + pos);
         context.waitTicks(5);
+    }
+
+    /**
+     * Uses the held item on a block face from the client, like a player's right click (sent to the server as a use
+     * packet, so item hooks such as the yeta wrench run on both sides). Does not wait for a screen.
+     */
+    public static void useHeldItemOn(ClientTestContext context, BlockPos pos, Direction face) {
+        context.runOnClient(mc -> {
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        });
+        context.waitTicks(3);
+    }
+
+    /**
+     * Waits until the server-held item is in the client's main hand, then right-clicks it in the air while sneaking
+     * (filters open their screen on sneak + use) and waits for the container screen.
+     */
+    public static void openHeldItemScreen(ClientTestContext context, ItemStack expected) {
+        context.waitFor(mc -> mc.player != null && ItemStack.isSameItem(mc.player.getMainHandItem(), expected), 100,
+            "client holds " + expected);
+        context.runOnServer(server -> server.getPlayerList().getPlayers().forEach(player -> {
+            player.setShiftKeyDown(true);
+            player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+            player.setShiftKeyDown(false);
+        }));
+        context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 100, "container screen for " + expected);
+        context.waitTicks(5);
+    }
+
+    /**
+     * Puts the mouse over a slot of the open container screen (by menu slot index), so its tooltip shows.
+     */
+    public static void hoverSlot(ClientTestContext context, int slotIndex) {
+        int[] pos = context.computeOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) {
+                throw new IllegalStateException("No container screen open: " + mc.gui.screen());
+            }
+            Slot slot = screen.getMenu().getSlot(slotIndex);
+            return new int[] { screen.getLeftPos() + slot.x + 8, screen.getTopPos() + slot.y + 8 };
+        });
+        mouse(context, pos[0], pos[1]);
+        context.waitTicks(3);
     }
 
     public static void closeScreen(ClientTestContext context) {
