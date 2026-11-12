@@ -5,9 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.BlockLightEngine;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
@@ -27,8 +30,7 @@ public abstract class BlockLightEngineMixin {
             return original.call(state);
         }
 
-        var level = ((LightEngineAccessor) this).enderio$chunkSource().getLevel();
-        return FabricExtensions.lightEmission(state, level, BlockPos.of(blockNode));
+        return enderio$emission(state, BlockPos.of(blockNode), original);
     }
 
     @WrapOperation(method = "lambda$propagateLightSources$0", at = @At(value = "INVOKE",
@@ -39,7 +41,17 @@ public abstract class BlockLightEngineMixin {
             return original.call(state);
         }
 
-        var level = ((LightEngineAccessor) this).enderio$chunkSource().getLevel();
-        return FabricExtensions.lightEmission(state, level, pos);
+        return enderio$emission(state, pos, original);
+    }
+
+    /**
+     * Asks the chunk, not the level: the light engine runs on its own thread, where {@code Level#getBlockEntity}
+     * returns null; the chunk's block entities can be read from there.
+     */
+    @Unique
+    private int enderio$emission(BlockState state, BlockPos pos, Operation<Integer> original) {
+        BlockGetter chunk = ((LightEngineAccessor) this).enderio$chunkSource()
+            .getChunkForLighting(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+        return chunk != null ? FabricExtensions.lightEmission(state, chunk, pos) : original.call(state);
     }
 }

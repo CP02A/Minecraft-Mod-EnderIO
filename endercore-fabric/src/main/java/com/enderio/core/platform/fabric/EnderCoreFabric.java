@@ -8,6 +8,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.level.ServerLevel;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
@@ -15,8 +17,12 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -27,6 +33,8 @@ public final class EnderCoreFabric implements ModInitializer {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<RecipeSerializer<?>> SYNCED_SERIALIZERS = Collections.synchronizedSet(new HashSet<>());
     private static boolean afterMain;
+    /** Block entities waiting for {@code onLoad} (server thread only). */
+    private static final Map<ServerLevel, List<EnderBlockEntity>> FRESH_BLOCK_ENTITIES = new HashMap<>();
 
     @Override
     public void onInitialize() {
@@ -35,12 +43,26 @@ public final class EnderCoreFabric implements ModInitializer {
         FabricPlatformDataMaps.init();
         EnderCore.init();
 
-        // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension#onLoad / #onChunkUnloaded).
+        // EnderBlockEntity hooks (NeoForge: IBlockEntityExtension#onLoad / #onChunkUnloaded). NeoForge calls onLoad at
+        // the start of the level's next block entity tick (Level#addFreshBlockEntities), not while the chunk loads:
+        // onLoad may read neighbouring blocks (redstone), and doing that inside a chunk load loads the next chunk from
+        // within it, which hangs the server. The same deferral here.
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
             if (blockEntity instanceof EnderBlockEntity enderBlockEntity) {
-                enderBlockEntity.onLoad();
+                FRESH_BLOCK_ENTITIES.computeIfAbsent(level, l -> new ArrayList<>()).add(enderBlockEntity);
             }
         });
+        ServerTickEvents.START_LEVEL_TICK.register(level -> {
+            List<EnderBlockEntity> fresh = FRESH_BLOCK_ENTITIES.remove(level);
+            if (fresh != null) {
+                for (EnderBlockEntity blockEntity : fresh) {
+                    if (!blockEntity.isRemoved() && blockEntity.hasLevel()) {
+                        blockEntity.onLoad();
+                    }
+                }
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> FRESH_BLOCK_ENTITIES.clear());
         ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(blockEntity -> {
             if (blockEntity instanceof EnderBlockEntity enderBlockEntity) {
                 enderBlockEntity.onChunkUnloaded();
