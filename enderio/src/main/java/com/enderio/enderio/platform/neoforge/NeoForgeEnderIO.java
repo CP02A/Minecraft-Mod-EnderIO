@@ -11,7 +11,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
+import com.enderio.enderio.platform.neoforge.client.NeoForgeEnderIOClient;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
@@ -23,7 +25,7 @@ import net.neoforged.neoforge.registries.NewRegistryEvent;
 @Mod(EnderIO.MOD_ID)
 public final class NeoForgeEnderIO {
 
-    public NeoForgeEnderIO(IEventBus modEventBus) {
+    public NeoForgeEnderIO(ModContainer modContainer, IEventBus modEventBus) {
         EnderIO.init(register -> register.register(modEventBus));
         NeoForgeLootModifiers.register(modEventBus);
 
@@ -37,6 +39,10 @@ public final class NeoForgeEnderIO {
         modEventBus.addListener(NeoForgeEnderIO::addBuiltInPacks);
 
         NeoForgeEnderIOEvents.register(modEventBus);
+
+        if (Services.PLATFORM.isPhysicalClient()) {
+            NeoForgeEnderIOClient.init(modContainer, modEventBus);
+        }
     }
 
     private static void registerRegistries(NewRegistryEvent event) {

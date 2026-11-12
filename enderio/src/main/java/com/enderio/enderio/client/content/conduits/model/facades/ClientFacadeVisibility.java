@@ -1,17 +1,15 @@
 package com.enderio.enderio.client.content.conduits.model.facades;
 
 import com.enderio.core.annotations.UseOnly;
+import com.enderio.core.platform.PlatformEvents;
+import com.enderio.core.platform.Services;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 // TODO: In future, support hiding specific conduit types too.
-@EventBusSubscriber(value = Dist.CLIENT)
 public class ClientFacadeVisibility {
 
     private static boolean FACADES_VISIBLE = true;
@@ -21,19 +19,22 @@ public class ClientFacadeVisibility {
         return FACADES_VISIBLE;
     }
 
-    @SubscribeEvent
-    public static void onTick(PlayerTickEvent.Pre event) {
+    public static void register() {
+        Services.EVENTS.onPlayerTick(PlatformEvents.TickPhase.START, ClientFacadeVisibility::onTick);
+    }
+
+    private static void onTick(Player player) {
         // Update every tick on the client.
 
         if (Minecraft.getInstance() == null || Minecraft.getInstance().level == null) {
             return;
         }
 
-        if (event.getEntity() != Minecraft.getInstance().player) {
+        if (player != Minecraft.getInstance().player) {
             return;
         }
 
-        setFacadesVisible(FacadeUtil.areFacadesVisible(event.getEntity()));
+        setFacadesVisible(FacadeUtil.areFacadesVisible(player));
     }
 
     private static void setFacadesVisible(boolean visible) {

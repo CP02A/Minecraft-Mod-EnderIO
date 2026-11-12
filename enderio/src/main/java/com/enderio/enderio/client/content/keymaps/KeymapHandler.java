@@ -1,5 +1,7 @@
 package com.enderio.enderio.client.content.keymaps;
 
+import com.enderio.core.platform.PlatformEvents;
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.enderio.EnderIO;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.enderio.enderio.config.base.BaseConfig;
@@ -8,14 +10,8 @@ import com.enderio.enderio.foundation.network.packets.ServerboundToggleMagnetPac
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.util.Lazy;
 
-@EventBusSubscriber(value = Dist.CLIENT)
 public class KeymapHandler {
 
     public static final KeyMapping.Category ENDERIO_KEYBIND_CATEGORY = new KeyMapping.Category(EnderIO.rl("enderio"));
@@ -25,15 +21,14 @@ public class KeymapHandler {
     private static int travelKeyTicks = 0;
     private static boolean travelTargetsVisible = false;
 
-    @SubscribeEvent
-    public static void registerKeyMappings(RegisterKeyMappingsEvent event){
-        event.registerCategory(ENDERIO_KEYBIND_CATEGORY);
-        event.register(TRAVEL_STAFF_KEY.get());
-        event.register(TOGGLE_MAGNET_KEY.get());
+    public static void register() {
+        ClientServices.CLIENT.registerKeyMappingCategory(ENDERIO_KEYBIND_CATEGORY);
+        ClientServices.CLIENT.registerKeyMapping(TRAVEL_STAFF_KEY);
+        ClientServices.CLIENT.registerKeyMapping(TOGGLE_MAGNET_KEY);
+        ClientServices.CLIENT.onClientTick(PlatformEvents.TickPhase.END, minecraft -> keyHandler());
     }
 
-    @SubscribeEvent
-    public static void keyHandler(ClientTickEvent.Post event){
+    private static void keyHandler(){
         var minecraft = Minecraft.getInstance();
 
 

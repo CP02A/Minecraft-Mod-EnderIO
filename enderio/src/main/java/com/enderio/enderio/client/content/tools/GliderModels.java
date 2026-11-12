@@ -1,14 +1,12 @@
 package com.enderio.enderio.client.content.tools;
 
+import com.enderio.core.platform.client.ClientServices;
+import com.enderio.core.platform.client.StandaloneModel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
-import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -20,12 +18,15 @@ import java.util.Optional;
  * standalone models, one per glider item.
  */
 public final class GliderModels {
-    private static final Map<Item, StandaloneModelKey<QuadCollection>> KEYS = new HashMap<>();
+    private static final Map<Item, StandaloneModel<QuadCollection>> KEYS = new HashMap<>();
 
     private GliderModels() {
     }
 
-    public static void register(ModelEvent.RegisterStandalone event) {
+    /**
+     * Lists the glider models and registers them; called on every model reload.
+     */
+    public static void register(StandaloneModel.Registrar registrar) {
         KEYS.clear();
         var gliderModels = Minecraft.getInstance()
                 .getResourceManager()
@@ -39,8 +40,8 @@ public final class GliderModels {
                         gliderModelPath.getPath()
                                 .substring("models/".length(), gliderModelPath.getPath().length() - ".json".length()));
 
-                StandaloneModelKey<QuadCollection> key = new StandaloneModelKey<>(modelId::toString);
-                event.register(key, SimpleUnbakedStandaloneModel.quadCollection(modelId));
+                StandaloneModel<QuadCollection> key = ClientServices.CLIENT.standaloneQuadCollection(modelId);
+                registrar.register(key);
                 KEYS.put(gliderItem.get(), key);
             }
         }
@@ -48,12 +49,12 @@ public final class GliderModels {
 
     @Nullable
     public static QuadCollection get(Item item) {
-        StandaloneModelKey<QuadCollection> key = KEYS.get(item);
+        StandaloneModel<QuadCollection> key = KEYS.get(item);
         if (key == null) {
             return null;
         }
 
-        return Minecraft.getInstance().getModelManager().getStandaloneModel(key);
+        return key.get();
     }
 
     private static Optional<Item> findGliderForModel(Identifier rl) {

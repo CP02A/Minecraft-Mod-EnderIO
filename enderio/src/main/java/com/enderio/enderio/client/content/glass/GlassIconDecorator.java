@@ -8,9 +8,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.IItemDecorator;
+import com.enderio.core.platform.client.ItemDecorator;
 
-public class GlassIconDecorator implements IItemDecorator {
+public class GlassIconDecorator implements ItemDecorator {
     public static final GlassIconDecorator INSTANCE = new GlassIconDecorator();
 
     private static final float COUNT_BLIT_HEIGHT = 200;

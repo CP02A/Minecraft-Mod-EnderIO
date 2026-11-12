@@ -1,5 +1,7 @@
 package com.enderio.enderio.client.content.travel;
 
+import com.enderio.core.platform.PlatformEvents;
+import com.enderio.core.platform.client.ClientServices;
 import net.minecraft.client.particle.SingleQuadParticle;
 import com.enderio.enderio.content.travel.TravelHandler;
 import net.minecraft.client.Minecraft;
@@ -8,21 +10,19 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Calendar;
 
-@EventBusSubscriber(value = Dist.CLIENT)
 public class TravelParticleHandler {
     private static int tick = 0;
 
-    @SubscribeEvent
-    public static void clientTick(ClientTickEvent.Post e) {
+    public static void register() {
+        ClientServices.CLIENT.onClientTick(PlatformEvents.TickPhase.END, minecraft -> clientTick());
+    }
+
+    private static void clientTick() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             tick++;

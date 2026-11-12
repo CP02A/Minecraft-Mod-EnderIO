@@ -8,14 +8,14 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.neoforged.neoforge.client.gui.GuiLayer;
+import com.enderio.core.platform.client.HudLayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 
-public class TravelAnchorHud implements GuiLayer {
+public class TravelAnchorHud implements HudLayer {
     public static final TravelAnchorHud INSTANCE = new TravelAnchorHud();
 
     private TravelAnchorHud() {

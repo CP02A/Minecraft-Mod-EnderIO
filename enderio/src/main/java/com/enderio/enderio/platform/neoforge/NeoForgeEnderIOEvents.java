@@ -1,6 +1,7 @@
 package com.enderio.enderio.platform.neoforge;
 
 import com.enderio.core.platform.Services;
+import com.enderio.enderio.platform.neoforge.client.NeoForgeEnderIOClientEvents;
 import com.enderio.enderio.content.conduits.bundle.ConduitBundleBlock;
 import com.enderio.enderio.content.conduits.bundle.ConduitSpectatorOpenScreenEvent;
 import com.enderio.enderio.content.conduits.network.ConduitNetworkSavedData;

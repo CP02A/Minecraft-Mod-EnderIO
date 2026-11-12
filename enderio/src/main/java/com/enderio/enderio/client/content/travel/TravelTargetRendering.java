@@ -1,5 +1,6 @@
 package com.enderio.enderio.client.content.travel;
 
+import com.enderio.core.platform.client.ClientServices;
 import com.enderio.enderio.EnderIO;
 import com.enderio.enderio.api.travel.RegisterTravelRenderersEvent;
 import com.enderio.enderio.api.travel.TravelRenderer;
@@ -10,19 +11,15 @@ import com.enderio.enderio.client.content.keymaps.KeymapHandler;
 import com.enderio.enderio.content.travel.TravelHandler;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModLoader;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -30,19 +27,20 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@EventBusSubscriber(value = Dist.CLIENT)
 public class TravelTargetRendering {
-
-    private static final ContextKey<List<Extracted>> EXTRACTED_TARGETS = new ContextKey<>(EnderIO.rl("travel_targets"));
 
     private record Extracted(BlockPos pos, TravelRenderer.Submitter submitter) {
     }
 
     private static Map<TravelTargetType<?>, TravelRenderer<?>> RENDERERS;
 
+    public static void register() {
+        ClientServices.CLIENT.registerLevelRenderer(EnderIO.rl("travel_targets"), TravelTargetRendering::extractLevel,
+                TravelTargetRendering::submit);
+    }
+
     public static void init() {
-        var event = new RegisterTravelRenderersEvent();
-        ModLoader.postEvent(event);
+        var event = RegisterTravelRenderersEvent.LISTENERS.post(new RegisterTravelRenderersEvent());
         var factories = event.getRenderers();
 
         RENDERERS = new HashMap<>();
@@ -67,16 +65,18 @@ public class TravelTargetRendering {
         return renderer.extract(target, level, camera, distanceSquared, isActive, partialTick);
     }
 
-    @SubscribeEvent
-    public static void extractLevel(ExtractLevelRenderStateEvent event) {
-        ClientLevel level = event.getLevel();
+    /**
+     * @return the targets to draw, or null for none.
+     */
+    @Nullable
+    private static List<Extracted> extractLevel(ClientLevel level, Camera camera, DeltaTracker deltaTracker) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || RENDERERS == null) {
-            return;
+            return null;
         }
 
         if (!TravelHandler.canTeleport(player) && !KeymapHandler.showTravelTargets()) {
-            return;
+            return null;
         }
 
         boolean itemTeleport = TravelHandler.canItemTeleport(player) || KeymapHandler.showTravelTargets();
@@ -84,7 +84,7 @@ public class TravelTargetRendering {
         // needed for smooth rendering
         // the boolean value controls whether it's still smooth while the game world is
         // paused (e.g. /tick freeze)
-        float partialTick = event.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
 
         List<Extracted> extracted = new ArrayList<>();
         @Nullable
@@ -98,30 +98,24 @@ public class TravelTargetRendering {
             }
 
             boolean active = activeTarget == target;
-            var submitter = extract(target, level, event.getCamera(), distanceSquared, active, partialTick);
+            var submitter = extract(target, level, camera, distanceSquared, active, partialTick);
             if (submitter != null) {
                 extracted.add(new Extracted(target.pos(), submitter));
             }
         }
 
-        event.getRenderState().setRenderData(EXTRACTED_TARGETS, extracted.isEmpty() ? null : extracted);
+        return extracted.isEmpty() ? null : extracted;
     }
 
-    @SubscribeEvent
-    public static void submit(SubmitCustomGeometryEvent event) {
-        List<Extracted> extracted = event.getLevelRenderState().getRenderData(EXTRACTED_TARGETS);
-        if (extracted == null) {
-            return;
-        }
-
-        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+    private static void submit(List<Extracted> extracted, PoseStack poseStack, SubmitNodeCollector collector,
+            LevelRenderState levelRenderState) {
+        CameraRenderState camera = levelRenderState.cameraRenderState;
         Vec3 cameraPos = camera.pos;
-        PoseStack poseStack = event.getPoseStack();
         for (Extracted target : extracted) {
             poseStack.pushPose();
             poseStack.translate(target.pos().getX() - cameraPos.x, target.pos().getY() - cameraPos.y,
                     target.pos().getZ() - cameraPos.z);
-            target.submitter().submit(poseStack, event.getSubmitNodeCollector(), camera);
+            target.submitter().submit(poseStack, collector, camera);
             poseStack.popPose();
         }
     }
