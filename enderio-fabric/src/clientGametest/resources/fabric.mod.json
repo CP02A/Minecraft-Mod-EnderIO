@@ -6,6 +6,9 @@
   "description": "Runs Ender IO's shared screenshot scenarios in a Fabric client; only loaded by the runClientGametest run.",
   "license": "CC0-1.0",
   "environment": "client",
+  "mixins": [
+    "enderio_fabric_client_gametest.mixins.json"
+  ],
   "entrypoints": {
     "fabric-client-gametest": [
       "com.enderio.enderio.fabric.clientgametest.EnderIOScreenshotClientGameTest"

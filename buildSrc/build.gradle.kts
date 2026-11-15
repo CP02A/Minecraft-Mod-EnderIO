@@ -22,3 +22,9 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+// The root build's `nonUiTest` (standard command) also runs these tests: buildSrc is built before the root build is
+// configured, so its tests run after (finalize) the jar here, only when the root build was started with `nonUiTest`.
+if (gradle.parent?.startParameter?.taskNames?.any { it.substringAfterLast(':') == "nonUiTest" } == true) {
+    tasks.jar { finalizedBy(tasks.test) }
+}

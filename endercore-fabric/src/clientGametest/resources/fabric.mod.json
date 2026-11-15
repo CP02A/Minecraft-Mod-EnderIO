@@ -6,6 +6,9 @@
   "description": "Client game tests of the endercore Fabric port, only loaded by the runClientGametest run.",
   "license": "Unlicense",
   "environment": "client",
+  "mixins": [
+    "endercore_client_gametest.mixins.json"
+  ],
   "entrypoints": {
     "client": [
       "com.enderio.core.fabric.clientgametest.EnderCoreClientGameTestMod"

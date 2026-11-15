@@ -184,7 +184,7 @@ loom {
             source(sourceSets.getByName("gametest"))
             configName = "Fabric Game Test Server"
             vmArg("-Dfabric-api.gametest")
-            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}")
+            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("test-results/gametest/TEST-gametest.xml").get().asFile}")
             runDir("runs/gametest")
         }
         // Boots a client with the client gametest source set (and the gametest content), runs the client game tests
@@ -194,6 +194,9 @@ loom {
             source(sourceSets.getByName("clientGametest"))
             configName = "Fabric Client Game Test"
             vmArg("-Dfabric.client.gametest")
+            // Don't take the focus from the user's current window when the game window opens (SDL3 hint; read from the
+            // environment). Input, mouse grab and sound: src/clientGametest mixins and Fabric's client game test API.
+            environmentVariable("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
             runDir("runs/clientGametest")
         }
     }

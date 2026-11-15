@@ -194,8 +194,8 @@ jobs:
         with:
           name: test-results-gametests-fabric
           path: |
-            endercore-fabric/build/gametest/*.xml
-            enderio-fabric/build/gametest/*.xml
+            endercore-fabric/build/test-results/gametest/*.xml
+            enderio-fabric/build/test-results/gametest/*.xml
           if-no-files-found: warn
 
       - name: Upload compat launch report

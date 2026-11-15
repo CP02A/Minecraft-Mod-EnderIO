@@ -326,7 +326,7 @@ loom {
             source(sourceSets.getByName("gametest"))
             configName = "Fabric Game Test Server"
             vmArg("-Dfabric-api.gametest")
-            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}")
+            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("test-results/gametest/TEST-gametest.xml").get().asFile}")
             runDir("runs/gametest")
         }
     }
@@ -389,7 +389,7 @@ loom {
             source(sourceSets.getByName("compatGametest"))
             configName = "Fabric Compat Game Test Server"
             vmArg("-Dfabric-api.gametest")
-            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("compatGametest/report.xml").get().asFile}")
+            vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("test-results/compatGametest/TEST-compatGametest.xml").get().asFile}")
             runDir("runs/compatGametest")
         }
     }
@@ -583,6 +583,9 @@ loom {
             source(sourceSets.getByName("clientGametest"))
             configName = "Fabric Client Game Test"
             vmArg("-Dfabric.client.gametest")
+            // Don't take the focus from the user's current window when the game window opens (SDL3 hint; read from the
+            // environment). Input, mouse grab and sound: src/clientGametest mixins and Fabric's client game test API.
+            environmentVariable("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
             runDir("runs/clientGametest")
             // The NeoForge run's player name (Loom picks a random PlayerNNN): the default skin depends on it, and it
             // shows in the inventory and third person shots.
@@ -595,6 +598,16 @@ loom {
             providers.gradleProperty("screenshotTests").orNull?.let { vmArg("-Denderio.screenshots.filter=$it") }
         }
     }
+}
+
+// The screenshot run's JUnit XML next to the other test results (build/test-results), also when the run failed.
+val collectClientGametestResults = tasks.register<Copy>("collectClientGametestResults") {
+    from(layout.projectDirectory.file("runs/clientGametest/screenshots/enderio/junit.xml"))
+    into(layout.buildDirectory.dir("test-results/clientGametest"))
+    rename { "TEST-clientGametest.xml" }
+}
+tasks.matching { it.name == "runClientGametest" }.configureEach {
+    finalizedBy(collectClientGametestResults)
 }
 
 // endregion

@@ -18,6 +18,24 @@
 `./gradlew check` runs the unit tests, the screenshot check unit tests, the jar package check and the client source
 check. All of these run on CI, see [CI](#ci).
 
+## Standard Gradle commands
+
+The same four commands exist in every port (run from the repository root):
+
+| Command | Does |
+| --- | --- |
+| `./gradlew nonUiTest` | Every test that needs no window: `check` of all five projects (unit tests, `screenshotCheckTest`, jar/isolation checks), the buildSrc tests, the Fabric server game tests (`:endercore-fabric:runGametest`, `:enderio-fabric:runGametest`, `:enderio-fabric:runCompatGametest`), the Fabric and NeoForge compat launches (`runCompatServer`, writes `eula=true` first) and the NeoForge server game tests (`:enderio:runGameTestServer`, `:enderio-modded-conduits:runGameTestServer`). JUnit XML: `*/build/test-results/**/*.xml`. Add `--continue` to run everything even after a failure. |
+| `./gradlew uiTest` | All Fabric client game tests (`:endercore-fabric:runClientGametest`, `:enderio-fabric:runClientGametest`); opens the game window. |
+| `./gradlew buildFabric` | The Fabric release jar (`enderio-fabric`, EnderCore nested) in `build/dist/fabric/`. |
+| `./gradlew buildForge` | The NeoForge release jar (`enderio`, EnderCore and the modded conduits nested) in `build/dist/neoforge/`. |
+
+While `uiTest` runs, the PC stays usable: Fabric's client game test API drops all real keyboard and mouse events and
+never grabs or warps the cursor, the test mods' mixins (`src/clientGametest/.../clientgametest/mixin`, test-only)
+keep the window from confining the mouse and keep the sound engine off (log line "Client game tests: sound engine
+kept off"), and the window does not take the focus when it opens (`SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0`). Not part of
+`nonUiTest`: the NeoForge client screenshot tests (`:enderio:runClientScreenshotTests`) and the `-PgametestWithAe2`
+and `-PwithIntegrations` variants; run those by hand.
+
 ## Client checks without a client
 
 Client code is the part that breaks silently (a label that is not drawn, a magenta sprite) and needs a GPU to see.
@@ -263,7 +281,7 @@ From `docs/Isolation-rules.md`:
   | Command | Runs | Report |
   | --- | --- | --- |
   | `./gradlew :enderio-fabric:runCompatServer` | Fabric server, stops once started (`endercore.fabric.stopAfterStart`) | `enderio-fabric/build/reports/compatServer/report.txt` |
-  | `./gradlew :enderio-fabric:runCompatGametest` | enderio's Fabric game tests with the compat mods loaded | `enderio-fabric/build/reports/compatGametest/report.txt`, `build/compatGametest/report.xml` |
+  | `./gradlew :enderio-fabric:runCompatGametest` | enderio's Fabric game tests with the compat mods loaded | `enderio-fabric/build/reports/compatGametest/report.txt`, `build/test-results/compatGametest/TEST-compatGametest.xml` |
   | `./gradlew :enderio:runCompatServer` | NeoForge server (plus the usual dev mods JEI, Jade, CC: Tweaked, Curios, modded conduits); gets `stop` on its console once it logged "Done" | `enderio/build/reports/compatServer/report.txt` |
   | `./gradlew :endercore-fabric:runServer -PendercoreStopAfterStart`, `./gradlew :enderio-fabric:runServer -PendercoreStopAfterStart` | each mod alone (no log check task; read `runs/server/logs/latest.log`) | |
 - **Rule 6, transfer bridges**: `TransferBridgeTests` covers both directions on NeoForge (loader API → Ender IO with
